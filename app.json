@@ -2,6 +2,7 @@
   "expo": {
     "name": "tinipigan",
     "slug": "tinipigan",
+    "scheme": "tinipigan",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -25,6 +26,16 @@
     "plugins": [
       "expo-router",
       "expo-status-bar"
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "2caec216-8ecb-4d5f-acac-8c4241aa1809"
+      }
+    }
   }
 }
