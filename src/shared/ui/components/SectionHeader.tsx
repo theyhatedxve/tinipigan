@@ -1,22 +1,19 @@
-
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, spacing, typography } from '../../design/tokens/theme';
 
-type SectionHeaderProps = {
+import { colors, spacing, typography } from '../../design/theme';
+
+export type SectionHeaderProps = {
   title: string;
   subtitle?: string;
 };
 
-export function SectionHeader({
-  title,
-  subtitle,
-}: SectionHeaderProps) {
+export function SectionHeader({ title, subtitle }: SectionHeaderProps) {
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>{title}</Text>
-      {subtitle ? (
-        <Text style={styles.subtitle}>{subtitle}</Text>
-      ) : null}
+      <Text accessibilityRole="header" style={styles.title}>
+        {title}
+      </Text>
+      {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
     </View>
   );
 }

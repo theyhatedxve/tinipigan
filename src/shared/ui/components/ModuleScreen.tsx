@@ -1,18 +1,15 @@
-
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, spacing } from '../../design/tokens/theme';
+
+import { colors, spacing } from '../../design/theme';
 import { SectionHeader } from './SectionHeader';
 
-type ModuleScreenProps = {
+export type ModuleScreenProps = {
   title: string;
   description: string;
 };
 
-export function ModuleScreen({
-  title,
-  description,
-}: ModuleScreenProps) {
+export function ModuleScreen({ title, description }: ModuleScreenProps) {
   return (
     <SafeAreaView style={styles.container}>
       <SectionHeader title={title} subtitle={description} />

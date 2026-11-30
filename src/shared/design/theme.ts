@@ -1,4 +1,3 @@
-
 export const colors = {
   background: '#F8F5FF',
   surface: '#FFFFFF',
@@ -9,6 +8,10 @@ export const colors = {
   muted: '#6C6279',
   border: '#E8E0F0',
   softText: '#F0E5FF',
+  welcomeEyebrow: '#E9D7FF',
+  success: '#1E7E4E',
+  warning: '#B25E09',
+  danger: '#B42318',
 } as const;
 
 export const spacing = {

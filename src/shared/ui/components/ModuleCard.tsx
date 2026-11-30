@@ -1,12 +1,6 @@
-
 import { StyleSheet, Text, View } from 'react-native';
 
-import {
-  colors,
-  radius,
-  spacing,
-  typography,
-} from '../../design/tokens/theme';
+import { colors, radius, spacing, typography } from '../../design/theme';
 
 export type ModuleCardProps = {
   title: string;
@@ -14,11 +8,7 @@ export type ModuleCardProps = {
   icon: string;
 };
 
-export function ModuleCard({
-  title,
-  description,
-  icon,
-}: ModuleCardProps) {
+export function ModuleCard({ title, description, icon }: ModuleCardProps) {
   return (
     <View
       style={styles.card}

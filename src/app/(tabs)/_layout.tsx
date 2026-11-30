@@ -1,7 +1,7 @@
 
 import { Tabs } from 'expo-router';
 import { Text } from 'react-native';
-import { colors } from '../../design/tokens/theme';
+import { colors } from '../../shared/design/theme';
 
 const icons: Record<string, string> = {
   index: '⌂',

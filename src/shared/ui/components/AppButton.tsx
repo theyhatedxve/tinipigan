@@ -1,8 +1,8 @@
-
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { colors, radius, spacing } from '../../design/tokens/theme';
 
-type AppButtonProps = {
+import { colors, radius, spacing } from '../../design/theme';
+
+export type AppButtonProps = {
   title: string;
   onPress: () => void;
   disabled?: boolean;
@@ -33,9 +33,11 @@ export function AppButton({
 const styles = StyleSheet.create({
   button: {
     minHeight: 48,
+    minWidth: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
     borderRadius: radius.md,
     backgroundColor: colors.primary,
   },

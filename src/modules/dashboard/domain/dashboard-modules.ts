@@ -1,7 +1,10 @@
+export type DashboardModule = {
+  readonly icon: string;
+  readonly title: string;
+  readonly description: string;
+};
 
-import type { ModuleCardProps } from '../../../shared/components/ModuleCard';
-
-export const dashboardModules: readonly ModuleCardProps[] = [
+export const dashboardModules: readonly DashboardModule[] = [
   {
     icon: '✓',
     title: 'Tasks',
