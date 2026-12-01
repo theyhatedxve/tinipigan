@@ -17,6 +17,7 @@ import {
   closeEncryptedDatabase,
   openEncryptedDatabase,
   resetOrphanedDatabase,
+  runEncryptedWrite,
 } from '../database/connection';
 import { fail, ok, type ActionResult } from '../utils/result';
 
@@ -131,6 +132,15 @@ export async function unlockWithBiometrics(): Promise<ActionResult<void>> {
   } catch {
     return fail('Biometric unlock cancelled or invalidated. Use your password.');
   }
+}
+
+export function runSessionWrite<T>(
+  work: Parameters<typeof runEncryptedWrite<T>>[1]
+): Promise<ActionResult<T>> {
+  const key = sessionDbKeyHex;
+  return key
+    ? runEncryptedWrite(key, work)
+    : Promise.resolve(fail('Unlock Tinipigan first.'));
 }
 
 export async function lockSession(): Promise<void> {
