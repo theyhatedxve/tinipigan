@@ -1,0 +1,295 @@
+import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { useSettings } from '../logic/settings/useSettings';
+import { getSettingsStyles } from '../styles/settings.styles';
+
+export function SettingsScreen() {
+  const {
+    preferences,
+    palette,
+    biometricAvailable,
+    biometricEnabled,
+    notificationPermission,
+    permissionBadgeLabel,
+    statusMessage,
+    errorMessage,
+    setThemeMode,
+    setLargeText,
+    setReduceMotion,
+    setMaskNotifications,
+    handleToggleBiometrics,
+    handleRequestNotifications,
+    handleOpenSystemSettings,
+    lockNow,
+    goBackHome,
+  } = useSettings();
+
+  const styles = getSettingsStyles(palette, preferences.largeText);
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.topBar}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Back to Home"
+          onPress={goBackHome}
+          style={styles.backButton}
+        >
+          <Text style={styles.backButtonLabel}>← Back</Text>
+        </Pressable>
+
+        <Text accessibilityRole="header" style={styles.topBarTitle}>
+          Settings
+        </Text>
+
+        <View style={styles.topBarSpacer} />
+      </View>
+
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        {statusMessage ? (
+          <View style={styles.infoBanner} accessibilityLiveRegion="polite">
+            <Text style={styles.infoBannerText}>{statusMessage}</Text>
+          </View>
+        ) : null}
+
+        {errorMessage ? (
+          <View style={styles.errorBanner} accessibilityRole="alert">
+            <Text style={styles.errorBannerText}>{errorMessage}</Text>
+          </View>
+        ) : null}
+
+        <View style={styles.sectionCard}>
+          <Text accessibilityRole="header" style={styles.sectionTitle}>
+            Appearance
+          </Text>
+          <Text style={styles.settingHint}>
+            Choose your purple theme mode. Saved locally in SQLite.
+          </Text>
+
+          <View style={styles.themeRow}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{
+                selected: preferences.themeMode === 'light',
+              }}
+              onPress={() => setThemeMode('light')}
+              style={[
+                styles.themeOption,
+                preferences.themeMode === 'light' && styles.themeOptionActive,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.themeOptionLabel,
+                  preferences.themeMode === 'light' &&
+                    styles.themeOptionLabelActive,
+                ]}
+              >
+                Purple Light
+              </Text>
+            </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{
+                selected: preferences.themeMode === 'dark',
+              }}
+              onPress={() => setThemeMode('dark')}
+              style={[
+                styles.themeOption,
+                preferences.themeMode === 'dark' && styles.themeOptionActive,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.themeOptionLabel,
+                  preferences.themeMode === 'dark' &&
+                    styles.themeOptionLabelActive,
+                ]}
+              >
+                Purple Dark
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+
+        <View style={styles.sectionCard}>
+          <Text accessibilityRole="header" style={styles.sectionTitle}>
+            Accessibility
+          </Text>
+
+          <View style={[styles.settingRow, styles.firstSettingRow]}>
+            <View style={styles.settingTextWrap}>
+              <Text style={styles.settingTitle}>Larger text</Text>
+              <Text style={styles.settingHint}>
+                Scales interface labels up for easier reading.
+              </Text>
+            </View>
+            <Switch
+              accessibilityLabel="Larger text"
+              onValueChange={setLargeText}
+              trackColor={{
+                false: palette.border,
+                true: palette.primary,
+              }}
+              value={preferences.largeText}
+            />
+          </View>
+
+          <View style={styles.settingRow}>
+            <View style={styles.settingTextWrap}>
+              <Text style={styles.settingTitle}>Reduce motion</Text>
+              <Text style={styles.settingHint}>
+                Minimizes non-essential visual motion.
+              </Text>
+            </View>
+            <Switch
+              accessibilityLabel="Reduce motion"
+              onValueChange={setReduceMotion}
+              trackColor={{
+                false: palette.border,
+                true: palette.primary,
+              }}
+              value={preferences.reduceMotion}
+            />
+          </View>
+        </View>
+
+        <View style={styles.sectionCard}>
+          <Text accessibilityRole="header" style={styles.sectionTitle}>
+            Security & Privacy
+          </Text>
+
+          <View style={[styles.settingRow, styles.firstSettingRow]}>
+            <View style={styles.settingTextWrap}>
+              <Text style={styles.settingTitle}>Background auto-lock</Text>
+              <Text style={styles.settingHint}>
+                Locks automatically after 60 seconds in the background and masks
+                app switcher previews.
+              </Text>
+            </View>
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>60s Active</Text>
+            </View>
+          </View>
+
+          {biometricAvailable ? (
+            <View style={styles.settingRow}>
+              <View style={styles.settingTextWrap}>
+                <Text style={styles.settingTitle}>Biometric unlock</Text>
+                <Text style={styles.settingHint}>
+                  Optional quick unlock; master password stays required as
+                  fallback.
+                </Text>
+              </View>
+              <Switch
+                accessibilityLabel="Enable biometric unlock"
+                onValueChange={handleToggleBiometrics}
+                trackColor={{
+                  false: palette.border,
+                  true: palette.primary,
+                }}
+                value={biometricEnabled}
+              />
+            </View>
+          ) : null}
+
+          <View style={styles.settingRow}>
+            <View style={styles.settingTextWrap}>
+              <Text style={styles.settingTitle}>Mask reminder text</Text>
+              <Text style={styles.settingHint}>
+                Hides private task and calendar titles on the lock screen.
+              </Text>
+            </View>
+            <Switch
+              accessibilityLabel="Mask reminder notification text"
+              onValueChange={setMaskNotifications}
+              trackColor={{
+                false: palette.border,
+                true: palette.primary,
+              }}
+              value={preferences.maskNotifications}
+            />
+          </View>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Lock Tinipigan now"
+            onPress={lockNow}
+            style={({ pressed }) => [
+              styles.actionButton,
+              pressed && styles.actionButtonPressed,
+            ]}
+          >
+            <Text style={styles.actionButtonLabel}>Lock Space Now</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.sectionCard}>
+          <Text accessibilityRole="header" style={styles.sectionTitle}>
+            Permissions
+          </Text>
+
+          <View style={[styles.settingRow, styles.firstSettingRow]}>
+            <View style={styles.settingTextWrap}>
+              <Text style={styles.settingTitle}>Local notifications</Text>
+              <Text style={styles.settingHint}>
+                Used only for offline task and calendar reminders on this
+                device.
+              </Text>
+            </View>
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>{permissionBadgeLabel}</Text>
+            </View>
+          </View>
+
+          {notificationPermission !== 'granted' ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={
+                notificationPermission === 'denied'
+                  ? handleOpenSystemSettings
+                  : handleRequestNotifications
+              }
+              style={({ pressed }) => [
+                styles.actionButton,
+                pressed && styles.actionButtonPressed,
+              ]}
+            >
+              <Text style={styles.actionButtonLabel}>
+                {notificationPermission === 'denied'
+                  ? 'Open System Settings'
+                  : 'Allow Notifications'}
+              </Text>
+            </Pressable>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              onPress={handleOpenSystemSettings}
+              style={({ pressed }) => [
+                styles.actionButton,
+                pressed && styles.actionButtonPressed,
+              ]}
+            >
+              <Text style={styles.actionButtonLabel}>
+                Manage in Android Settings
+              </Text>
+            </Pressable>
+          )}
+        </View>
+
+        <View style={styles.sectionCard}>
+          <Text accessibilityRole="header" style={styles.sectionTitle}>
+            About Tinipigan
+          </Text>
+          <Text style={styles.aboutText}>
+            Version 1.0.0 · Offline-first Personal OS. All notes, tasks,
+            events, folders, and preferences stay encrypted on this device with
+            SQLCipher.
+          </Text>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}

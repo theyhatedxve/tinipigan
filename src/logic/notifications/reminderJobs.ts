@@ -1,4 +1,5 @@
 import { getActiveDatabase } from '../database/connection';
+import { loadAppPreferences } from '../settings/settingsRepository';
 import { createRecordId } from '../utils/id';
 import { fail, ok, type ActionResult } from '../utils/result';
 import { requestNotificationPermission } from './permissions';
@@ -134,12 +135,13 @@ export async function reconcileOwnerReminder(
       input.timezone
     );
 
+    const prefs = await loadAppPreferences();
     await requestNotificationPermission();
     const scheduleResult = await scheduleLocalReminder({
       channel: 'reminders',
       fireAtMs: input.fireAtMs,
       jobId,
-      maskContent: true,
+      maskContent: prefs.maskNotifications,
     });
 
     if (!scheduleResult.ok) {

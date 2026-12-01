@@ -46,9 +46,14 @@ export function useDashboard() {
     };
   });
 
+  function openSettings() {
+    router.push('/settings');
+  }
+
   return {
     counts,
     cards,
+    openSettings,
     lockNow,
   };
 }

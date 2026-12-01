@@ -2,11 +2,14 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ModuleCard } from '../components/ModuleCard';
+import { usePreferences } from '../context/PreferencesContext';
 import { useDashboard } from '../logic/dashboard/useDashboard';
-import { dashboardStyles as styles } from '../styles/dashboard.styles';
+import { getDashboardStyles } from '../styles/dashboard.styles';
 
 export function DashboardScreen() {
-  const { counts, cards, lockNow } = useDashboard();
+  const { counts, cards, openSettings, lockNow } = useDashboard();
+  const { palette, preferences } = usePreferences();
+  const styles = getDashboardStyles(palette, preferences.largeText);
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -23,17 +26,31 @@ export function DashboardScreen() {
               </Text>
             </View>
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Lock Tinipigan now"
-              onPress={lockNow}
-              style={({ pressed }) => [
-                styles.lockButton,
-                pressed && styles.lockButtonPressed,
-              ]}
-            >
-              <Text style={styles.lockButtonLabel}>Lock</Text>
-            </Pressable>
+            <View style={styles.headerActionRow}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Open Settings"
+                onPress={openSettings}
+                style={({ pressed }) => [
+                  styles.headerActionBtn,
+                  pressed && styles.headerActionBtnPressed,
+                ]}
+              >
+                <Text style={styles.headerActionLabel}>Settings</Text>
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Lock Tinipigan now"
+                onPress={lockNow}
+                style={({ pressed }) => [
+                  styles.headerActionBtn,
+                  pressed && styles.headerActionBtnPressed,
+                ]}
+              >
+                <Text style={styles.headerActionLabel}>Lock</Text>
+              </Pressable>
+            </View>
           </View>
 
           <Text style={styles.subtitle}>

@@ -1,5 +1,12 @@
 import { StyleSheet } from 'react-native';
-import { colors, radius, spacing, typography } from './theme';
+import {
+  colors,
+  radius,
+  scaleFontSize,
+  spacing,
+  typography,
+  type ThemeColors,
+} from './theme';
 
 export const buttonStyles = StyleSheet.create({
   button: {
@@ -48,59 +55,63 @@ export const errorBoundaryStyles = StyleSheet.create({
   },
 });
 
-export const moduleCardStyles = StyleSheet.create({
-  card: {
-    flexBasis: '47%',
-    flexGrow: 1,
-    minHeight: 158,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  cardPressed: {
-    opacity: 0.85,
-    borderColor: colors.primary,
-  },
-  comingSoonCard: {
-    opacity: 0.78,
-  },
-  iconContainer: {
-    width: 42,
-    height: 42,
-    borderRadius: radius.md,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.md,
-  },
-  icon: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: colors.primary,
-  },
-  title: {
-    fontSize: typography.cardTitle,
-    fontWeight: '700',
-    color: colors.text,
-  },
-  description: {
-    fontSize: typography.small,
-    color: colors.muted,
-    marginTop: spacing.xs,
-  },
-  status: {
-    fontSize: typography.caption,
-    color: colors.primary,
-    marginTop: spacing.md,
-    fontWeight: '700',
-  },
-  comingSoonStatus: {
-    color: colors.muted,
-    fontWeight: '600',
-  },
-});
+export function getModuleCardStyles(palette: ThemeColors, largeText: boolean) {
+  return StyleSheet.create({
+    card: {
+      flexBasis: '47%',
+      flexGrow: 1,
+      minHeight: 158,
+      padding: spacing.lg,
+      borderRadius: radius.lg,
+      backgroundColor: palette.surface,
+      borderWidth: 1,
+      borderColor: palette.border,
+    },
+    cardPressed: {
+      opacity: 0.85,
+      borderColor: palette.primary,
+    },
+    comingSoonCard: {
+      opacity: 0.78,
+    },
+    iconContainer: {
+      width: 42,
+      height: 42,
+      borderRadius: radius.md,
+      backgroundColor: palette.primaryLight,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: spacing.md,
+    },
+    icon: {
+      fontSize: scaleFontSize(22, largeText),
+      fontWeight: '700',
+      color: palette.primary,
+    },
+    title: {
+      fontSize: scaleFontSize(typography.cardTitle, largeText),
+      fontWeight: '700',
+      color: palette.text,
+    },
+    description: {
+      fontSize: scaleFontSize(typography.small, largeText),
+      color: palette.muted,
+      marginTop: spacing.xs,
+    },
+    status: {
+      fontSize: scaleFontSize(typography.caption, largeText),
+      color: palette.primary,
+      marginTop: spacing.md,
+      fontWeight: '700',
+    },
+    comingSoonStatus: {
+      color: palette.muted,
+      fontWeight: '600',
+    },
+  });
+}
+
+export const moduleCardStyles = getModuleCardStyles(colors, false);
 
 export const moduleScreenStyles = StyleSheet.create({
   container: {

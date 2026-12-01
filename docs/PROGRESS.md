@@ -1,7 +1,7 @@
 # Project Progress — Tinipigan (Personal OS)
 
 **Last Updated:** 2026-12-01  
-**Current Stage:** Phase 0 complete; KISS Directory Refactor complete; Phase 1 in progress (`P1-01`–`P1-05` completed, `P1-06` implemented, next: `P1-07`)  
+**Current Stage:** Phase 0 complete; KISS Directory Refactor complete; Phase 1 in progress (`P1-01`–`P1-06` completed, `P1-07` implemented, next: `P1-08`)  
 **Testing Note:** Runtime/device verification is deferred until core app build milestones are ready, using Android Studio emulator first and physical Android phone for phase sign-off.
 
 ---
@@ -45,7 +45,7 @@
 | `P1-03` | Notes CRUD, autosave & search | Completed | `src/logic/utils/id.ts`, `src/logic/notes/*`, `src/components/NoteCard.tsx`, `src/screens/NotesScreen.tsx`, `src/screens/NoteEditorScreen.tsx`, `src/styles/notes.styles.ts`, `src/app/(tabs)/notes.tsx`, `src/app/notes/[noteId].tsx` |
 | `P1-04` | Tasks & checklist persistence, status, due dates | Completed | `src/logic/notifications/reminderJobs.ts`, `src/logic/tasks/*`, `src/components/TaskItem.tsx`, `src/screens/TasksScreen.tsx`, `src/screens/TaskEditorScreen.tsx`, `src/styles/tasks.styles.ts`, `src/app/(tabs)/tasks.tsx`, `src/app/tasks/[taskId].tsx` |
 | `P1-05` | Calendar events & local reminders | Completed | `src/logic/calendar/*`, `src/components/EventCard.tsx`, `src/screens/CalendarScreen.tsx`, `src/screens/CalendarEventEditorScreen.tsx`, `src/styles/calendar.styles.ts`, `src/app/(tabs)/calendar.tsx`, `src/app/calendar/[eventId].tsx` |
-| `P1-06` | Folders & optional cross-module links | Implemented (ready for user test) | `src/logic/folders/*`, `src/components/FolderCard.tsx`, `src/components/RelatedRecordsSection.tsx`, `src/screens/FoldersScreen.tsx`, `src/screens/FolderDetailScreen.tsx`, `src/styles/folders.styles.ts`, `src/app/(tabs)/folders.tsx`, `src/app/folders/[folderId].tsx` |
-| `P1-07` | Settings, theme, accessibility & permissions | Next | — |
-| `P1-08` | Manual encrypted backup/restore UI | Pending | — |
+| `P1-06` | Folders & optional cross-module links | Completed | `src/logic/folders/*`, `src/components/FolderCard.tsx`, `src/components/RelatedRecordsSection.tsx`, `src/screens/FoldersScreen.tsx`, `src/screens/FolderDetailScreen.tsx`, `src/styles/folders.styles.ts`, `src/app/(tabs)/folders.tsx`, `src/app/folders/[folderId].tsx` |
+| `P1-07` | Settings, theme, accessibility & permissions | Implemented (ready for user test) | `src/styles/theme.ts`, `src/styles/settings.styles.ts`, `src/logic/settings/*`, `src/context/PreferencesContext.tsx`, `src/screens/SettingsScreen.tsx`, `src/app/settings/index.tsx` |
+| `P1-08` | Manual encrypted backup/restore UI | Next | — |
 | `P1-09` | Private release APK & device regression | Pending | — |

@@ -1,17 +1,20 @@
 import { Tabs } from 'expo-router';
 import { Text } from 'react-native';
 
+import { usePreferences } from '../../context/PreferencesContext';
 import { getTabIcon, TAB_SCREENS } from '../../logic/navigation/tabItems';
-import { tabsStyles as styles } from '../../styles/tabs.styles';
-import { colors } from '../../styles/theme';
+import { getTabsStyles } from '../../styles/tabs.styles';
 
 export default function TabsLayout() {
+  const { palette, preferences } = usePreferences();
+  const styles = getTabsStyles(palette, preferences.largeText);
+
   return (
     <Tabs
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.muted,
+        tabBarActiveTintColor: palette.primary,
+        tabBarInactiveTintColor: palette.muted,
         tabBarStyle: styles.tabBar,
         tabBarLabelStyle: styles.tabBarLabel,
         tabBarIcon: ({ color }) => (

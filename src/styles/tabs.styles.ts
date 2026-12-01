@@ -1,20 +1,29 @@
 import { StyleSheet } from 'react-native';
-import { colors, typography } from './theme';
+import {
+  colors,
+  scaleFontSize,
+  typography,
+  type ThemeColors,
+} from './theme';
 
-export const tabsStyles = StyleSheet.create({
-  tabBar: {
-    backgroundColor: colors.surface,
-    borderTopColor: colors.border,
-    height: 66,
-    paddingTop: 6,
-    paddingBottom: 8,
-  },
-  tabBarLabel: {
-    fontSize: typography.caption,
-    fontWeight: '600',
-  },
-  tabIcon: {
-    fontSize: 23,
-    fontWeight: '700',
-  },
-});
+export function getTabsStyles(palette: ThemeColors, largeText: boolean) {
+  return StyleSheet.create({
+    tabBar: {
+      backgroundColor: palette.surface,
+      borderTopColor: palette.border,
+      height: largeText ? 72 : 66,
+      paddingTop: 6,
+      paddingBottom: 8,
+    },
+    tabBarLabel: {
+      fontSize: scaleFontSize(typography.caption, largeText),
+      fontWeight: '600',
+    },
+    tabIcon: {
+      fontSize: scaleFontSize(23, largeText),
+      fontWeight: '700',
+    },
+  });
+}
+
+export const tabsStyles = getTabsStyles(colors, false);

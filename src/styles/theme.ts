@@ -1,6 +1,24 @@
-// Shared color palette, spacing, corner radius, and text sizes for Tinipigan.
+// Shared color palettes, spacing, corner radius, and text sizes for Tinipigan.
 
-export const colors = {
+export type ThemeMode = 'light' | 'dark';
+
+export type ThemeColors = {
+  background: string;
+  surface: string;
+  primary: string;
+  primaryLight: string;
+  primaryText: string;
+  text: string;
+  muted: string;
+  border: string;
+  softText: string;
+  welcomeEyebrow: string;
+  success: string;
+  warning: string;
+  danger: string;
+};
+
+export const lightColors: ThemeColors = {
   background: '#F8F5FF',
   surface: '#FFFFFF',
   primary: '#713DB8',
@@ -15,6 +33,32 @@ export const colors = {
   warning: '#B25E09',
   danger: '#B42318',
 };
+
+export const darkColors: ThemeColors = {
+  background: '#161021',
+  surface: '#231A33',
+  primary: '#9D6CE6',
+  primaryLight: '#33244B',
+  primaryText: '#FFFFFF',
+  text: '#F5F0FF',
+  muted: '#B7ABC9',
+  border: '#3A2C52',
+  softText: '#EADFFF',
+  welcomeEyebrow: '#E9D7FF',
+  success: '#3CCB7F',
+  warning: '#F5A524',
+  danger: '#F97066',
+};
+
+export const colors = lightColors;
+
+export function getThemeColors(mode: ThemeMode): ThemeColors {
+  return mode === 'dark' ? darkColors : lightColors;
+}
+
+export function scaleFontSize(baseSize: number, largeText: boolean): number {
+  return largeText ? Math.round(baseSize * 1.15) : baseSize;
+}
 
 export const spacing = {
   xs: 4,

@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
-import { moduleCardStyles as styles } from '../styles/components.styles';
+import { usePreferences } from '../context/PreferencesContext';
+import { getModuleCardStyles } from '../styles/components.styles';
 
 export type ModuleCardProps = {
   title: string;
@@ -16,6 +17,9 @@ export function ModuleCard({
   statusText,
   onPress,
 }: ModuleCardProps) {
+  const { palette, preferences } = usePreferences();
+  const styles = getModuleCardStyles(palette, preferences.largeText);
+
   const isInteractive = Boolean(onPress);
   const label = `${title}. ${description}. ${statusText}.`;
 
