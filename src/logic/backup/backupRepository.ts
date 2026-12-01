@@ -18,7 +18,7 @@ import {
   type BackupPreview,
 } from './backupFormat';
 
-export const CURRENT_BACKUP_SCHEMA_VERSION = 1;
+export const CURRENT_BACKUP_SCHEMA_VERSION = 2;
 
 const PHASE1_EXPORT_TABLES = [
   'app_settings',

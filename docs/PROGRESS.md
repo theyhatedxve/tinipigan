@@ -1,7 +1,7 @@
 # Project Progress — Tinipigan (Personal OS)
 
 **Last Updated:** 2026-12-01  
-**Current Stage:** Phase 0 & Phase 1 (`P1-01`–`P1-09`) complete (`typecheck` & `expo-doctor` 20/20 passed); Phase 2 next (`P2-01`)  
+**Current Stage:** Phase 2 in progress (`P2-01` implemented; `P2-02` next)  
 **Testing Note:** Runtime/device verification is deferred until core app build milestones are ready, using Android Studio emulator first and physical Android phone for phase sign-off.
 
 ---
@@ -54,12 +54,12 @@
 
 ## Phase 2 — Finance & Tarsi-Inspired Envelope Budgeter (`P2-01`–`P2-09`)
 
-**Status:** Next Up
+**Status:** In Progress
 
 | ID | Deliverable | Status | Key Artifacts |
 |---|---|---|---|
-| `P2-01` | Ledger posting spec, integer centavo math, transfer double-entry & Phase 2 SQLite migration (`0002`) | Next | — |
-| `P2-02` | Financial accounts/wallets, income, expense, transfer & categories | Pending | — |
+| `P2-01` | Ledger posting spec, integer centavo math, transfer double-entry & Phase 2 SQLite migration (`0002`) | Implemented (ready for user test) | `docs/ADR/0004-finance-signed-ledger-schema.md`, `src/logic/database/financeSchema.ts`, `src/logic/database/migrations.ts`, `src/logic/finance/financeTypes.ts`, `src/logic/finance/moneyMath.ts`, `src/logic/finance/ledgerRules.ts` |
+| `P2-02` | Financial accounts/wallets, income, expense, transfer & categories | Next | — |
 | `P2-03` | Envelope create/allocate/reallocate & Budget Divider | Pending | — |
 | `P2-04` | Overspend warning & explicit confirmation flow | Pending | — |
 | `P2-05` | Monthly budget periods, positive rollover & deficit carry-forward | Pending | — |
