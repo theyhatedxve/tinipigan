@@ -1,0 +1,132 @@
+import type { Href } from 'expo-router';
+import { Alert } from 'react-native';
+
+export const MAX_FOLDER_NAME_LENGTH = 120;
+
+export type OrganizableRecordType = 'note' | 'task' | 'calendar_event';
+
+export type FolderSummary = {
+  id: string;
+  name: string;
+  parentFolderId: string | null;
+  parentFolderName: string | null;
+  itemCount: number;
+  childFolderCount: number;
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type FolderItemRecord = {
+  membershipId: string;
+  targetType: OrganizableRecordType;
+  targetId: string;
+  title: string;
+};
+
+export type LinkedRecordItem = {
+  linkId: string;
+  targetType: OrganizableRecordType;
+  targetId: string;
+  title: string;
+  relation: string;
+};
+
+export type PickableRecord = {
+  targetType: OrganizableRecordType;
+  targetId: string;
+  title: string;
+};
+
+export function wouldCreateFolderCycle(
+  folderId: string,
+  candidateParentId: string | null,
+  allFolders: { id: string; parentFolderId: string | null }[]
+): boolean {
+  if (!candidateParentId) return false;
+  if (candidateParentId === folderId) return true;
+
+  const parentById = new Map<string, string | null>();
+  for (const folder of allFolders) {
+    parentById.set(folder.id, folder.parentFolderId);
+  }
+
+  const visited = new Set<string>();
+  let cursor: string | null = candidateParentId;
+
+  while (cursor) {
+    if (cursor === folderId) return true;
+    if (visited.has(cursor)) return true;
+    visited.add(cursor);
+    cursor = parentById.get(cursor) ?? null;
+  }
+
+  return false;
+}
+
+export function getEligibleParentFolders(
+  folderId: string,
+  allFolders: FolderSummary[]
+): FolderSummary[] {
+  return allFolders.filter(
+    (candidate) =>
+      candidate.id !== folderId &&
+      !wouldCreateFolderCycle(folderId, candidate.id, allFolders)
+  );
+}
+
+export function getRecordTypeLabel(type: OrganizableRecordType): string {
+  if (type === 'note') return 'Note';
+  if (type === 'task') return 'Task';
+  return 'Event';
+}
+
+export function getRecordRoute(
+  type: OrganizableRecordType,
+  id: string
+): Href {
+  if (type === 'note') return `/notes/${id}`;
+  if (type === 'task') return `/tasks/${id}`;
+  return `/calendar/${id}`;
+}
+
+export function normalizeLinkEndpoints(
+  aType: OrganizableRecordType,
+  aId: string,
+  bType: OrganizableRecordType,
+  bId: string
+): {
+  sourceType: OrganizableRecordType;
+  sourceId: string;
+  targetType: OrganizableRecordType;
+  targetId: string;
+} {
+  const keyA = `${aType}:${aId}`;
+  const keyB = `${bType}:${bId}`;
+
+  if (keyA <= keyB) {
+    return {
+      sourceType: aType,
+      sourceId: aId,
+      targetType: bType,
+      targetId: bId,
+    };
+  }
+
+  return {
+    sourceType: bType,
+    sourceId: bId,
+    targetType: aType,
+    targetId: aId,
+  };
+}
+
+export function confirmFolderDelete(folderName: string, onConfirm: () => void) {
+  Alert.alert(
+    'Delete folder?',
+    `Delete "${folderName}"? Notes, tasks, and calendar events inside will stay safe.`,
+    [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete Folder', style: 'destructive', onPress: onConfirm },
+    ]
+  );
+}

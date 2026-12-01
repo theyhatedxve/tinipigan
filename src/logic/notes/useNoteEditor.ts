@@ -185,6 +185,7 @@ export function useNoteEditor(routeNoteId?: string) {
           : 'Draft';
 
   return {
+    noteId,
     title,
     setTitle,
     body,

@@ -1,10 +1,5 @@
-import { ModuleScreen } from '../../components/ModuleScreen';
+import { FoldersScreen } from '../../screens/FoldersScreen';
 
 export default function FoldersRoute() {
-  return (
-    <ModuleScreen
-      title="Folders"
-      description="Keep everything organized."
-    />
-  );
+  return <FoldersScreen />;
 }

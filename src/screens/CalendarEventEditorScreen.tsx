@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppButton } from '../components/AppButton';
+import { RelatedRecordsSection } from '../components/RelatedRecordsSection';
 import { REMINDER_OFFSET_CHOICES } from '../logic/calendar/calendarLogic';
 import { useCalendarEditor } from '../logic/calendar/useCalendarEditor';
 import { calendarStyles as styles } from '../styles/calendar.styles';
@@ -316,6 +317,12 @@ export function CalendarEventEditorScreen({
             disabled={isSaving}
             onPress={handleSave}
             title={isSaving ? 'Saving event...' : 'Save Event'}
+          />
+
+          <RelatedRecordsSection
+            recordType="calendar_event"
+            recordId={eventId ?? ''}
+            enabled={!isCreatingNew && Boolean(eventId)}
           />
         </ScrollView>
       </KeyboardAvoidingView>

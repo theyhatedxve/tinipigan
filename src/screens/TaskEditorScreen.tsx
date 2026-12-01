@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppButton } from '../components/AppButton';
+import { RelatedRecordsSection } from '../components/RelatedRecordsSection';
 import { getStatusLabel, type TaskStatus } from '../logic/tasks/taskLogic';
 import { useTaskEditor } from '../logic/tasks/useTaskEditor';
 import { tasksStyles as styles } from '../styles/tasks.styles';
@@ -344,6 +345,12 @@ export function TaskEditorScreen({ taskId }: TaskEditorScreenProps) {
             disabled={isSaving}
             onPress={handleSave}
             title={isSaving ? 'Saving task...' : 'Save Task'}
+          />
+
+          <RelatedRecordsSection
+            recordType="task"
+            recordId={taskId ?? ''}
+            enabled={!isCreatingNew && Boolean(taskId)}
           />
         </ScrollView>
       </KeyboardAvoidingView>

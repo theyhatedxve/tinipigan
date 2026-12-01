@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppButton } from '../components/AppButton';
+import { RelatedRecordsSection } from '../components/RelatedRecordsSection';
 import { useNoteEditor } from '../logic/notes/useNoteEditor';
 import { notesStyles as styles } from '../styles/notes.styles';
 import { colors } from '../styles/theme';
@@ -21,6 +22,7 @@ export type NoteEditorScreenProps = {
 
 export function NoteEditorScreen({ noteId }: NoteEditorScreenProps) {
   const {
+    noteId: activeNoteId,
     title,
     setTitle,
     body,
@@ -139,6 +141,12 @@ export function NoteEditorScreen({ noteId }: NoteEditorScreenProps) {
             placeholderTextColor={colors.muted}
             style={styles.editorBodyInput}
             value={body}
+          />
+
+          <RelatedRecordsSection
+            recordType="note"
+            recordId={activeNoteId}
+            enabled={hasSavedOnce}
           />
         </ScrollView>
       </KeyboardAvoidingView>
