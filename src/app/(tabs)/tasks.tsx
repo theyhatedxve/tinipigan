@@ -1,10 +1,5 @@
-import { ModuleScreen } from '../../components/ModuleScreen';
+import { TasksScreen } from '../../screens/TasksScreen';
 
 export default function TasksRoute() {
-  return (
-    <ModuleScreen
-      title="Tasks"
-      description="Organize what matters today."
-    />
-  );
+  return <TasksScreen />;
 }

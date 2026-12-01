@@ -1,62 +1,111 @@
-import { useState } from 'react';
-import {
-  createTask,
-  MAX_TASK_TITLE_LENGTH,
-  toggleTask,
-  type Task,
-  type TaskFilter,
-} from './taskLogic';
+import { router, useIsFocused } from 'expo-router';
+import { useEffect, useState } from 'react';
 
-let nextTaskNumber = 0;
+import {
+  confirmTaskDelete,
+  type TaskFilter,
+  type TaskSummary,
+} from './taskLogic';
+import {
+  listTasks,
+  softDeleteTask,
+  toggleTaskCompletion,
+} from './taskRepository';
 
 export function useTasks() {
-  const [tasks, setTasks] = useState<Task[]>([]);
+  const isFocused = useIsFocused();
+  const [tasks, setTasks] = useState<TaskSummary[]>([]);
   const [filter, setFilter] = useState<TaskFilter>('all');
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  function addTask(title: string): boolean {
-    const cleanTitle = title.trim();
-
-    if (!cleanTitle || cleanTitle.length > MAX_TASK_TITLE_LENGTH) {
-      return false;
+  async function refreshTasks() {
+    const result = await listTasks();
+    if (!result.ok) {
+      setErrorMessage(result.error);
+      setIsLoading(false);
+      return;
     }
 
-    const now = Date.now();
-    const id = `${now}-${++nextTaskNumber}`;
-    const newTask = createTask(id, cleanTitle, now);
+    setErrorMessage(null);
+    setTasks(result.data);
+    setIsLoading(false);
+  }
 
-    setTasks((currentTasks) => [newTask, ...currentTasks]);
+  useEffect(() => {
+    if (!isFocused) return;
+
+    let isMounted = true;
+
+    async function load() {
+      const result = await listTasks();
+      if (!isMounted) return;
+
+      if (!result.ok) {
+        setErrorMessage(result.error);
+      } else {
+        setErrorMessage(null);
+        setTasks(result.data);
+      }
+      setIsLoading(false);
+    }
+
+    load();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isFocused]);
+
+  function openNewTask() {
+    router.push('/tasks/new');
+  }
+
+  function openTask(taskId: string) {
+    router.push(`/tasks/${taskId}`);
+  }
+
+  async function handleToggleTask(task: TaskSummary) {
+    const result = await toggleTaskCompletion(task);
+    if (!result.ok) {
+      setErrorMessage(result.error);
+      return;
+    }
+    await refreshTasks();
+  }
+
+  function handleRequestDelete(task: TaskSummary) {
+    confirmTaskDelete(task.title, async () => {
+      const result = await softDeleteTask(task.id);
+      if (!result.ok) {
+        setErrorMessage(result.error);
+        return;
+      }
+      await refreshTasks();
+    });
+  }
+
+  const filteredTasks = tasks.filter((task) => {
+    if (filter === 'active') return task.status !== 'done';
+    if (filter === 'in_progress') return task.status === 'in_progress';
+    if (filter === 'done') return task.status === 'done';
     return true;
-  }
+  });
 
-  function changeTaskStatus(id: string) {
-    const now = Date.now();
-    setTasks((currentTasks) =>
-      currentTasks.map((task) => (task.id === id ? toggleTask(task, now) : task))
-    );
-  }
-
-  function deleteTask(id: string) {
-    setTasks((currentTasks) => currentTasks.filter((task) => task.id !== id));
-  }
-
-  const filteredTasks =
-    filter === 'all'
-      ? tasks
-      : tasks.filter((task) => task.status === filter);
-
-  const completedCount = tasks.filter(
-    (task) => task.status === 'completed'
-  ).length;
+  const doneCount = tasks.filter((task) => task.status === 'done').length;
+  const activeCount = tasks.length - doneCount;
 
   return {
     tasks: filteredTasks,
     filter,
     setFilter,
-    addTask,
-    changeTaskStatus,
-    deleteTask,
-    totalCount: tasks.length,
-    completedCount,
-    pendingCount: tasks.length - completedCount,
+    isLoading,
+    errorMessage,
+    activeCount,
+    doneCount,
+    openNewTask,
+    openTask,
+    handleToggleTask,
+    handleRequestDelete,
   };
 }

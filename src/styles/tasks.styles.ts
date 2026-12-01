@@ -1,9 +1,88 @@
 import { StyleSheet } from 'react-native';
-import { colors, radius, spacing } from './theme';
+import { colors, radius, spacing, typography } from './theme';
 
-export const taskItemStyles = StyleSheet.create({
-  container: {
-    minHeight: 64,
+export const tasksStyles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  screenContainer: {
+    flex: 1,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.xl,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    marginBottom: spacing.md,
+  },
+  headerTextGroup: {
+    flex: 1,
+  },
+  headerTitle: {
+    fontSize: typography.heading,
+    fontWeight: '800',
+    color: colors.text,
+  },
+  headerSubtitle: {
+    fontSize: typography.body,
+    color: colors.muted,
+    marginTop: spacing.xs,
+  },
+  primaryAction: {
+    minHeight: 48,
+    minWidth: 48,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryActionPressed: {
+    opacity: 0.85,
+  },
+  primaryActionLabel: {
+    color: colors.primaryText,
+    fontSize: typography.body,
+    fontWeight: '700',
+  },
+  filterRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginBottom: spacing.lg,
+  },
+  filterChip: {
+    minHeight: 40,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  filterChipActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  filterChipLabel: {
+    fontSize: typography.small,
+    fontWeight: '700',
+    color: colors.muted,
+  },
+  filterChipLabelActive: {
+    color: colors.primaryText,
+  },
+  listContent: {
+    paddingBottom: spacing.xxxl,
+  },
+  card: {
+    minHeight: 68,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.surface,
@@ -12,12 +91,12 @@ export const taskItemStyles = StyleSheet.create({
     borderRadius: radius.lg,
     marginBottom: spacing.md,
   },
-  taskArea: {
-    flex: 1,
-    minHeight: 64,
-    flexDirection: 'row',
+  checkboxButton: {
+    minWidth: 52,
+    minHeight: 68,
     alignItems: 'center',
-    padding: spacing.lg,
+    justifyContent: 'center',
+    paddingLeft: spacing.sm,
   },
   checkbox: {
     width: 24,
@@ -27,7 +106,6 @@ export const taskItemStyles = StyleSheet.create({
     borderRadius: 7,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: spacing.md,
   },
   checked: {
     backgroundColor: colors.primary,
@@ -36,23 +114,286 @@ export const taskItemStyles = StyleSheet.create({
     color: colors.primaryText,
     fontWeight: '800',
   },
-  title: {
+  cardMainArea: {
     flex: 1,
+    paddingVertical: spacing.md,
+    paddingRight: spacing.sm,
+  },
+  cardPressed: {
+    opacity: 0.85,
+  },
+  cardTitle: {
     color: colors.text,
-    fontSize: 15,
+    fontSize: typography.cardTitle,
+    fontWeight: '700',
   },
   completedTitle: {
     textDecorationLine: 'line-through',
     color: colors.muted,
   },
+  metaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+  },
+  statusBadge: {
+    backgroundColor: colors.primaryLight,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: radius.sm,
+  },
+  statusBadgeText: {
+    fontSize: typography.caption,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  metaText: {
+    fontSize: typography.small,
+    color: colors.muted,
+  },
+  overdueText: {
+    color: colors.danger,
+    fontWeight: '700',
+  },
   deleteButton: {
-    width: 48,
-    minHeight: 48,
+    minWidth: 48,
+    minHeight: 68,
     justifyContent: 'center',
     alignItems: 'center',
+    borderLeftWidth: 1,
+    borderLeftColor: colors.border,
   },
   deleteText: {
-    fontSize: 18,
+    fontSize: typography.cardTitle,
+    fontWeight: '700',
+    color: colors.danger,
+  },
+  centerState: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.xxl,
+  },
+  emptyEmoji: {
+    fontSize: 38,
+    marginBottom: spacing.md,
+  },
+  emptyTitle: {
+    fontSize: typography.cardTitle,
+    fontWeight: '700',
+    color: colors.text,
+    textAlign: 'center',
+  },
+  emptyMessage: {
+    fontSize: typography.body,
     color: colors.muted,
+    textAlign: 'center',
+    marginTop: spacing.xs,
+  },
+  errorBanner: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.danger,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+  },
+  errorBannerText: {
+    fontSize: typography.small,
+    fontWeight: '600',
+    color: colors.danger,
+  },
+  editorKeyboardWrap: {
+    flex: 1,
+  },
+  editorTopBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  topBarButton: {
+    minHeight: 48,
+    minWidth: 48,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  topBarBackLabel: {
+    fontSize: typography.body,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  topBarActionGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  topBarDeleteLabel: {
+    fontSize: typography.body,
+    fontWeight: '700',
+    color: colors.danger,
+  },
+  editorScrollContent: {
+    flexGrow: 1,
+    padding: spacing.xl,
+    paddingBottom: spacing.xxxl,
+  },
+  sectionCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.lg,
+    marginBottom: spacing.lg,
+  },
+  fieldLabel: {
+    fontSize: typography.small,
+    fontWeight: '700',
+    color: colors.text,
+    marginBottom: spacing.xs,
+  },
+  textInput: {
+    minHeight: 48,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    fontSize: typography.body,
+    color: colors.text,
+    backgroundColor: colors.background,
+    marginBottom: spacing.md,
+  },
+  descriptionInput: {
+    minHeight: 88,
+    textAlignVertical: 'top',
+  },
+  statusRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  statusOption: {
+    flex: 1,
+    minHeight: 48,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xs,
+  },
+  statusOptionActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  statusOptionLabel: {
+    fontSize: typography.small,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  statusOptionLabelActive: {
+    color: colors.primaryText,
+  },
+  presetRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  presetButton: {
+    minHeight: 40,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  presetButtonLabel: {
+    fontSize: typography.small,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  dueInputsRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  dueDateCol: {
+    flex: 3,
+  },
+  dueTimeCol: {
+    flex: 2,
+  },
+  reminderRow: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    marginTop: spacing.xs,
+  },
+  reminderTextWrap: {
+    flex: 1,
+  },
+  reminderTitle: {
+    fontSize: typography.body,
+    fontWeight: '600',
+    color: colors.text,
+  },
+  reminderHint: {
+    fontSize: typography.small,
+    color: colors.muted,
+    marginTop: 2,
+  },
+  checklistAddRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+  checklistInput: {
+    flex: 1,
+    minHeight: 48,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    fontSize: typography.body,
+    color: colors.text,
+    backgroundColor: colors.background,
+  },
+  checklistRow: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingVertical: spacing.xs,
+  },
+  checklistToggleArea: {
+    flex: 1,
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  checklistLabel: {
+    flex: 1,
+    fontSize: typography.body,
+    color: colors.text,
+  },
+  checklistRemoveBtn: {
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
