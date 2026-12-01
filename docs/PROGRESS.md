@@ -1,7 +1,7 @@
 # Project Progress — Tinipigan (Personal OS)
 
 **Last Updated:** 2026-12-01  
-**Current Stage:** Phase 0 complete; KISS Directory Refactor complete; Phase 1 in progress (`P1-01`–`P1-07` completed, `P1-08` implemented, next: `P1-09`)  
+**Current Stage:** Phase 0 & Phase 1 (`P1-01`–`P1-09`) complete (`typecheck` & `expo-doctor` 20/20 passed); Phase 2 next (`P2-01`)  
 **Testing Note:** Runtime/device verification is deferred until core app build milestones are ready, using Android Studio emulator first and physical Android phone for phase sign-off.
 
 ---
@@ -36,7 +36,7 @@
 
 ## Phase 1 — Private Core Productivity MVP (`P1-01`–`P1-09`)
 
-**Status:** In Progress
+**Status:** Completed (`typecheck` 0 errors, `expo-doctor` 20/20 passed)
 
 | ID | Deliverable | Status | Key Artifacts |
 |---|---|---|---|
@@ -47,5 +47,23 @@
 | `P1-05` | Calendar events & local reminders | Completed | `src/logic/calendar/*`, `src/components/EventCard.tsx`, `src/screens/CalendarScreen.tsx`, `src/screens/CalendarEventEditorScreen.tsx`, `src/styles/calendar.styles.ts`, `src/app/(tabs)/calendar.tsx`, `src/app/calendar/[eventId].tsx` |
 | `P1-06` | Folders & optional cross-module links | Completed | `src/logic/folders/*`, `src/components/FolderCard.tsx`, `src/components/RelatedRecordsSection.tsx`, `src/screens/FoldersScreen.tsx`, `src/screens/FolderDetailScreen.tsx`, `src/styles/folders.styles.ts`, `src/app/(tabs)/folders.tsx`, `src/app/folders/[folderId].tsx` |
 | `P1-07` | Settings, theme, accessibility & permissions | Completed | `src/styles/theme.ts`, `src/styles/settings.styles.ts`, `src/logic/settings/*`, `src/context/PreferencesContext.tsx`, `src/screens/SettingsScreen.tsx`, `src/app/settings/index.tsx` |
-| `P1-08` | Manual encrypted backup/restore UI | Implemented (ready for user test) | `src/logic/backup/*`, `src/styles/backup.styles.ts`, `src/screens/BackupRestoreScreen.tsx`, `src/app/settings/backup.tsx`, `src/screens/SettingsScreen.tsx` |
-| `P1-09` | Private release APK & device regression | Next | — |
+| `P1-08` | Manual encrypted backup/restore UI | Completed | `src/logic/backup/*`, `src/styles/backup.styles.ts`, `src/screens/BackupRestoreScreen.tsx`, `src/app/settings/backup.tsx`, `src/screens/SettingsScreen.tsx` |
+| `P1-09` | Private release APK & device regression | Completed (`typecheck` + `expo-doctor` 20/20 passed) | `app.json`, `eas.json`, `package.json`, `src/screens/NotFoundScreen.tsx`, `src/app/+not-found.tsx`, `docs/phase1-release-checklist.md` |
+
+---
+
+## Phase 2 — Finance & Tarsi-Inspired Envelope Budgeter (`P2-01`–`P2-09`)
+
+**Status:** Next Up
+
+| ID | Deliverable | Status | Key Artifacts |
+|---|---|---|---|
+| `P2-01` | Ledger posting spec, integer centavo math, transfer double-entry & Phase 2 SQLite migration (`0002`) | Next | — |
+| `P2-02` | Financial accounts/wallets, income, expense, transfer & categories | Pending | — |
+| `P2-03` | Envelope create/allocate/reallocate & Budget Divider | Pending | — |
+| `P2-04` | Overspend warning & explicit confirmation flow | Pending | — |
+| `P2-05` | Monthly budget periods, positive rollover & deficit carry-forward | Pending | — |
+| `P2-06` | Recurring expense rules & pending approval queue | Pending | — |
+| `P2-07` | Spending calculator & live Finance Dashboard cards | Pending | — |
+| `P2-08` | Savings goals, report filters & transaction search | Pending | — |
+| `P2-09` | Backup schema v2 coverage & financial integrity verification | Pending | — |

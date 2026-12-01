@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "tinipigan",
+    "name": "Tinipigan",
     "slug": "tinipigan",
     "scheme": "tinipigan",
     "version": "1.0.0",
@@ -18,7 +18,13 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.devdb01.tinipigan"
+      "package": "com.devdb01.tinipigan",
+      "versionCode": 1,
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
