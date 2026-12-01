@@ -1,43 +1,89 @@
+import type { Href } from 'expo-router';
+import type { DashboardCounts } from './dashboardCounts';
+
+export type DashboardModuleKey =
+  | 'tasks'
+  | 'notes'
+  | 'calendar'
+  | 'folders'
+  | 'budget'
+  | 'medicine'
+  | 'vault';
+
 export type DashboardModule = {
+  key: DashboardModuleKey;
   icon: string;
   title: string;
   description: string;
+  route?: Href;
 };
 
 export const dashboardModules: DashboardModule[] = [
   {
+    key: 'tasks',
     icon: '✓',
     title: 'Tasks',
     description: 'Things to do',
+    route: '/(tabs)/tasks',
   },
   {
+    key: 'notes',
     icon: '✎',
     title: 'Notes',
     description: 'Your thoughts',
+    route: '/(tabs)/notes',
   },
   {
+    key: 'calendar',
     icon: '▦',
     title: 'Calendar',
     description: 'Your schedule',
+    route: '/(tabs)/calendar',
   },
   {
+    key: 'folders',
     icon: '▤',
     title: 'Folders',
     description: 'Organized files',
+    route: '/(tabs)/folders',
   },
   {
+    key: 'budget',
     icon: '₱',
     title: 'Budget',
     description: 'Manage money',
   },
   {
+    key: 'medicine',
     icon: '+',
     title: 'Medicine',
     description: 'Health reminders',
   },
   {
+    key: 'vault',
     icon: '◆',
     title: 'Vault',
     description: 'Private records',
   },
 ];
+
+export function formatModuleStatus(
+  key: DashboardModuleKey,
+  counts: DashboardCounts
+): string {
+  if (key === 'tasks') {
+    return `${counts.openTasks} open`;
+  }
+  if (key === 'notes') {
+    return counts.savedNotes === 1 ? '1 note' : `${counts.savedNotes} notes`;
+  }
+  if (key === 'calendar') {
+    return `${counts.upcomingEvents} upcoming`;
+  }
+  if (key === 'folders') {
+    return counts.totalFolders === 1
+      ? '1 folder'
+      : `${counts.totalFolders} folders`;
+  }
+  return 'Coming soon';
+}

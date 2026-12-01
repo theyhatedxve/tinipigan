@@ -1,0 +1,45 @@
+import { getActiveDatabase } from '../database/connection';
+
+export type DashboardCounts = {
+  openTasks: number;
+  savedNotes: number;
+  upcomingEvents: number;
+  totalFolders: number;
+};
+
+export const EMPTY_DASHBOARD_COUNTS: DashboardCounts = {
+  openTasks: 0,
+  savedNotes: 0,
+  upcomingEvents: 0,
+  totalFolders: 0,
+};
+
+const DASHBOARD_COUNTS_SQL = `
+  SELECT
+    (SELECT COUNT(*) FROM tasks WHERE deleted_at IS NULL AND status IN ('open', 'in_progress')) AS openTasks,
+    (SELECT COUNT(*) FROM notes WHERE deleted_at IS NULL) AS savedNotes,
+    (SELECT COUNT(*) FROM calendar_events WHERE deleted_at IS NULL AND end_at >= ?) AS upcomingEvents,
+    (SELECT COUNT(*) FROM folders WHERE deleted_at IS NULL) AS totalFolders;
+`;
+
+export async function loadDashboardCounts(): Promise<DashboardCounts> {
+  const db = getActiveDatabase();
+  if (!db) return EMPTY_DASHBOARD_COUNTS;
+
+  try {
+    const row = await db.getFirstAsync<DashboardCounts>(
+      DASHBOARD_COUNTS_SQL,
+      Date.now()
+    );
+    if (!row) return EMPTY_DASHBOARD_COUNTS;
+
+    return {
+      openTasks: Number(row.openTasks) || 0,
+      savedNotes: Number(row.savedNotes) || 0,
+      upcomingEvents: Number(row.upcomingEvents) || 0,
+      totalFolders: Number(row.totalFolders) || 0,
+    };
+  } catch {
+    return EMPTY_DASHBOARD_COUNTS;
+  }
+}

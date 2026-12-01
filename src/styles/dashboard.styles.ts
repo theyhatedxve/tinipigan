@@ -14,6 +14,35 @@ export const dashboardStyles = StyleSheet.create({
   header: {
     marginBottom: spacing.xxl,
   },
+  headerTopRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  headerTextGroup: {
+    flex: 1,
+  },
+  lockButton: {
+    minHeight: 48,
+    minWidth: 48,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  lockButtonPressed: {
+    opacity: 0.8,
+  },
+  lockButtonLabel: {
+    fontSize: typography.small,
+    fontWeight: '700',
+    color: colors.primary,
+  },
   eyebrow: {
     fontSize: typography.caption,
     fontWeight: '700',
@@ -54,6 +83,12 @@ export const dashboardStyles = StyleSheet.create({
     fontSize: typography.body,
     lineHeight: 21,
     marginTop: 10,
+  },
+  summaryLine: {
+    color: colors.primaryText,
+    fontSize: typography.small,
+    fontWeight: '700',
+    marginTop: spacing.md,
   },
   sectionTitle: {
     color: colors.text,

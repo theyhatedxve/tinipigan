@@ -50,13 +50,21 @@ export const errorBoundaryStyles = StyleSheet.create({
 
 export const moduleCardStyles = StyleSheet.create({
   card: {
-    width: '47%',
+    flexBasis: '47%',
+    flexGrow: 1,
     minHeight: 158,
     padding: spacing.lg,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
+  },
+  cardPressed: {
+    opacity: 0.85,
+    borderColor: colors.primary,
+  },
+  comingSoonCard: {
+    opacity: 0.78,
   },
   iconContainer: {
     width: 42,
@@ -86,6 +94,10 @@ export const moduleCardStyles = StyleSheet.create({
     fontSize: typography.caption,
     color: colors.primary,
     marginTop: spacing.md,
+    fontWeight: '700',
+  },
+  comingSoonStatus: {
+    color: colors.muted,
     fontWeight: '600',
   },
 });

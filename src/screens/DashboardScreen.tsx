@@ -1,11 +1,13 @@
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ModuleCard } from '../components/ModuleCard';
-import { dashboardModules } from '../logic/dashboard/dashboardModules';
+import { useDashboard } from '../logic/dashboard/useDashboard';
 import { dashboardStyles as styles } from '../styles/dashboard.styles';
 
 export function DashboardScreen() {
+  const { counts, cards, lockNow } = useDashboard();
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView
@@ -13,10 +15,27 @@ export function DashboardScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <Text style={styles.eyebrow}>YOUR PERSONAL SPACE</Text>
-          <Text accessibilityRole="header" style={styles.title}>
-            Tinipigan 💜
-          </Text>
+          <View style={styles.headerTopRow}>
+            <View style={styles.headerTextGroup}>
+              <Text style={styles.eyebrow}>YOUR PERSONAL SPACE</Text>
+              <Text accessibilityRole="header" style={styles.title}>
+                Tinipigan 💜
+              </Text>
+            </View>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Lock Tinipigan now"
+              onPress={lockNow}
+              style={({ pressed }) => [
+                styles.lockButton,
+                pressed && styles.lockButtonPressed,
+              ]}
+            >
+              <Text style={styles.lockButtonLabel}>Lock</Text>
+            </Pressable>
+          </View>
+
           <Text style={styles.subtitle}>
             Everything important, in one place.
           </Text>
@@ -28,6 +47,10 @@ export function DashboardScreen() {
           <Text style={styles.welcomeText}>
             A personal organizer built for privacy and offline use.
           </Text>
+          <Text style={styles.summaryLine}>
+            {counts.openTasks} open tasks · {counts.upcomingEvents} upcoming
+            events · {counts.savedNotes} notes
+          </Text>
         </View>
 
         <Text accessibilityRole="header" style={styles.sectionTitle}>
@@ -35,12 +58,14 @@ export function DashboardScreen() {
         </Text>
 
         <View style={styles.grid}>
-          {dashboardModules.map((module) => (
+          {cards.map((card) => (
             <ModuleCard
-              key={module.title}
-              icon={module.icon}
-              title={module.title}
-              description={module.description}
+              key={card.key}
+              icon={card.icon}
+              title={card.title}
+              description={card.description}
+              statusText={card.statusText}
+              onPress={card.onPress}
             />
           ))}
         </View>
