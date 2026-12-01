@@ -119,6 +119,7 @@ export function useSettings() {
     handleToggleBiometrics,
     handleRequestNotifications,
     handleOpenSystemSettings,
+    openBackupRestore: () => router.push('/settings/backup'),
     lockNow,
     goBackHome,
   };

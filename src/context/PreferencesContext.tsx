@@ -28,6 +28,7 @@ export type PreferencesContextValue = {
   setLargeText: (enabled: boolean) => Promise<void>;
   setReduceMotion: (enabled: boolean) => Promise<void>;
   setMaskNotifications: (enabled: boolean) => Promise<void>;
+  reloadPreferences: () => Promise<void>;
 };
 
 export const PreferencesContext = createContext<PreferencesContextValue | null>(
@@ -88,6 +89,11 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     await saveAppPreferences(next);
   }
 
+  async function reloadPreferences() {
+    const saved = await loadAppPreferences();
+    setPreferences(saved);
+  }
+
   const isDark = preferences.themeMode === 'dark';
   const palette = getThemeColors(preferences.themeMode);
 
@@ -102,6 +108,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         setReduceMotion: (reduceMotion) => updatePreferences({ reduceMotion }),
         setMaskNotifications: (maskNotifications) =>
           updatePreferences({ maskNotifications }),
+        reloadPreferences,
       }}
     >
       {children}

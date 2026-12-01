@@ -1,6 +1,6 @@
 import { gcm } from '@noble/ciphers/aes.js';
 import { bytesToUtf8 } from '@noble/ciphers/utils.js';
-import { pbkdf2Async } from '@noble/hashes/pbkdf2.js';
+import { pbkdf2 } from '@noble/hashes/pbkdf2.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, hexToBytes, utf8ToBytes } from '@noble/hashes/utils.js';
 import * as Crypto from 'expo-crypto';
@@ -50,7 +50,8 @@ export async function createEncryptedBackup(
     const salt = await Crypto.getRandomBytesAsync(SALT_BYTES);
     const nonce = await Crypto.getRandomBytesAsync(NONCE_BYTES);
 
-    key = await pbkdf2Async(sha256, passphrase, salt, {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    key = pbkdf2(sha256, passphrase, salt, {
       c: BACKUP_PBKDF2_ITERATIONS,
       dkLen: KEY_BYTES,
     });
@@ -103,7 +104,8 @@ export async function decryptAndValidateBackup(
     const nonce = hexToBytes(rawArchive.nonceHex);
     const ciphertext = hexToBytes(rawArchive.ciphertextHex);
 
-    key = await pbkdf2Async(sha256, passphrase, salt, {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    key = pbkdf2(sha256, passphrase, salt, {
       c: rawArchive.iterations,
       dkLen: KEY_BYTES,
     });

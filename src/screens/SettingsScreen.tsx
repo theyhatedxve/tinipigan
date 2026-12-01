@@ -21,6 +21,7 @@ export function SettingsScreen() {
     handleToggleBiometrics,
     handleRequestNotifications,
     handleOpenSystemSettings,
+    openBackupRestore,
     lockNow,
     goBackHome,
   } = useSettings();
@@ -277,6 +278,30 @@ export function SettingsScreen() {
               </Text>
             </Pressable>
           )}
+        </View>
+
+        <View style={styles.sectionCard}>
+          <Text accessibilityRole="header" style={styles.sectionTitle}>
+            Encrypted Backup & Restore
+          </Text>
+          <Text style={styles.settingHint}>
+            Export an AES-256-GCM encrypted backup or preview and restore a
+            saved archive offline.
+          </Text>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open Encrypted Backup and Restore"
+            onPress={openBackupRestore}
+            style={({ pressed }) => [
+              styles.actionButton,
+              pressed && styles.actionButtonPressed,
+            ]}
+          >
+            <Text style={styles.actionButtonLabel}>
+              Open Backup & Restore
+            </Text>
+          </Pressable>
         </View>
 
         <View style={styles.sectionCard}>
