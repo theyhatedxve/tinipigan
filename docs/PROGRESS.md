@@ -1,0 +1,51 @@
+# Project Progress — Tinipigan (Personal OS)
+
+**Last Updated:** 2026-12-01  
+**Current Stage:** Phase 0 complete; KISS Directory Refactor complete; Phase 1 in progress (`P1-01` complete, next: `P1-02`)  
+**Testing Note:** Runtime/device verification is deferred until core app build milestones are ready, using Android Studio emulator first and physical Android phone for phase sign-off.
+
+---
+
+## Phase 0 — Discovery, Proof of Security & Project Foundation (`P0-01`–`P0-08`)
+
+**Status:** Completed (code & documentation — paths updated after KISS refactor)
+
+| ID | Deliverable | Status | Key Artifacts |
+|---|---|---|---|
+| `P0-01` | SRS, business rules sign-off, data dictionary, ADRs, git baseline | Completed | `docs/SRS.md`, `docs/data-dictionary.md`, `docs/ADR/0001-local-first-expo-sqlcipher.md`, `docs/ADR/0002-module-layer-boundaries.md` |
+| `P0-02` | Expo TypeScript app, Development Build & EAS APK profiles | Completed | `eas.json`, `app.json` (`scheme: "tinipigan"`), `expo-dev-client` |
+| `P0-03` | SQLCipher + Android Keystore + password/biometric unlock + 60s lock policy | Completed | `src/logic/crypto/keyDerivation.ts`, `src/logic/crypto/secureKeyStore.ts`, `src/logic/database/connection.ts`, `src/logic/auth/lockPolicy.ts`, `src/logic/auth/authService.ts` |
+| `P0-04` | Atomic SQLite transactions, integrity checks, versioned migrations & Phase 1 schema | Completed | `src/logic/database/transactions.ts`, `src/logic/database/integrity.ts`, `src/logic/database/schema.ts`, `src/logic/database/migrations.ts` |
+| `P0-05` | Modular UI, design tokens, shared components & root error boundary | Completed | `src/logic/utils/result.ts`, `src/styles/theme.ts`, `src/styles/*.styles.ts`, `src/components/*`, `src/screens/DashboardScreen.tsx`, `src/logic/tasks/*` |
+| `P0-06` | Local reminders (`expo-notifications`), Android channels, masked copy & delivery limits ADR | Completed | `src/logic/notifications/channels.ts`, `src/logic/notifications/permissions.ts`, `src/logic/notifications/scheduler.ts`, `docs/ADR/0003-local-notifications-policy.md` |
+| `P0-07` | Encrypted backup/restore POC (PBKDF2 + AES-256-GCM + AAD + preview) | Completed | `src/logic/backup/backupFormat.ts`, `src/logic/backup/backupCrypto.ts`, `docs/backup-format.md` |
+| `P0-08` | CI pipeline (`typecheck` + `expo-doctor`) | Completed | `.github/workflows/ci.yml`, `npm run typecheck` |
+
+### Additional Foundation Housekeeping & KISS Refactor (2026-12-01)
+- **Assets cleanup:** Renamed 14 brand and illustration PNGs in `assets/` to `kebab-case` (0 files deleted; all `app.json` icon references preserved).
+- **Flat, easy-to-access `src/` folder structure:** Replaced deep 4-level folders (`src/core/`, `src/modules/`, `src/shared/`) with clear role-based folders (`src/app/`, `src/screens/`, `src/components/`, `src/context/`, `src/logic/`, `src/styles/`) aligned with `docs/Mobile-Programming-Markdown`.
+- **Strict Logic, UI, and Style separation:**
+  - Moved all `StyleSheet.create` definitions and theme tokens into `src/styles/` so `.tsx` files contain UI layout only.
+  - Extracted auth form checks (`useAuthForms.ts`), route redirects (`useAuthRedirect.ts`), tab list data (`tabItems.ts`), and task actions (`taskLogic.ts`) into `src/logic/`.
+- **KISS code simplification (behavior preserved):**
+  - Simplified `src/context/AuthContext.tsx` and `src/logic/tasks/useTasks.ts` to plain `useState`, `useEffect`, and `useContext` (removed unnecessary `useRef`, `useCallback`, and `useMemo` wrappers).
+  - Replaced nested `createAppError` objects and the custom `Clock` wrapper with simple `ok()` / `fail()` helpers (`src/logic/utils/result.ts`) and built-in `Date.now()`.
+  - Removed unused template files (`App.tsx` and `index.ts`) at the project root; verified with `npm run typecheck` (0 errors).
+
+---
+
+## Phase 1 — Private Core Productivity MVP (`P1-01`–`P1-09`)
+
+**Status:** In Progress
+
+| ID | Deliverable | Status | Key Artifacts |
+|---|---|---|---|
+| `P1-01` | Onboarding, password setup/unlock, optional biometric opt-in, 60s background lock & recents privacy mask | Completed (`typecheck` passed) | `src/context/AuthContext.tsx`, `src/screens/SetupPasswordScreen.tsx`, `src/screens/UnlockScreen.tsx`, `src/components/AuthGate.tsx`, `src/logic/auth/*`, `src/app/(auth)/*`, `src/app/_layout.tsx` |
+| `P1-02` | Dashboard shell with live SQLite summary counts & responsive navigation | Next | — |
+| `P1-03` | Notes CRUD, autosave & search | Pending | — |
+| `P1-04` | Tasks & checklist persistence, status, due dates | Pending | — |
+| `P1-05` | Calendar events & local reminders | Pending | — |
+| `P1-06` | Folders & optional cross-module links | Pending | — |
+| `P1-07` | Settings, theme, accessibility & permissions | Pending | — |
+| `P1-08` | Manual encrypted backup/restore UI | Pending | — |
+| `P1-09` | Private release APK & device regression | Pending | — |

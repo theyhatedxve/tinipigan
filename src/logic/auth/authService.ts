@@ -1,0 +1,139 @@
+import * as LocalAuthentication from 'expo-local-authentication';
+
+import {
+  generateDatabaseKeyHex,
+  unwrapDatabaseKey,
+  wrapDatabaseKey,
+} from '../crypto/keyDerivation';
+import {
+  clearBiometricDatabaseKey,
+  isBiometricUnlockEnabled,
+  loadBiometricDatabaseKey,
+  loadPasswordEnvelope,
+  saveBiometricDatabaseKey,
+  savePasswordEnvelope,
+} from '../crypto/secureKeyStore';
+import {
+  closeEncryptedDatabase,
+  openEncryptedDatabase,
+  resetOrphanedDatabase,
+} from '../database/connection';
+import { fail, ok, type ActionResult } from '../utils/result';
+
+export const MIN_PASSWORD_LENGTH = 8;
+
+let sessionDbKeyHex: string | null = null;
+
+export { isBiometricUnlockEnabled };
+
+export function isSessionUnlocked(): boolean {
+  return sessionDbKeyHex !== null;
+}
+
+export async function hasCompletedAuthSetup(): Promise<boolean> {
+  const envelope = await loadPasswordEnvelope();
+  return envelope !== null;
+}
+
+export async function setupMasterPassword(
+  password: string
+): Promise<ActionResult<void>> {
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return fail(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+  }
+
+  if (await hasCompletedAuthSetup()) {
+    return fail('Password is already set up.');
+  }
+
+  try {
+    await resetOrphanedDatabase();
+    const dbKeyHex = await generateDatabaseKeyHex();
+    const envelope = await wrapDatabaseKey(dbKeyHex, password);
+    const dbResult = await openEncryptedDatabase(dbKeyHex);
+    if (!dbResult.ok) return dbResult;
+
+    await savePasswordEnvelope(envelope);
+    sessionDbKeyHex = dbKeyHex;
+    return ok();
+  } catch {
+    await closeEncryptedDatabase();
+    sessionDbKeyHex = null;
+    return fail('Failed to set up password.');
+  }
+}
+
+export async function unlockWithPassword(
+  password: string
+): Promise<ActionResult<void>> {
+  const envelope = await loadPasswordEnvelope();
+  if (!envelope) {
+    return fail('Password is not set up yet.');
+  }
+
+  try {
+    const dbKeyHex = await unwrapDatabaseKey(envelope, password);
+    const dbResult = await openEncryptedDatabase(dbKeyHex);
+    if (!dbResult.ok) return dbResult;
+
+    sessionDbKeyHex = dbKeyHex;
+    return ok();
+  } catch {
+    return fail('Incorrect password.');
+  }
+}
+
+export async function canUseBiometrics(): Promise<boolean> {
+  const hasHardware = await LocalAuthentication.hasHardwareAsync();
+  if (!hasHardware) return false;
+  return LocalAuthentication.isEnrolledAsync();
+}
+
+export async function enableBiometricUnlock(): Promise<ActionResult<void>> {
+  if (!sessionDbKeyHex) {
+    return fail('Unlock with password first.');
+  }
+
+  const supported = await canUseBiometrics();
+  if (!supported) {
+    return fail('Biometrics not available on device.');
+  }
+
+  try {
+    await saveBiometricDatabaseKey(sessionDbKeyHex);
+    return ok();
+  } catch {
+    return fail('Could not enable biometric unlock.');
+  }
+}
+
+export async function disableBiometricUnlock(): Promise<void> {
+  await clearBiometricDatabaseKey();
+}
+
+export async function unlockWithBiometrics(): Promise<ActionResult<void>> {
+  const enabled = await isBiometricUnlockEnabled();
+  if (!enabled) {
+    return fail('Biometric unlock is not enabled.');
+  }
+
+  try {
+    const dbKeyHex = await loadBiometricDatabaseKey();
+    if (!dbKeyHex) {
+      return fail('Biometric key unavailable. Use your password.');
+    }
+
+    const dbResult = await openEncryptedDatabase(dbKeyHex);
+    if (!dbResult.ok) return dbResult;
+
+    sessionDbKeyHex = dbKeyHex;
+    return ok();
+  } catch {
+    return fail('Biometric unlock cancelled or invalidated. Use your password.');
+  }
+}
+
+export async function lockSession(): Promise<void> {
+  sessionDbKeyHex = null;
+  await closeEncryptedDatabase();
+}
