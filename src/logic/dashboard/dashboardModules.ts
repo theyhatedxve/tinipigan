@@ -51,7 +51,8 @@ export const dashboardModules: DashboardModule[] = [
     key: 'budget',
     icon: '₱',
     title: 'Budget',
-    description: 'Manage money',
+    description: 'Wallets and transactions',
+    route: '/finance',
   },
   {
     key: 'medicine',
@@ -85,5 +86,6 @@ export function formatModuleStatus(
       ? '1 folder'
       : `${counts.totalFolders} folders`;
   }
+  if (key === 'budget') return 'Open Finance';
   return 'Coming soon';
 }

@@ -56,33 +56,38 @@ export function sumMinor(values: readonly number[]): ActionResult<number> {
 // Parse user text like "1,234.56", "₱250", or "0.05" into integer centavos without parseFloat.
 export function parseMoneyInputToMinor(
   rawInput: string,
-  allowNegative = false
+  allowNegative = false,
+  currencyCode: string = DEFAULT_CURRENCY_CODE
 ): ActionResult<number> {
+  const normalizedCurrency = currencyCode.trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(normalizedCurrency)) return fail('Enter a three-letter currency code.');
+  const fractionDigits = currencyFractionDigits(normalizedCurrency);
+
   const cleaned = rawInput
     .trim()
     .replace(/^[₱$€£¥]|^PHP\s*/i, '')
-    .replace(/,/g, '')
     .trim();
 
   if (!cleaned) {
     return fail('Enter an amount.');
   }
 
-  const match = /^([+-])?(\d+)(?:\.(\d{1,2}))?$/.exec(cleaned);
-  if (!match) {
-    return fail('Enter a valid amount with at most 2 decimal places.');
+  const match = /^([+-])?(\d+|\d{1,3}(?:,\d{3})+)(?:\.(\d+))?$/.exec(cleaned);
+  if (!match) return fail('Enter a valid amount.');
+  if ((match[3]?.length ?? 0) > fractionDigits) {
+    return fail(fractionDigits === 0 ? 'Enter a whole amount.' : `Use at most ${fractionDigits} decimal places.`);
   }
 
   const signChar = match[1];
-  const wholeDigits = match[2] ?? '0';
-  const fracDigits = (match[3] ?? '').padEnd(2, '0');
+  const wholeDigits = (match[2] ?? '0').replace(/,/g, '');
+  const fracDigits = (match[3] ?? '').padEnd(fractionDigits, '0');
 
   if (signChar === '-' && !allowNegative) {
     return fail('Amount cannot be negative.');
   }
 
   // Prevent huge digit strings before Number conversion.
-  if (wholeDigits.replace(/^0+/, '').length > 10) {
+  if (wholeDigits.replace(/^0+/, '').length > String(MAX_SAFE_MINOR_UNITS).length) {
     return fail('Amount is too large.');
   }
 
@@ -93,7 +98,7 @@ export function parseMoneyInputToMinor(
     return fail('Enter a valid amount.');
   }
 
-  const unsignedMinor = majorUnits * 100 + minorPart;
+  const unsignedMinor = majorUnits * 10 ** fractionDigits + minorPart;
   const signedMinor = signChar === '-' ? -unsignedMinor : unsignedMinor;
 
   if (!isValidMinorInt(signedMinor)) {
@@ -101,6 +106,11 @@ export function parseMoneyInputToMinor(
   }
 
   return ok(signedMinor);
+}
+
+function currencyFractionDigits(code: string): number {
+  return new Intl.NumberFormat('en', { style: 'currency', currency: code })
+    .resolvedOptions().maximumFractionDigits ?? 2;
 }
 
 function addThousandsCommas(digits: string): string {
@@ -118,11 +128,12 @@ export function formatMinorToMoney(
   const isNegative = safeMinor < 0;
   const absMinor = Math.abs(safeMinor);
 
-  const wholePart = Math.trunc(absMinor / 100);
-  const centavosPart = String(absMinor % 100).padStart(2, '0');
-  const formattedNumber = `${addThousandsCommas(String(wholePart))}.${centavosPart}`;
-
   const normalizedCode = currencyCode.trim().toUpperCase();
+  const digits = /^[A-Z]{3}$/.test(normalizedCode) ? currencyFractionDigits(normalizedCode) : 2;
+  const scale = 10 ** digits;
+  const wholePart = addThousandsCommas(String(Math.trunc(absMinor / scale)));
+  const fraction = digits ? '.' + String(absMinor % scale).padStart(digits, '0') : '';
+  const formattedNumber = wholePart + fraction;
   const symbol = CURRENCY_SYMBOLS[normalizedCode];
   const prefix = symbol ? symbol : `${normalizedCode} `;
 

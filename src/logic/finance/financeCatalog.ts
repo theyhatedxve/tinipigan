@@ -11,6 +11,7 @@ export type AccountBalance = {
   accountType: AccountType;
   currencyCode: string;
   balanceMinor: number;
+  isArchived: 0 | 1;
 };
 
 export type FinanceCategory = {
@@ -20,14 +21,14 @@ export type FinanceCategory = {
   parentId: string | null;
 };
 
-export async function listAccountBalances(): Promise<ActionResult<AccountBalance[]>> {
+export async function listAccountBalances(includeArchived = false): Promise<ActionResult<AccountBalance[]>> {
   const db = getActiveDatabase();
   if (!db) return fail('Unlock Tinipigan first.');
 
   try {
     const accounts = await db.getAllAsync<AccountBalance>(`
       SELECT a.id, a.name, a.account_type AS accountType,
-             a.currency_code AS currencyCode,
+             a.currency_code AS currencyCode, a.is_archived AS isArchived,
              a.opening_balance_minor + COALESCE((
                SELECT SUM(e.signed_amount_minor)
                FROM ledger_entries e
@@ -37,9 +38,9 @@ export async function listAccountBalances(): Promise<ActionResult<AccountBalance
                  AND t.deleted_at IS NULL
              ), 0) AS balanceMinor
       FROM financial_accounts a
-      WHERE a.deleted_at IS NULL AND a.is_archived = 0
-      ORDER BY a.sort_order, a.name COLLATE NOCASE, a.id;
-    `);
+      WHERE a.deleted_at IS NULL AND (? = 1 OR a.is_archived = 0)
+      ORDER BY a.is_archived, a.sort_order, a.name COLLATE NOCASE, a.id;
+    `, includeArchived ? 1 : 0);
 
     if (accounts.some(({ balanceMinor }) => !Number.isSafeInteger(balanceMinor))) {
       return fail('An account balance exceeds the supported integer range.');
@@ -143,5 +144,63 @@ export async function createCategory(input: {
       : fail('Choose a parent category of the same kind.');
   } catch {
     return fail('Could not create the category.');
+  }
+}
+
+export async function updateAccount(input: {
+  id: string;
+  name: string;
+  isArchived: boolean;
+}): Promise<ActionResult<string>> {
+  const db = getActiveDatabase();
+  if (!db) return fail('Unlock Tinipigan first.');
+  const name = input.name.trim();
+  if (!name || name.length > 120) return fail('Enter a wallet name of 1 to 120 characters.');
+
+  try {
+    const result = await db.runAsync(
+      `UPDATE financial_accounts SET name = ?, is_archived = ?, updated_at = ?
+       WHERE id = ? AND deleted_at IS NULL;`,
+      name, input.isArchived ? 1 : 0, Date.now(), input.id
+    );
+    return result.changes === 1 ? ok(input.id) : fail('Wallet not found.');
+  } catch {
+    return fail('Could not update the wallet.');
+  }
+}
+
+export async function updateCategory(input: {
+  id: string;
+  name: string;
+  parentId?: string;
+}): Promise<ActionResult<string>> {
+  const db = getActiveDatabase();
+  if (!db) return fail('Unlock Tinipigan first.');
+  const name = input.name.trim();
+  if (!name || name.length > 120) return fail('Enter a category name of 1 to 120 characters.');
+
+  try {
+    const parent = input.parentId ?? null;
+    const result = await db.runAsync(
+      `WITH RECURSIVE descendants(id) AS (
+         SELECT ?
+         UNION
+         SELECT c.id FROM financial_categories c JOIN descendants d ON c.parent_category_id = d.id
+       )
+       UPDATE financial_categories
+       SET name = ?, parent_category_id = ?, updated_at = ?
+       WHERE id = ? AND deleted_at IS NULL
+         AND (? IS NULL OR EXISTS (
+           SELECT 1 FROM financial_categories p
+           WHERE p.id = ? AND p.kind = financial_categories.kind AND p.deleted_at IS NULL
+             AND p.id NOT IN (SELECT id FROM descendants)
+         ));`,
+      input.id, name, parent, Date.now(), input.id, parent, parent
+    );
+    return result.changes === 1
+      ? ok(input.id)
+      : fail('Choose a parent of the same kind that is outside this category’s branch.');
+  } catch {
+    return fail('Could not update the category.');
   }
 }

@@ -1,0 +1,161 @@
+import { router, useIsFocused } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+
+import { createRecordId } from '../utils/id';
+import { fail, type ActionResult } from '../utils/result';
+import { listFinanceActivity, type FinanceActivity } from './financeActivity';
+import {
+  createAccount, createCategory, listAccountBalances, listCategories, updateAccount, updateCategory,
+  type AccountBalance, type FinanceCategory,
+} from './financeCatalog';
+import type { AccountType, CategoryKind } from './financeTypes';
+import { parseMoneyInputToMinor } from './moneyMath';
+import { postTransaction, reverseTransaction } from './transactionRepository';
+
+export type FinancePage = 'overview' | 'wallet' | 'category' | 'transaction' | 'walletEdit' | 'categoryEdit';
+const ACTIVITY_PAGE = 30;
+
+export function categoryParentOptions(categories: readonly FinanceCategory[], kind: CategoryKind, categoryId: string) {
+  const descendants = new Set([categoryId]);
+  let previousSize = 0;
+  while (previousSize !== descendants.size) {
+    previousSize = descendants.size;
+    for (const item of categories) {
+      if (item.parentId && descendants.has(item.parentId)) descendants.add(item.id);
+    }
+  }
+  return categories.filter((item) => item.kind === kind && !descendants.has(item.id));
+}
+
+export function useFinance(page: FinancePage) {
+  const focused = useIsFocused();
+  const [wallets, setWallets] = useState<AccountBalance[]>([]);
+  const [categories, setCategories] = useState<FinanceCategory[]>([]);
+  const [activity, setActivity] = useState<FinanceActivity[]>([]);
+  const [limit, setLimit] = useState(ACTIVITY_PAGE);
+  const [refresh, setRefresh] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
+
+  useEffect(() => {
+    if (!focused) return;
+    let current = true;
+    setLoading(true);
+    setLoadError('');
+
+    async function load() {
+      const [accounts, income, expenses, history] = await Promise.all([
+        listAccountBalances(page === 'overview' || page === 'walletEdit'),
+        listCategories('income'), listCategories('expense'),
+        page === 'overview' ? listFinanceActivity(limit + 1) : null,
+      ]);
+      if (!current) return;
+      if (accounts.ok) setWallets(accounts.data);
+      if (income.ok && expenses.ok) setCategories([...income.data, ...expenses.data]);
+      if (history?.ok) setActivity(history.data);
+      const failure = [accounts, income, expenses, history].find((result) => result?.ok === false);
+      if (failure && !failure.ok) setLoadError(failure.error);
+      setLoading(false);
+    }
+    void load();
+    return () => { current = false; };
+  }, [focused, limit, page, refresh]);
+
+  function goBack() {
+    if (router.canGoBack()) router.back();
+    else router.replace(page === 'overview' ? '/(tabs)' : '/finance');
+  }
+
+  async function submit(action: () => Promise<ActionResult<string>>, close: boolean) {
+    if (submitting.current) return;
+    submitting.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await action();
+      if (!result.ok) setError(result.error);
+      else if (close) goBack();
+      else setRefresh((value) => value + 1);
+    } catch {
+      setError('Could not save the change. Try again.');
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
+
+  return {
+    wallets, categories, activity: activity.slice(0, limit), loading, loadError, error, busy,
+    hasMore: activity.length > limit,
+    loadMore: () => setLimit((value) => value + ACTIVITY_PAGE),
+    retry: () => setRefresh((value) => value + 1),
+    goBack,
+    saveWallet(name: string, accountType: AccountType, currencyCode: string, opening: string) {
+      void submit(async () => {
+        const amount = parseMoneyInputToMinor(opening.trim() || '0', true, currencyCode);
+        return amount.ok
+          ? createAccount({ name, accountType, currencyCode, openingBalanceMinor: amount.data })
+          : amount;
+      }, true);
+    },
+    saveCategory(name: string, kind: CategoryKind, parentId: string | undefined) {
+      void submit(() => createCategory({ name, kind, parentId }), true);
+    },
+    updateWallet: (id: string, name: string, isArchived: boolean) =>
+      submit(() => updateAccount({ id, name, isArchived }), true),
+    updateCategory: (id: string, name: string, parentId?: string) =>
+      submit(() => updateCategory({ id, name, parentId }), true),
+    saveTransaction: (draft: FinanceDraft, request: TransactionRequest) =>
+      submit(() => postDraft(draft, request, wallets), true),
+    reverse: (id: string) => submit(() => reverseTransaction(id), false),
+  };
+}
+
+export type FinanceDraft = {
+  kind: 'income' | 'expense' | 'transfer';
+  wallet: string;
+  destination: string;
+  category: string;
+  amount: string;
+  date: string;
+  memo: string;
+};
+
+export type TransactionRequest = { signature: string; requestId: string };
+
+export function localDateLabel(date = new Date()) {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+export function transactionRequest(draft: FinanceDraft, previous: TransactionRequest | null) {
+  const signature = JSON.stringify(draft);
+  return previous?.signature === signature ? previous : { signature, requestId: createRecordId() };
+}
+
+async function postDraft(draft: FinanceDraft, request: TransactionRequest, wallets: readonly AccountBalance[]) {
+  const wallet = wallets.find((item) => item.id === draft.wallet);
+  if (!wallet) return fail('Choose a wallet.');
+  const amount = parseMoneyInputToMinor(draft.amount, false, wallet.currencyCode);
+  if (!amount.ok) return amount;
+  if (amount.data <= 0) return fail('Enter an amount greater than zero.');
+
+  const date = draft.date.trim();
+  const when = new Date(`${date}T12:00:00`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(when.getTime()) ||
+      localDateLabel(when) !== date || when.getTime() < 0) {
+    return fail('Enter a valid date in YYYY-MM-DD format.');
+  }
+
+  const common = {
+    requestId: request.requestId, accountId: draft.wallet,
+    amountMinor: amount.data, occurredAt: when.getTime(), memo: draft.memo,
+  };
+  return draft.kind === 'transfer'
+    ? postTransaction({ ...common, kind: 'transfer', destinationAccountId: draft.destination })
+    : postTransaction({ ...common, kind: draft.kind, categoryId: draft.category });
+}
