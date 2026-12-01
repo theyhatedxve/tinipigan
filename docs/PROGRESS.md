@@ -1,7 +1,7 @@
 # Project Progress — Tinipigan (Personal OS)
 
 **Last Updated:** 2026-12-01  
-**Current Stage:** Phase 0 complete; KISS Directory Refactor complete; Phase 1 in progress (`P1-01` & `P1-02` implemented, next: `P1-03`)  
+**Current Stage:** Phase 0 complete; KISS Directory Refactor complete; Phase 1 in progress (`P1-01`–`P1-02` completed, `P1-03` implemented, next: `P1-04`)  
 **Testing Note:** Runtime/device verification is deferred until core app build milestones are ready, using Android Studio emulator first and physical Android phone for phase sign-off.
 
 ---
@@ -41,9 +41,9 @@
 | ID | Deliverable | Status | Key Artifacts |
 |---|---|---|---|
 | `P1-01` | Onboarding, password setup/unlock, optional biometric opt-in, 60s background lock & recents privacy mask | Completed (`typecheck` passed) | `src/context/AuthContext.tsx`, `src/screens/SetupPasswordScreen.tsx`, `src/screens/UnlockScreen.tsx`, `src/components/AuthGate.tsx`, `src/logic/auth/*`, `src/app/(auth)/*`, `src/app/_layout.tsx` |
-| `P1-02` | Dashboard shell with live SQLite summary counts & responsive navigation | Implemented (ready for user test) | `src/logic/dashboard/*`, `src/components/ModuleCard.tsx`, `src/screens/DashboardScreen.tsx`, `src/styles/dashboard.styles.ts`, `src/styles/components.styles.ts` |
-| `P1-03` | Notes CRUD, autosave & search | Next | — |
-| `P1-04` | Tasks & checklist persistence, status, due dates | Pending | — |
+| `P1-02` | Dashboard shell with live SQLite summary counts & responsive navigation | Completed | `src/logic/dashboard/*`, `src/components/ModuleCard.tsx`, `src/screens/DashboardScreen.tsx`, `src/styles/dashboard.styles.ts`, `src/styles/components.styles.ts` |
+| `P1-03` | Notes CRUD, autosave & search | Implemented (ready for user test) | `src/logic/utils/id.ts`, `src/logic/notes/*`, `src/components/NoteCard.tsx`, `src/screens/NotesScreen.tsx`, `src/screens/NoteEditorScreen.tsx`, `src/styles/notes.styles.ts`, `src/app/(tabs)/notes.tsx`, `src/app/notes/[noteId].tsx` |
+| `P1-04` | Tasks & checklist persistence, status, due dates | Next | — |
 | `P1-05` | Calendar events & local reminders | Pending | — |
 | `P1-06` | Folders & optional cross-module links | Pending | — |
 | `P1-07` | Settings, theme, accessibility & permissions | Pending | — |

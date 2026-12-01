@@ -1,10 +1,5 @@
-import { ModuleScreen } from '../../components/ModuleScreen';
+import { NotesScreen } from '../../screens/NotesScreen';
 
 export default function NotesRoute() {
-  return (
-    <ModuleScreen
-      title="Notes"
-      description="Keep your thoughts together."
-    />
-  );
+  return <NotesScreen />;
 }
