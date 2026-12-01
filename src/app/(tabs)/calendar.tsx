@@ -1,10 +1,5 @@
-import { ModuleScreen } from '../../components/ModuleScreen';
+import { CalendarScreen } from '../../screens/CalendarScreen';
 
 export default function CalendarRoute() {
-  return (
-    <ModuleScreen
-      title="Calendar"
-      description="Plan your days."
-    />
-  );
+  return <CalendarScreen />;
 }
