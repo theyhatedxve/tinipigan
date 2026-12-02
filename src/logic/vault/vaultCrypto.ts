@@ -12,6 +12,8 @@ export type VaultSecretPayload = {
   secret: string;
   url?: string;
   notes?: string;
+  tags?: string[];
+  folderId?: string | null;
 };
 
 const NONCE_BYTES = 12;

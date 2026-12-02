@@ -6,18 +6,22 @@ import {
   ChevronDown,
   ChevronRight,
   Clock,
+  Copy,
   Download,
   Eye,
   EyeOff,
   FileText,
   Folder,
+  FolderInput,
   Home,
   KeyRound,
   LayoutGrid,
+  List,
   Lock,
   Menu,
   Minus,
   Moon,
+  MoreVertical,
   Pencil,
   Pill,
   Pin,
@@ -33,6 +37,7 @@ import {
   Trash2,
   TrendingUp,
   Wallet,
+  WandSparkles,
   X,
   type LucideIcon,
 } from 'lucide-react-native';
@@ -72,7 +77,12 @@ export type AppIconName =
   | 'menu'
   | 'moon'
   | 'sun'
-  | 'layout-grid';
+  | 'layout-grid'
+  | 'list'
+  | 'copy'
+  | 'wand'
+  | 'folder-input'
+  | 'more-vertical';
 
 const ICON_MAP: Record<AppIconName, LucideIcon> = {
   home: Home,
@@ -110,6 +120,11 @@ const ICON_MAP: Record<AppIconName, LucideIcon> = {
   moon: Moon,
   sun: Sun,
   'layout-grid': LayoutGrid,
+  list: List,
+  copy: Copy,
+  wand: WandSparkles,
+  'folder-input': FolderInput,
+  'more-vertical': MoreVertical,
 };
 
 export type AppIconProps = {
