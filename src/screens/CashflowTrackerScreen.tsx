@@ -9,7 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon } from '../components/AppIcon';
 import { IncomeAreaChart } from '../components/IncomeAreaChart';
@@ -39,6 +39,7 @@ function currencySymbol(code: string): string {
 }
 
 export function CashflowTrackerScreen({ kind }: { kind: CashflowKind }) {
+  const insets = useSafeAreaInsets();
   const { palette, isDark, preferences } = usePreferences();
   const styles = getCashflowStyles(palette, isDark, preferences.largeText);
   const vm = useCashflow(kind);
@@ -84,15 +85,6 @@ export function CashflowTrackerScreen({ kind }: { kind: CashflowKind }) {
             </Text>
           </View>
         </View>
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={isIncome ? 'Log income' : 'Log expense'}
-          onPress={vm.openNewModal}
-          style={({ pressed }) => [styles.addBtn, pressed && styles.pressed]}
-        >
-          <AppIcon name="plus" size={22} color="#FFFFFF" />
-        </Pressable>
       </View>
 
       <ScrollView
@@ -716,6 +708,19 @@ export function CashflowTrackerScreen({ kind }: { kind: CashflowKind }) {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+      {/* Floating Action Button */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={isIncome ? 'Log income' : 'Log expense'}
+        onPress={vm.openNewModal}
+        style={({ pressed }) => [
+          styles.fab,
+          { bottom: Math.max(20, insets.bottom + 16) },
+          pressed && styles.pressed,
+        ]}
+      >
+        <AppIcon name="plus" size={26} color="#FFFFFF" />
+      </Pressable>
     </SafeAreaView>
   );
 }
