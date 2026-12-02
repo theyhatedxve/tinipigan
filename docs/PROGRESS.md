@@ -1,7 +1,7 @@
 # Project Progress — Tinipigan (Personal OS)
 
 **Last Updated:** 2026-12-02  
-**Current Stage:** Phase 3 completed; Phase 4 in progress (`P4-01` implemented, ready for user test; `P4-02` next)  
+**Current Stage:** Phase 4 in progress (`P4-02` implemented, ready for user test; `P4-03` next)  
 **Testing Note:** Runtime/device verification is deferred until core app build milestones are ready, using Android Studio emulator first and physical Android phone for phase sign-off.
 
 ---
@@ -91,9 +91,9 @@
 
 | ID | Deliverable | Status | Key Artifacts |
 |---|---|---|---|
-| `P4-01` | Vault encrypted CRUD, re-auth reveal gate & SQLite migration (`0004`) | Implemented (ready for user test) | `src/logic/database/vaultSchema.ts`, `src/logic/database/migrations.ts`, `src/logic/auth/authService.ts`, `src/logic/vault/vaultCrypto.ts`, `src/logic/vault/vaultRepository.ts`, `src/logic/vault/useVault.ts`, `src/styles/vault.styles.ts`, `src/screens/VaultScreen.tsx`, `src/app/vault/index.tsx` |
-| `P4-02` | Cryptographic password generator with save-to-Vault | Next | — |
-| `P4-03` | Favorites across modules with orphan cleanup | Pending | — |
+| `P4-01` | Vault encrypted CRUD, re-auth reveal gate & SQLite migration (`0004`) | Completed | `src/logic/database/vaultSchema.ts`, `src/logic/database/migrations.ts`, `src/logic/auth/authService.ts`, `src/logic/vault/vaultCrypto.ts`, `src/logic/vault/vaultRepository.ts`, `src/logic/vault/useVault.ts`, `src/styles/vault.styles.ts`, `src/screens/VaultScreen.tsx`, `src/app/vault/index.tsx` |
+| `P4-02` | Cryptographic password generator with save-to-Vault | Implemented (ready for user test) | `src/logic/vault/passwordGenerator.ts`, `src/logic/vault/useVault.ts`, `src/screens/VaultScreen.tsx` |
+| `P4-03` | Favorites across modules with orphan cleanup | Next | — |
 | `P4-04` | Backup schema v4 Vault & Favorites coverage | Pending | — |
 | `P4-05` | Unified Dashboard polish & Phase 4 verification | Pending | — |
 

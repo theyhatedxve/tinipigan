@@ -2,6 +2,7 @@ import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { verifyMasterPasswordForReauth } from '../auth/authService';
+import { generateSecurePassword } from './passwordGenerator';
 import type { VaultItemType } from './vaultCrypto';
 import {
   createVaultItem,
@@ -30,6 +31,14 @@ export function useVault() {
   const [username, setUsername] = useState('');
   const [secret, setSecret] = useState('');
   const [notes, setNotes] = useState('');
+
+  // Ephemeral password generator state (never persisted until explicit Vault save).
+  const [genLength, setGenLength] = useState(20);
+  const [genUpper, setGenUpper] = useState(true);
+  const [genLower, setGenLower] = useState(true);
+  const [genDigits, setGenDigits] = useState(true);
+  const [genSymbols, setGenSymbols] = useState(true);
+  const [generatedPassword, setGeneratedPassword] = useState('');
 
   const inFlight = useRef(false);
 
@@ -65,6 +74,7 @@ export function useVault() {
       setRevealed(null);
       setPendingRevealId(null);
       setReauthPassword('');
+      setGeneratedPassword('');
     }
   }, [focused, reload]);
 
@@ -184,6 +194,29 @@ export function useVault() {
     }
   }
 
+  async function generatePassword() {
+    setError('');
+    const result = await generateSecurePassword({
+      length: genLength,
+      uppercase: genUpper,
+      lowercase: genLower,
+      digits: genDigits,
+      symbols: genSymbols,
+    });
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setGeneratedPassword(result.data);
+  }
+
+  function applyGeneratedToForm() {
+    if (!generatedPassword) return;
+    setSecret(generatedPassword);
+    setGeneratedPassword('');
+    setMessage('Generated password placed in form. Tap Save to store in Vault.');
+  }
+
   return {
     items,
     revealed,
@@ -203,6 +236,20 @@ export function useVault() {
     setSecret,
     notes,
     setNotes,
+    genLength,
+    setGenLength,
+    genUpper,
+    setGenUpper,
+    genLower,
+    setGenLower,
+    genDigits,
+    setGenDigits,
+    genSymbols,
+    setGenSymbols,
+    generatedPassword,
+    clearGenerated: () => setGeneratedPassword(''),
+    generatePassword,
+    applyGeneratedToForm,
     startReveal,
     cancelReveal,
     confirmReveal,

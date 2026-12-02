@@ -26,6 +26,8 @@ const ITEM_TYPES: { id: VaultItemType; name: string }[] = [
   { id: 'other', name: 'Other' },
 ];
 
+const LENGTH_CHOICES = [12, 16, 20, 24, 32] as const;
+
 function Button({
   styles,
   title,
@@ -234,6 +236,97 @@ function UnlockedVaultScreen() {
               ))}
             </View>
           )}
+        </View>
+
+        <View style={styles.form}>
+          <Text accessibilityRole="header" style={styles.sectionHeading}>
+            Password generator
+          </Text>
+          <Text style={styles.muted}>
+            Generated passwords are kept in memory only until you explicitly save a Vault record.
+          </Text>
+          <View style={styles.field}>
+            <Text style={styles.label}>Length ({vault.genLength})</Text>
+            <View style={styles.choices}>
+              {LENGTH_CHOICES.map((len) => (
+                <Pressable
+                  key={len}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: vault.genLength === len }}
+                  onPress={() => vault.setGenLength(len)}
+                  style={[styles.choice, vault.genLength === len && styles.selected]}
+                >
+                  <Text style={styles.actionLabel}>{len}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+          <View style={styles.field}>
+            <Text style={styles.label}>Characters</Text>
+            <View style={styles.choices}>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: vault.genUpper }}
+                onPress={() => vault.setGenUpper(!vault.genUpper)}
+                style={[styles.choice, vault.genUpper && styles.selected]}
+              >
+                <Text style={styles.actionLabel}>A-Z</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: vault.genLower }}
+                onPress={() => vault.setGenLower(!vault.genLower)}
+                style={[styles.choice, vault.genLower && styles.selected]}
+              >
+                <Text style={styles.actionLabel}>a-z</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: vault.genDigits }}
+                onPress={() => vault.setGenDigits(!vault.genDigits)}
+                style={[styles.choice, vault.genDigits && styles.selected]}
+              >
+                <Text style={styles.actionLabel}>0-9</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: vault.genSymbols }}
+                onPress={() => vault.setGenSymbols(!vault.genSymbols)}
+                style={[styles.choice, vault.genSymbols && styles.selected]}
+              >
+                <Text style={styles.actionLabel}>!@#$</Text>
+              </Pressable>
+            </View>
+          </View>
+          <Button
+            styles={styles}
+            title="Generate password"
+            primary
+            disabled={vault.busy}
+            onPress={() => {
+              void vault.generatePassword();
+            }}
+          />
+          {vault.generatedPassword ? (
+            <View style={styles.secretBox}>
+              <Text selectable style={styles.secretValue}>
+                {vault.generatedPassword}
+              </Text>
+              <View style={styles.choices}>
+                <Button
+                  styles={styles}
+                  title="Use in new record"
+                  primary
+                  onPress={vault.applyGeneratedToForm}
+                />
+                <Button
+                  styles={styles}
+                  title="Clear"
+                  onPress={vault.clearGenerated}
+                />
+              </View>
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.form}>
