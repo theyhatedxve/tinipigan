@@ -14,6 +14,8 @@ export function SettingsScreen() {
     permissionBadgeLabel,
     statusMessage,
     errorMessage,
+    integrityReport,
+    runningDiagnostics,
     setThemeMode,
     setLargeText,
     setReduceMotion,
@@ -21,6 +23,8 @@ export function SettingsScreen() {
     handleToggleBiometrics,
     handleRequestNotifications,
     handleOpenSystemSettings,
+    handleRunIntegrityCheck,
+    handleReconcileReminders,
     openBackupRestore,
     lockNow,
     goBackHome,
@@ -306,12 +310,72 @@ export function SettingsScreen() {
 
         <View style={styles.sectionCard}>
           <Text accessibilityRole="header" style={styles.sectionTitle}>
+            Diagnostics & Integrity
+          </Text>
+          <Text style={styles.settingHint}>
+            Verify SQLite foreign keys, schema v4, finance ledger balance, and
+            medication invariants offline.
+          </Text>
+
+          <Pressable
+            accessibilityRole="button"
+            disabled={runningDiagnostics}
+            onPress={() => {
+              void handleRunIntegrityCheck();
+            }}
+            style={({ pressed }) => [
+              styles.actionButton,
+              pressed && styles.actionButtonPressed,
+            ]}
+          >
+            <Text style={styles.actionButtonLabel}>
+              {runningDiagnostics ? 'Checking…' : 'Run Integrity Check'}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            disabled={runningDiagnostics}
+            onPress={() => {
+              void handleReconcileReminders();
+            }}
+            style={({ pressed }) => [
+              styles.actionButton,
+              pressed && styles.actionButtonPressed,
+            ]}
+          >
+            <Text style={styles.actionButtonLabel}>
+              Reconcile Local Reminders
+            </Text>
+          </Pressable>
+
+          {integrityReport ? (
+            <View>
+              {integrityReport.checks.map((item) => (
+                <View key={item.name} style={styles.settingRow}>
+                  <View style={styles.settingTextWrap}>
+                    <Text style={styles.settingTitle}>{item.name}</Text>
+                    <Text style={styles.settingHint}>{item.detail}</Text>
+                  </View>
+                  <View style={styles.badge}>
+                    <Text style={styles.badgeText}>
+                      {item.passed ? 'PASS' : 'FAIL'}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </View>
+
+        <View style={styles.sectionCard}>
+          <Text accessibilityRole="header" style={styles.sectionTitle}>
             About Tinipigan
           </Text>
           <Text style={styles.aboutText}>
             Version 1.0.0 · Offline-first Personal OS. All notes, tasks,
-            events, folders, and preferences stay encrypted on this device with
-            SQLCipher.
+            events, folders, finance, medicine, vault, favorites, and
+            preferences stay encrypted on this device with SQLCipher.
           </Text>
         </View>
       </ScrollView>

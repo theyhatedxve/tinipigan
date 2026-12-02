@@ -5,10 +5,15 @@ import { AppState, Linking } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
 import { usePreferences } from '../../context/PreferencesContext';
 import {
+  runFullIntegrityCheck,
+  type FullIntegrityReport,
+} from '../database/fullIntegrity';
+import {
   getNotificationPermissionStatus,
   requestNotificationPermission,
   type NotificationPermissionState,
 } from '../notifications/permissions';
+import { reconcileRemindersOnUnlock } from '../notifications/reconcileOnUnlock';
 
 function goBackHome() {
   if (router.canGoBack()) {
@@ -41,6 +46,9 @@ export function useSettings() {
     useState<NotificationPermissionState>('undetermined');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [integrityReport, setIntegrityReport] =
+    useState<FullIntegrityReport | null>(null);
+  const [runningDiagnostics, setRunningDiagnostics] = useState(false);
 
   async function refreshPermissions() {
     const current = await getNotificationPermissionStatus();
@@ -95,6 +103,51 @@ export function useSettings() {
     });
   }
 
+  async function handleRunIntegrityCheck() {
+    if (runningDiagnostics) return;
+    setRunningDiagnostics(true);
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const result = await runFullIntegrityCheck();
+      if (!result.ok) {
+        setIntegrityReport(null);
+        setErrorMessage(result.error);
+        return;
+      }
+      setIntegrityReport(result.data);
+      if (result.data.allPassed) {
+        setStatusMessage(
+          `All integrity checks passed (schema v${result.data.schemaVersion}).`
+        );
+      } else {
+        setErrorMessage('One or more integrity checks reported an issue.');
+      }
+    } finally {
+      setRunningDiagnostics(false);
+    }
+  }
+
+  async function handleReconcileReminders() {
+    if (runningDiagnostics) return;
+    setRunningDiagnostics(true);
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const summary = await reconcileRemindersOnUnlock();
+      setNotificationPermission(summary.permissionStatus);
+      setStatusMessage(
+        summary.rescheduledCount > 0
+          ? `Reconciled reminders: restored ${summary.rescheduledCount} local alarms.`
+          : 'All local reminders are up to date.'
+      );
+    } catch {
+      setErrorMessage('Could not reconcile local reminders.');
+    } finally {
+      setRunningDiagnostics(false);
+    }
+  }
+
   const permissionBadgeLabel =
     notificationPermission === 'granted'
       ? 'Granted'
@@ -112,6 +165,8 @@ export function useSettings() {
     permissionBadgeLabel,
     statusMessage,
     errorMessage,
+    integrityReport,
+    runningDiagnostics,
     setThemeMode,
     setLargeText,
     setReduceMotion,
@@ -119,6 +174,8 @@ export function useSettings() {
     handleToggleBiometrics,
     handleRequestNotifications,
     handleOpenSystemSettings,
+    handleRunIntegrityCheck,
+    handleReconcileReminders,
     openBackupRestore: () => router.push('/settings/backup'),
     lockNow,
     goBackHome,
