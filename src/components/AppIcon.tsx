@@ -26,6 +26,7 @@ import {
   List,
   ListOrdered,
   Lock,
+  Mail,
   Menu,
   Minus,
   Moon,
@@ -44,6 +45,7 @@ import {
   Strikethrough,
   Sun,
   Trash2,
+  TrendingDown,
   TrendingUp,
   Underline,
   Wallet,
@@ -83,6 +85,8 @@ export type AppIconName =
   | 'check-circle'
   | 'key-round'
   | 'trending-up'
+  | 'trending-down'
+  | 'envelope'
   | 'clock'
   | 'shield-check'
   | 'menu'
@@ -135,6 +139,8 @@ const ICON_MAP: Record<AppIconName, LucideIcon> = {
   'check-circle': CheckCircle2,
   'key-round': KeyRound,
   'trending-up': TrendingUp,
+  'trending-down': TrendingDown,
+  envelope: Mail,
   clock: Clock,
   'shield-check': ShieldCheck,
   menu: Menu,

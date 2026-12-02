@@ -6,19 +6,17 @@ import {
   Text,
   TextInput,
   View,
-  type TextInputProps,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppIcon } from '../components/AppIcon';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import type { ReportKindFilter } from '../logic/finance/financeReports';
 import { formatMinorToMoney } from '../logic/finance/moneyMath';
 import { localDateLabel } from '../logic/finance/useFinance';
 import { useFinanceReports } from '../logic/finance/useGoalsAndReports';
-import { getFinanceStyles } from '../styles/finance.styles';
-
-type Styles = ReturnType<typeof getFinanceStyles>;
+import { getFinanceToolsStyles } from '../styles/financeTools.styles';
 
 const KIND_OPTIONS: { id: ReportKindFilter; name: string }[] = [
   { id: 'all', name: 'All' },
@@ -27,44 +25,6 @@ const KIND_OPTIONS: { id: ReportKindFilter; name: string }[] = [
   { id: 'transfer', name: 'Transfer' },
 ];
 
-function Button({
-  styles,
-  title,
-  onPress,
-  primary = false,
-}: {
-  styles: Styles;
-  title: string;
-  onPress: () => void;
-  primary?: boolean;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [
-        primary ? styles.primary : styles.action,
-        pressed && styles.pressed,
-      ]}
-    >
-      <Text style={styles.actionLabel}>{title}</Text>
-    </Pressable>
-  );
-}
-
-function Field({
-  styles,
-  label,
-  ...props
-}: TextInputProps & { styles: Styles; label: string }) {
-  return (
-    <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
-      <TextInput accessibilityLabel={label} style={styles.input} {...props} />
-    </View>
-  );
-}
-
 export function ReportsScreen() {
   const { status } = useAuth();
   return status === 'unlocked' ? <UnlockedReportsScreen /> : null;
@@ -72,71 +32,113 @@ export function ReportsScreen() {
 
 function UnlockedReportsScreen() {
   const reports = useFinanceReports();
-  const { palette, preferences } = usePreferences();
-  const styles = getFinanceStyles(palette, preferences.largeText);
+  const { palette, isDark, preferences } = usePreferences();
+  const styles = getFinanceToolsStyles(palette, isDark, preferences.largeText);
 
   function goBack() {
     if (router.canGoBack()) router.back();
-    else router.replace('/finance');
+    else router.replace('/finance/tools');
   }
 
+  const categories = reports.report?.categories ?? [];
+  const transactions = reports.report?.transactions ?? [];
+  const maxCatMinor = Math.max(1, ...categories.map((c) => c.totalMinor));
+
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <View style={styles.header}>
-        <Button styles={styles} title="Back" onPress={goBack} />
-        <Text accessibilityRole="header" style={styles.title}>
-          Reports & search
-        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          onPress={goBack}
+          style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
+        >
+          <AppIcon name="arrow-left" size={20} color={palette.text} />
+        </Pressable>
+        <View style={styles.headerTitleWrap}>
+          <Text accessibilityRole="header" style={styles.title}>
+            Reports & Search
+          </Text>
+          <Text style={styles.subtitle}>
+            Filter cashflow by month, category, or keyword
+          </Text>
+        </View>
       </View>
 
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
+        showsVerticalScrollIndicator={false}
       >
-        <View style={styles.form}>
-          <Field
-            styles={styles}
-            label="Month (YYYY-MM, blank for all)"
-            value={reports.month}
-            onChangeText={reports.setMonth}
-            maxLength={7}
-            autoCorrect={false}
-          />
-          <Field
-            styles={styles}
-            label="Search memo, wallet, category, or envelope"
-            value={reports.search}
-            onChangeText={reports.setSearch}
-            maxLength={100}
-          />
-          <View style={styles.field}>
-            <Text style={styles.label}>Type</Text>
-            <View style={styles.choices}>
-              {KIND_OPTIONS.map((item) => (
-                <Pressable
-                  key={item.id}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: reports.kind === item.id }}
-                  onPress={() => reports.setKind(item.id)}
-                  style={[
-                    styles.choice,
-                    reports.kind === item.id && styles.selected,
-                  ]}
-                >
-                  <Text style={styles.actionLabel}>{item.name}</Text>
-                </Pressable>
-              ))}
+        {/* Filter Card */}
+        <View style={styles.card}>
+          <View style={styles.searchBox}>
+            <AppIcon name="search" size={18} color={palette.muted} />
+            <TextInput
+              value={reports.search}
+              onChangeText={reports.setSearch}
+              placeholder="Search memo, wallet, category, or envelope..."
+              placeholderTextColor={palette.muted}
+              maxLength={100}
+              style={styles.searchInput}
+            />
+            {reports.search.length > 0 ? (
+              <Pressable onPress={() => reports.setSearch('')}>
+                <AppIcon name="x" size={16} color={palette.muted} />
+              </Pressable>
+            ) : null}
+          </View>
+
+          <View style={styles.fieldGroup}>
+            <Text style={styles.fieldLabel}>Month (YYYY-MM, blank for all)</Text>
+            <TextInput
+              value={reports.month}
+              onChangeText={reports.setMonth}
+              placeholder="2026-12"
+              placeholderTextColor={palette.muted}
+              maxLength={7}
+              autoCorrect={false}
+              style={styles.input}
+            />
+          </View>
+
+          <View style={styles.fieldGroup}>
+            <Text style={styles.fieldLabel}>Type</Text>
+            <View style={styles.chipRow}>
+              {KIND_OPTIONS.map((item) => {
+                const active = reports.kind === item.id;
+                return (
+                  <Pressable
+                    key={item.id}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: active }}
+                    onPress={() => reports.setKind(item.id)}
+                    style={[styles.chip, active && styles.chipActive]}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        active && styles.chipTextActive,
+                      ]}
+                    >
+                      {item.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
           </View>
-          <Button
-            styles={styles}
-            title="Apply filters"
-            primary
-            onPress={() => {
-              void reports.runReport();
-            }}
-          />
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => void reports.runReport()}
+            style={({ pressed }) => [
+              styles.btnPrimary,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text style={styles.btnPrimaryText}>Apply filters</Text>
+          </Pressable>
         </View>
 
         {reports.loading ? (
@@ -147,78 +149,137 @@ function UnlockedReportsScreen() {
         ) : null}
 
         {reports.error ? (
-          <Text accessibilityRole="alert" style={styles.error}>
-            {reports.error}
-          </Text>
+          <View style={styles.errorBanner}>
+            <Text style={styles.errorText}>{reports.error}</Text>
+          </View>
         ) : null}
 
         {reports.report ? (
           <>
-            <View style={styles.section}>
-              <Text accessibilityRole="header" style={styles.sectionHeading}>
-                Category breakdown
-              </Text>
-              {reports.report.categories.length === 0 ? (
-                <Text style={styles.muted}>No category totals match these filters.</Text>
+            <View style={styles.kpiRow}>
+              <View style={styles.kpiCard}>
+                <Text style={styles.kpiLabel}>Categories</Text>
+                <Text style={styles.kpiValue}>{categories.length}</Text>
+              </View>
+              <View style={styles.kpiCard}>
+                <Text style={styles.kpiLabel}>Transactions</Text>
+                <Text style={styles.kpiValue}>{transactions.length}</Text>
+              </View>
+            </View>
+
+            <View style={styles.panelCard}>
+              <View style={styles.panelHeader}>
+                <Text style={styles.panelHeaderTitle}>Category breakdown</Text>
+                <Text style={styles.rowMeta}>
+                  {reports.month.trim() || 'All time'}
+                </Text>
+              </View>
+
+              {categories.length === 0 ? (
+                <View style={styles.emptyState}>
+                  <View style={styles.emptyIconCircle}>
+                    <AppIcon name="notes" size={22} color={palette.primary} />
+                  </View>
+                  <Text style={styles.emptyTitle}>No category totals</Text>
+                  <Text style={styles.emptyBody}>
+                    Log income or expenses, or widen your month/type filter.
+                  </Text>
+                </View>
               ) : (
-                <View style={styles.group}>
-                  {reports.report.categories.map((row, index) => (
+                categories.map((row, index) => {
+                  const pct = Math.max(
+                    6,
+                    Math.round((row.totalMinor / maxCatMinor) * 100)
+                  );
+                  return (
                     <View
                       key={`${row.currencyCode}-${row.kind}-${row.categoryName}`}
-                      style={[styles.row, index > 0 && styles.dividedRow]}
+                      style={[
+                        styles.activityRow,
+                        index > 0 && styles.listDivider,
+                      ]}
                     >
-                      <View style={styles.rowTop}>
-                        <Text style={styles.rowTitle}>{row.categoryName}</Text>
-                        <Text style={styles.amount}>
+                      <View style={styles.activityTop}>
+                        <View style={styles.rowLeft}>
+                          <Text style={styles.rowTitle}>{row.categoryName}</Text>
+                          <Text style={styles.rowMeta}>
+                            {row.kind === 'income' ? 'Income' : 'Expense'} ·{' '}
+                            {row.count === 1 ? '1 entry' : `${row.count} entries`}
+                          </Text>
+                        </View>
+                        <Text style={styles.rowAmount}>
                           {formatMinorToMoney(row.totalMinor, row.currencyCode)}
                         </Text>
                       </View>
-                      <Text style={styles.muted}>
-                        {row.kind === 'income' ? 'Income' : 'Expense'} · {row.currencyCode} ·{' '}
-                        {row.count === 1 ? '1 entry' : `${row.count} entries`}
-                      </Text>
+                      <View style={styles.progressTrack}>
+                        <View
+                          style={[
+                            row.kind === 'income'
+                              ? styles.progressFillSuccess
+                              : styles.progressFill,
+                            { width: `${pct}%` },
+                          ]}
+                        />
+                      </View>
                     </View>
-                  ))}
-                </View>
+                  );
+                })
               )}
             </View>
 
-            <View style={styles.section}>
-              <Text accessibilityRole="header" style={styles.sectionHeading}>
-                Matching transactions ({reports.report.transactions.length})
-              </Text>
-              {reports.report.transactions.length === 0 ? (
-                <Text style={styles.muted}>No transactions match these filters.</Text>
-              ) : (
-                <View style={styles.group}>
-                  {reports.report.transactions.map((entry, index) => (
-                    <View
-                      key={entry.id}
-                      style={[styles.row, index > 0 && styles.dividedRow]}
-                    >
-                      <View style={styles.rowTop}>
-                        <Text style={styles.rowTitle}>
-                          {entry.sourceKind === 'reversal'
-                            ? `${entry.kind} reversal`
-                            : entry.kind}
-                        </Text>
-                        <Text style={styles.amount}>
-                          {formatMinorToMoney(entry.amountMinor, entry.currencyCode)}
-                        </Text>
-                      </View>
-                      <Text style={styles.muted}>
-                        {entry.destinationWallet
-                          ? `${entry.wallet} to ${entry.destinationWallet}`
-                          : entry.wallet}
-                        {entry.category ? ` · ${entry.category}` : ''}
-                        {entry.envelope ? ` · ${entry.envelope}` : ''}
-                        {' · '}
-                        {localDateLabel(new Date(entry.occurredAt))}
-                      </Text>
-                      {entry.memo ? <Text style={styles.muted}>{entry.memo}</Text> : null}
-                    </View>
-                  ))}
+            <View style={styles.panelCard}>
+              <View style={styles.panelHeader}>
+                <Text style={styles.panelHeaderTitle}>
+                  Matching transactions
+                </Text>
+                <Text style={styles.rowMeta}>{transactions.length}</Text>
+              </View>
+
+              {transactions.length === 0 ? (
+                <View style={styles.emptyState}>
+                  <View style={styles.emptyIconCircle}>
+                    <AppIcon name="search" size={22} color={palette.primary} />
+                  </View>
+                  <Text style={styles.emptyTitle}>No matching entries</Text>
+                  <Text style={styles.emptyBody}>
+                    Try clearing the search box or switching to All types.
+                  </Text>
                 </View>
+              ) : (
+                transactions.map((entry, index) => (
+                  <View
+                    key={entry.id}
+                    style={[
+                      styles.activityRow,
+                      index > 0 && styles.listDivider,
+                    ]}
+                  >
+                    <View style={styles.activityTop}>
+                      <Text style={styles.rowTitle}>
+                        {entry.sourceKind === 'reversal'
+                          ? `${entry.kind} reversal`
+                          : entry.category || entry.kind}
+                      </Text>
+                      <Text style={styles.rowAmount}>
+                        {formatMinorToMoney(
+                          entry.amountMinor,
+                          entry.currencyCode
+                        )}
+                      </Text>
+                    </View>
+                    <Text style={styles.rowMeta}>
+                      {entry.destinationWallet
+                        ? `${entry.wallet} to ${entry.destinationWallet}`
+                        : entry.wallet}
+                      {entry.envelope ? ` · ${entry.envelope}` : ''}
+                      {' · '}
+                      {localDateLabel(new Date(entry.occurredAt))}
+                    </Text>
+                    {entry.memo ? (
+                      <Text style={styles.rowMeta}>{entry.memo}</Text>
+                    ) : null}
+                  </View>
+                ))
               )}
             </View>
           </>

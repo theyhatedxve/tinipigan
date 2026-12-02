@@ -6,88 +6,15 @@ import {
   Text,
   TextInput,
   View,
-  type TextInputProps,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppIcon } from '../components/AppIcon';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { formatMinorToMoney } from '../logic/finance/moneyMath';
 import { useSpendingCalculator } from '../logic/finance/useSpendingCalculator';
-import { getFinanceStyles } from '../styles/finance.styles';
-
-type Styles = ReturnType<typeof getFinanceStyles>;
-
-function Button({
-  styles,
-  title,
-  onPress,
-  primary = false,
-}: {
-  styles: Styles;
-  title: string;
-  onPress: () => void;
-  primary?: boolean;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [
-        primary ? styles.primary : styles.action,
-        pressed && styles.pressed,
-      ]}
-    >
-      <Text style={styles.actionLabel}>{title}</Text>
-    </Pressable>
-  );
-}
-
-function Field({
-  styles,
-  label,
-  ...props
-}: TextInputProps & { styles: Styles; label: string }) {
-  return (
-    <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
-      <TextInput accessibilityLabel={label} style={styles.input} {...props} />
-    </View>
-  );
-}
-
-function Choices<T extends string>({
-  styles,
-  label,
-  items,
-  value,
-  onChange,
-}: {
-  styles: Styles;
-  label: string;
-  items: readonly { id: T; name: string }[];
-  value: T | '';
-  onChange: (id: T) => void;
-}) {
-  return (
-    <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
-      <View style={styles.choices}>
-        {items.map((item) => (
-          <Pressable
-            key={item.id}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: value === item.id }}
-            onPress={() => onChange(item.id)}
-            style={[styles.choice, value === item.id && styles.selected]}
-          >
-            <Text style={styles.actionLabel}>{item.name}</Text>
-          </Pressable>
-        ))}
-      </View>
-    </View>
-  );
-}
+import { getFinanceToolsStyles } from '../styles/financeTools.styles';
 
 export function SpendingCalculatorScreen() {
   const { status } = useAuth();
@@ -96,27 +23,39 @@ export function SpendingCalculatorScreen() {
 
 function UnlockedSpendingCalculatorScreen() {
   const calc = useSpendingCalculator();
-  const { palette, preferences } = usePreferences();
-  const styles = getFinanceStyles(palette, preferences.largeText);
+  const { palette, isDark, preferences } = usePreferences();
+  const styles = getFinanceToolsStyles(palette, isDark, preferences.largeText);
 
   function goBack() {
     if (router.canGoBack()) router.back();
-    else router.replace('/finance');
+    else router.replace('/finance/tools');
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <View style={styles.header}>
-        <Button styles={styles} title="Back" onPress={goBack} />
-        <Text accessibilityRole="header" style={styles.title}>
-          Spending calculator
-        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          onPress={goBack}
+          style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
+        >
+          <AppIcon name="arrow-left" size={20} color={palette.text} />
+        </Pressable>
+        <View style={styles.headerTitleWrap}>
+          <Text accessibilityRole="header" style={styles.title}>
+            Spending Calculator
+          </Text>
+          <Text style={styles.subtitle}>
+            Simulate purchases & safe daily allowance
+          </Text>
+        </View>
       </View>
 
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
+        showsVerticalScrollIndicator={false}
       >
         {calc.loading ? (
           <ActivityIndicator
@@ -126,155 +65,211 @@ function UnlockedSpendingCalculatorScreen() {
         ) : null}
 
         {calc.error ? (
-          <Text accessibilityRole="alert" style={styles.error}>
-            {calc.error}
-          </Text>
+          <View style={styles.errorBanner}>
+            <Text style={styles.errorText}>{calc.error}</Text>
+          </View>
         ) : null}
 
         {!calc.loading && calc.wallets.length === 0 ? (
-          <Text style={styles.muted}>
-            Add a wallet in Finance to simulate spending.
-          </Text>
-        ) : null}
-
-        {calc.wallets.length > 0 ? (
-          <View style={styles.form}>
-            <Choices
-              styles={styles}
-              label="Wallet"
-              items={calc.wallets}
-              value={calc.walletId}
-              onChange={calc.setWalletId}
-            />
-
-            {calc.envelopes.length > 0 ? (
-              <Choices
-                styles={styles}
-                label="Envelope (optional)"
-                items={[{ id: '', name: 'None' }, ...calc.envelopes]}
-                value={calc.envelopeId}
-                onChange={calc.setEnvelopeId}
-              />
-            ) : null}
-
-            <Field
-              styles={styles}
-              label={
-                calc.selectedWallet
-                  ? `Planned purchase (${calc.selectedWallet.currencyCode})`
-                  : 'Planned purchase'
-              }
-              value={calc.amount}
-              onChangeText={calc.setAmount}
-              keyboardType="decimal-pad"
-              maxLength={22}
-            />
-
-            <Field
-              styles={styles}
-              label="Days remaining in month"
-              value={calc.daysText}
-              onChangeText={calc.setDaysText}
-              keyboardType="number-pad"
-              maxLength={3}
-            />
+          <View style={styles.panelCard}>
+            <View style={styles.emptyState}>
+              <View style={styles.emptyIconCircle}>
+                <AppIcon name="wand" size={24} color={palette.primary} />
+              </View>
+              <Text style={styles.emptyTitle}>No wallet to simulate yet</Text>
+              <Text style={styles.emptyBody}>
+                Add a wallet in Finance Tools (or log an Income first) to
+                preview purchase impact and safe daily allowance.
+              </Text>
+              <Pressable
+                onPress={goBack}
+                style={({ pressed }) => [
+                  styles.emptyCta,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <AppIcon name="plus" size={16} color="#FFFFFF" />
+                <Text style={styles.emptyCtaText}>Back to Finance Tools</Text>
+              </Pressable>
+            </View>
           </View>
-        ) : null}
-
-        {calc.previewError ? (
-          <Text accessibilityRole="alert" style={styles.error}>
-            {calc.previewError}
-          </Text>
         ) : null}
 
         {calc.preview ? (
-          <View style={styles.group}>
-            <View style={styles.row}>
-              <Text accessibilityRole="header" style={styles.sectionHeading}>
-                Projected impact
-              </Text>
-              <Text style={styles.muted}>
-                Wallet now{' '}
-                {formatMinorToMoney(
-                  calc.preview.walletBeforeMinor,
-                  calc.preview.currencyCode
-                )}
-              </Text>
-              <Text
-                style={
-                  calc.preview.walletAfterMinor < 0
-                    ? styles.dangerAmount
-                    : styles.amount
-                }
-              >
-                Wallet after{' '}
-                {formatMinorToMoney(
-                  calc.preview.walletAfterMinor,
-                  calc.preview.currencyCode
-                )}
-              </Text>
-            </View>
-
-            {calc.preview.envelopeBeforeMinor !== null &&
-            calc.preview.envelopeAfterMinor !== null ? (
-              <View style={[styles.row, styles.dividedRow]}>
-                <Text style={styles.muted}>
-                  Envelope now{' '}
-                  {formatMinorToMoney(
-                    calc.preview.envelopeBeforeMinor,
-                    calc.preview.currencyCode
-                  )}
-                </Text>
-                <Text
-                  style={
-                    calc.preview.willOverspendEnvelope
-                      ? styles.dangerAmount
-                      : styles.amount
-                  }
-                >
-                  {calc.preview.willOverspendEnvelope ? 'Overspent · ' : ''}
-                  Envelope after{' '}
-                  {formatMinorToMoney(
-                    calc.preview.envelopeAfterMinor,
-                    calc.preview.currencyCode
-                  )}
-                </Text>
-                {calc.preview.willOverspendEnvelope ? (
-                  <Text style={styles.muted}>
-                    Shortfall of{' '}
-                    {formatMinorToMoney(
-                      calc.preview.envelopeShortfallMinor,
-                      calc.preview.currencyCode
-                    )}
-                    . Recording this expense will require overspend confirmation.
-                  </Text>
-                ) : null}
-              </View>
-            ) : null}
-
-            <View style={[styles.row, styles.dividedRow]}>
-              <Text style={styles.muted}>
-                Safe daily allowance ({calc.preview.remainingDays}{' '}
-                {calc.preview.remainingDays === 1 ? 'day' : 'days'})
-              </Text>
-              <Text style={styles.amount}>
-                {formatMinorToMoney(
-                  calc.preview.dailyAllowanceMinor,
-                  calc.preview.currencyCode
-                )}
-                /day
-              </Text>
-            </View>
+          <View style={styles.heroCard}>
+            <Text style={styles.heroEyebrow}>
+              Safe daily allowance · {calc.preview.remainingDays}{' '}
+              {calc.preview.remainingDays === 1 ? 'day' : 'days'} left
+            </Text>
+            <Text style={styles.heroAmount}>
+              {formatMinorToMoney(
+                calc.preview.dailyAllowanceMinor,
+                calc.preview.currencyCode
+              )}
+              /day
+            </Text>
+            <Text style={styles.heroSub}>
+              Wallet after:{' '}
+              {formatMinorToMoney(
+                calc.preview.walletAfterMinor,
+                calc.preview.currencyCode
+              )}{' '}
+              (now{' '}
+              {formatMinorToMoney(
+                calc.preview.walletBeforeMinor,
+                calc.preview.currencyCode
+              )}
+              )
+            </Text>
           </View>
         ) : null}
 
-        {calc.selectedWallet ? (
-          <Button
-            styles={styles}
-            title="Record as transaction"
-            primary
-            onPress={() => router.push('/finance/transactions/new')}
-          />
+        {calc.preview &&
+        calc.preview.envelopeBeforeMinor !== null &&
+        calc.preview.envelopeAfterMinor !== null ? (
+          <View
+            style={
+              calc.preview.willOverspendEnvelope
+                ? styles.warningBanner
+                : styles.card
+            }
+          >
+            <Text
+              style={
+                calc.preview.willOverspendEnvelope
+                  ? styles.warningTitle
+                  : styles.bentoTitle
+              }
+            >
+              {calc.preview.willOverspendEnvelope
+                ? 'Envelope overspend preview'
+                : 'Envelope impact'}
+            </Text>
+            <Text
+              style={
+                calc.preview.willOverspendEnvelope
+                  ? styles.warningBody
+                  : styles.rowMeta
+              }
+            >
+              Now{' '}
+              {formatMinorToMoney(
+                calc.preview.envelopeBeforeMinor,
+                calc.preview.currencyCode
+              )}{' '}
+              → After{' '}
+              {formatMinorToMoney(
+                calc.preview.envelopeAfterMinor,
+                calc.preview.currencyCode
+              )}
+              {calc.preview.willOverspendEnvelope
+                ? ` (shortfall ${formatMinorToMoney(
+                    calc.preview.envelopeShortfallMinor,
+                    calc.preview.currencyCode
+                  )})`
+                : ''}
+            </Text>
+          </View>
+        ) : null}
+
+        {calc.wallets.length > 0 ? (
+          <View style={styles.card}>
+            <View style={styles.fieldGroup}>
+              <Text style={styles.fieldLabel}>Wallet</Text>
+              <View style={styles.chipRow}>
+                {calc.wallets.map((w) => {
+                  const active = calc.walletId === w.id;
+                  return (
+                    <Pressable
+                      key={w.id}
+                      onPress={() => calc.setWalletId(w.id)}
+                      style={[styles.chip, active && styles.chipActive]}
+                    >
+                      <Text
+                        style={[
+                          styles.chipText,
+                          active && styles.chipTextActive,
+                        ]}
+                      >
+                        {w.name}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            {calc.envelopes.length > 0 ? (
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Envelope (optional)</Text>
+                <View style={styles.chipRow}>
+                  {[{ id: '', name: 'None' }, ...calc.envelopes].map((e) => {
+                    const active = calc.envelopeId === e.id;
+                    return (
+                      <Pressable
+                        key={e.id || 'none'}
+                        onPress={() => calc.setEnvelopeId(e.id)}
+                        style={[styles.chip, active && styles.chipActive]}
+                      >
+                        <Text
+                          style={[
+                            styles.chipText,
+                            active && styles.chipTextActive,
+                          ]}
+                        >
+                          {e.name}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
+
+            <View style={styles.kpiRow}>
+              <View style={[styles.fieldGroup, { flex: 1 }]}>
+                <Text style={styles.fieldLabel}>
+                  Planned purchase ({calc.selectedWallet?.currencyCode ?? 'PHP'})
+                </Text>
+                <TextInput
+                  value={calc.amount}
+                  onChangeText={calc.setAmount}
+                  placeholder="0.00"
+                  placeholderTextColor={palette.muted}
+                  keyboardType="decimal-pad"
+                  style={styles.input}
+                />
+              </View>
+              <View style={[styles.fieldGroup, { width: 100 }]}>
+                <Text style={styles.fieldLabel}>Days left</Text>
+                <TextInput
+                  value={calc.daysText}
+                  onChangeText={calc.setDaysText}
+                  keyboardType="number-pad"
+                  maxLength={3}
+                  style={styles.input}
+                />
+              </View>
+            </View>
+
+            {calc.previewError ? (
+              <View style={styles.errorBanner}>
+                <Text style={styles.errorText}>{calc.previewError}</Text>
+              </View>
+            ) : null}
+
+            {calc.selectedWallet ? (
+              <Pressable
+                onPress={() => router.push('/finance/expenses')}
+                style={({ pressed }) => [
+                  styles.btnPrimary,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={styles.btnPrimaryText}>Log as expense</Text>
+              </Pressable>
+            ) : null}
+          </View>
         ) : null}
       </ScrollView>
     </SafeAreaView>
