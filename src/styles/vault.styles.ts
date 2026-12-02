@@ -109,6 +109,21 @@ export function getVaultStyles(
       fontSize: size(15),
       lineHeight: size(22),
     },
+    group: {
+      backgroundColor: palette.surface,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: palette.border,
+      paddingHorizontal: 16,
+    },
+    row: {
+      paddingVertical: 14,
+      gap: 4,
+    },
+    dividedRow: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: palette.border,
+    },
     recordRowCard: {
       backgroundColor: palette.surface,
       borderRadius: 22,

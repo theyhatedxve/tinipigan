@@ -23,7 +23,6 @@ import type { AccountType, CategoryKind } from '../logic/finance/financeTypes';
 import {
   DEFAULT_CURRENCY_CODE,
   formatMinorToMoney,
-  parseMoneyToMinor,
 } from '../logic/finance/moneyMath';
 import { useBudget } from '../logic/finance/useBudget';
 import {
@@ -716,8 +715,7 @@ function TransactionForm({
 
   if (finance.pendingOverspend) {
     const overspend = finance.pendingOverspend;
-    const parsedAmount = parseMoneyToMinor(draft.amount);
-    const amountMinor = parsedAmount.ok ? parsedAmount.data : 0;
+    const amountMinor = overspend.requestedMinor;
     const projectedWalletMinor = wallet
       ? wallet.balanceMinor - amountMinor
       : 0;
