@@ -5,12 +5,14 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  Clock,
   Download,
   Eye,
   EyeOff,
   FileText,
   Folder,
   Home,
+  KeyRound,
   Lock,
   Minus,
   Pencil,
@@ -21,9 +23,11 @@ import {
   Search,
   Settings,
   Shield,
+  ShieldCheck,
   SquareCheck,
   Star,
   Trash2,
+  TrendingUp,
   Wallet,
   X,
   type LucideIcon,
@@ -56,7 +60,11 @@ export type AppIconName =
   | 'eye-off'
   | 'download'
   | 'refresh-cw'
-  | 'check-circle';
+  | 'check-circle'
+  | 'key-round'
+  | 'trending-up'
+  | 'clock'
+  | 'shield-check';
 
 const ICON_MAP: Record<AppIconName, LucideIcon> = {
   home: Home,
@@ -86,6 +94,10 @@ const ICON_MAP: Record<AppIconName, LucideIcon> = {
   download: Download,
   'refresh-cw': RefreshCw,
   'check-circle': CheckCircle2,
+  'key-round': KeyRound,
+  'trending-up': TrendingUp,
+  clock: Clock,
+  'shield-check': ShieldCheck,
 };
 
 export type AppIconProps = {

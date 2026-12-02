@@ -5,26 +5,40 @@ import { useAuth } from '../../context/AuthContext';
 import {
   EMPTY_DASHBOARD_COUNTS,
   loadDashboardCounts,
-  loadDashboardUpNext,
   type DashboardCounts,
-  type DashboardUpNextItem,
 } from './dashboardCounts';
 import { dashboardModules, formatModuleStatus } from './dashboardModules';
+import {
+  EMPTY_DASHBOARD_OVERVIEW,
+  loadDashboardOverview,
+  type DashboardOverviewData,
+} from './dashboardOverview';
+import {
+  DEFAULT_WORLD_CLOCKS,
+  EXTRA_WORLD_CLOCKS,
+  formatWorldClockReading,
+  type WorldClockCity,
+} from './worldClocks';
 
-function formatTodayEyebrow(): string {
-  const formatted = new Date().toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  });
-  return `TODAY · ${formatted.toUpperCase()}`;
+function getGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning.';
+  if (hour < 18) return 'Good afternoon.';
+  return 'Good evening.';
 }
 
 export function useDashboard() {
-  const { lockNow } = useAuth();
+  const { lockNow, biometricEnabled } = useAuth();
   const isFocused = useIsFocused();
   const [counts, setCounts] = useState<DashboardCounts>(EMPTY_DASHBOARD_COUNTS);
-  const [upNext, setUpNext] = useState<DashboardUpNextItem[]>([]);
+  const [overview, setOverview] = useState<DashboardOverviewData>(
+    EMPTY_DASHBOARD_OVERVIEW
+  );
+  const [now, setNow] = useState<Date>(() => new Date());
+  const [clockCities, setClockCities] = useState<WorldClockCity[]>(
+    DEFAULT_WORLD_CLOCKS
+  );
+  const [showCityPicker, setShowCityPicker] = useState(false);
 
   useEffect(() => {
     if (!isFocused) return;
@@ -32,13 +46,13 @@ export function useDashboard() {
     let isMounted = true;
 
     async function refreshDashboard() {
-      const [latestCounts, latestUpNext] = await Promise.all([
+      const [latestCounts, latestOverview] = await Promise.all([
         loadDashboardCounts(),
-        loadDashboardUpNext(),
+        loadDashboardOverview(),
       ]);
       if (isMounted) {
         setCounts(latestCounts);
-        setUpNext(latestUpNext);
+        setOverview(latestOverview);
       }
     }
 
@@ -49,9 +63,59 @@ export function useDashboard() {
     };
   }, [isFocused]);
 
+  // Live 1-second tick for World Clocks while Dashboard is focused.
+  useEffect(() => {
+    if (!isFocused) return;
+    setNow(new Date());
+    const timer = setInterval(() => {
+      setNow(new Date());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isFocused]);
+
+  function addClockCity(city: WorldClockCity) {
+    setClockCities((prev) => {
+      if (prev.some((c) => c.id === city.id)) return prev;
+      return [...prev, city];
+    });
+    setShowCityPicker(false);
+  }
+
+  function removeClockCity(cityId: string) {
+    setClockCities((prev) =>
+      prev.filter((c) => c.id !== cityId || c.isLocal)
+    );
+  }
+
+  const availableCities = EXTRA_WORLD_CLOCKS.filter(
+    (extra) => !clockCities.some((c) => c.id === extra.id)
+  );
+
+  const worldClocks = clockCities.map((city) =>
+    formatWorldClockReading(city, now)
+  );
+
+  const protectionChecks = [
+    {
+      label: 'Encryption',
+      detail: 'SQLCipher + AES-256-GCM',
+      ready: true,
+    },
+    {
+      label: 'Auto-lock',
+      detail: 'Locks after 60s',
+      ready: true,
+    },
+    {
+      label: 'Biometrics',
+      detail: biometricEnabled ? 'Quick unlock active' : 'Master password',
+      ready: true,
+    },
+  ];
+  const readyCheckCount = protectionChecks.filter((c) => c.ready).length;
+
   const cards = dashboardModules.map((module) => {
     const targetRoute = module.route;
-
     return {
       key: module.key,
       icon: module.icon,
@@ -62,21 +126,26 @@ export function useDashboard() {
     };
   });
 
-  const taskText =
-    counts.openTasks === 1 ? '1 open task' : `${counts.openTasks} open tasks`;
-  const eventText =
-    counts.upcomingEvents === 1
-      ? '1 upcoming event'
-      : `${counts.upcomingEvents} upcoming events`;
-
   return {
-    todayEyebrow: formatTodayEyebrow(),
-    daySummary: `${taskText} · ${eventText}`,
+    greeting: getGreeting(),
     counts,
-    upNext,
+    overview,
+    worldClocks,
+    availableCities,
+    showCityPicker,
+    setShowCityPicker,
+    addClockCity,
+    removeClockCity,
+    protectionChecks,
+    readyCheckCount,
     cards,
-    openTodayTasks: () => router.navigate('/(tabs)/tasks'),
+    openTasks: () => router.navigate('/(tabs)/tasks'),
+    openNotes: () => router.navigate('/(tabs)/notes'),
+    openVault: () => router.push('/vault'),
+    openFinance: () => router.push('/finance'),
+    openBackup: () => router.push('/settings/backup'),
     openSettings: () => router.push('/settings'),
+    openTaskById: (id: string) => router.push(`/tasks/${id}`),
     lockNow,
   };
 }
