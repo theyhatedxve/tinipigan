@@ -5,6 +5,8 @@ import { createRecordId } from '../utils/id';
 import { fail, ok, type ActionResult } from '../utils/result';
 import {
   buildBudgetChange,
+  buildPeriodRolloverPlan,
+  nextBudgetMonth,
   parseBudgetSelection,
   type BudgetChange,
   type BudgetSelection,
@@ -451,5 +453,153 @@ export async function saveBudgetChange(
     }
 
     return ok(group);
+  });
+}
+
+export type ClosePeriodRolloverResult = {
+  closedPeriodId: string;
+  nextPeriodId: string;
+  nextMonth: string;
+  rolledPositiveMinor: number;
+  carriedDeficitMinor: number;
+  envelopeCount: number;
+};
+
+export async function closeBudgetPeriodAndRollover(
+  month: string,
+  currencyCode: string
+): Promise<ActionResult<ClosePeriodRolloverResult>> {
+  const currentSelection = parseBudgetSelection(month, currencyCode);
+  if (!currentSelection.ok) return currentSelection;
+
+  const nextMonth = nextBudgetMonth(currentSelection.data.month);
+  if (!nextMonth.ok) return nextMonth;
+
+  const nextSelection = parseBudgetSelection(
+    nextMonth.data,
+    currentSelection.data.currencyCode
+  );
+  if (!nextSelection.ok) return nextSelection;
+
+  return runSessionWrite(async (db) => {
+    const loaded = await readSnapshot(db, currentSelection.data);
+    if (!loaded.ok) return loaded;
+
+    const currentPeriod = loaded.data.period;
+    if (!currentPeriod) {
+      return fail('Create an open budget period first.');
+    }
+
+    if (currentPeriod.status === 'closed') {
+      return fail('This budget period is already closed.');
+    }
+
+    const plan = buildPeriodRolloverPlan(loaded.data.envelopes);
+    if (!plan.ok) return plan;
+
+    const now = Date.now();
+    await db.runAsync(
+      `UPDATE budget_periods
+       SET status = 'closed', updated_at = ?
+       WHERE id = ? AND status = 'open' AND deleted_at IS NULL;`,
+      now,
+      currentPeriod.id
+    );
+
+    const existingNext = await findPeriod(db, nextSelection.data);
+    let nextPeriodId: string;
+
+    if (existingNext) {
+      if (existingNext.status === 'closed') {
+        return fail('The next month budget period is already closed.');
+      }
+      nextPeriodId = existingNext.id;
+    } else {
+      const overlap = await db.getFirstAsync<{ id: string }>(
+        `SELECT id
+         FROM budget_periods
+         WHERE currency_code = ?
+           AND deleted_at IS NULL
+           AND start_date <= ?
+           AND end_date >= ?
+         LIMIT 1;`,
+        nextSelection.data.currencyCode,
+        nextSelection.data.endDate,
+        nextSelection.data.startDate
+      );
+
+      if (overlap) {
+        return fail('Another budget period overlaps the next month.');
+      }
+
+      nextPeriodId = createRecordId();
+      await db.runAsync(
+        `INSERT INTO budget_periods (
+           id, created_at, updated_at, label,
+           start_date, end_date, currency_code
+         ) VALUES (?, ?, ?, ?, ?, ?, ?);`,
+        nextPeriodId,
+        now,
+        now,
+        nextSelection.data.month,
+        nextSelection.data.startDate,
+        nextSelection.data.endDate,
+        nextSelection.data.currencyCode
+      );
+    }
+
+    for (const line of plan.data.lines) {
+      const existingEnvelopePeriod = await db.getFirstAsync<{
+        id: string;
+        openingMinor: number;
+      }>(
+        `SELECT id, opening_rollover_minor AS openingMinor
+         FROM envelope_periods
+         WHERE envelope_id = ?
+           AND budget_period_id = ?
+           AND deleted_at IS NULL;`,
+        line.envelopeId,
+        nextPeriodId
+      );
+
+      if (existingEnvelopePeriod) {
+        if (existingEnvelopePeriod.openingMinor !== 0) {
+          return fail(
+            'Rollover has already been applied to one or more envelopes in the next month.'
+          );
+        }
+
+        await db.runAsync(
+          `UPDATE envelope_periods
+           SET opening_rollover_minor = ?, updated_at = ?
+           WHERE id = ?;`,
+          line.openingRolloverMinor,
+          now,
+          existingEnvelopePeriod.id
+        );
+      } else {
+        await db.runAsync(
+          `INSERT INTO envelope_periods (
+             id, created_at, updated_at, envelope_id,
+             budget_period_id, opening_rollover_minor
+           ) VALUES (?, ?, ?, ?, ?, ?);`,
+          createRecordId(),
+          now,
+          now,
+          line.envelopeId,
+          nextPeriodId,
+          line.openingRolloverMinor
+        );
+      }
+    }
+
+    return ok({
+      closedPeriodId: currentPeriod.id,
+      nextPeriodId,
+      nextMonth: nextSelection.data.month,
+      rolledPositiveMinor: plan.data.totalPositiveRolloverMinor,
+      carriedDeficitMinor: plan.data.totalCarriedDeficitMinor,
+      envelopeCount: plan.data.lines.length,
+    });
   });
 }

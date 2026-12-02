@@ -1,8 +1,12 @@
 import { fail, ok, type ActionResult } from '../utils/result';
-import { normalizeCurrencyCode } from './ledgerRules';
+import {
+  computeNextPeriodOpeningRollover,
+  normalizeCurrencyCode,
+} from './ledgerRules';
 import {
   divideMinorByBasisPoints,
   isValidMinorInt,
+  sumMinor,
 } from './moneyMath';
 
 export type BudgetSelection = {
@@ -160,4 +164,78 @@ export function buildBudgetChange(
       }))
       .filter((line) => line.amountMinor > 0)
   );
+}
+
+export type RolloverLine = {
+  envelopeId: string;
+  name: string;
+  openingRolloverMinor: number;
+  positiveRolloverMinor: number;
+  carriedDeficitMinor: number;
+};
+
+export type RolloverPlan = {
+  lines: RolloverLine[];
+  totalPositiveRolloverMinor: number;
+  totalCarriedDeficitMinor: number;
+};
+
+export function nextBudgetMonth(month: string): ActionResult<string> {
+  const value = month.trim();
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) {
+    return fail('Enter a month in YYYY-MM format.');
+  }
+
+  const year = Number(value.slice(0, 4));
+  const monthNumber = Number(value.slice(5, 7));
+  const nextYear = monthNumber === 12 ? year + 1 : year;
+  const nextMonth = monthNumber === 12 ? 1 : monthNumber + 1;
+
+  if (nextYear > 9999) {
+    return fail('Next month exceeds the supported year range.');
+  }
+
+  return ok(`${nextYear}-${String(nextMonth).padStart(2, '0')}`);
+}
+
+export function buildPeriodRolloverPlan(
+  envelopes: readonly { id: string; name: string; remainingMinor: number }[]
+): ActionResult<RolloverPlan> {
+  const lines: RolloverLine[] = [];
+  const positives: number[] = [];
+  const deficits: number[] = [];
+
+  for (const envelope of envelopes) {
+    if (envelope.remainingMinor === 0) continue;
+
+    const rollover = computeNextPeriodOpeningRollover(envelope.remainingMinor);
+    if (!rollover.ok) return rollover;
+
+    lines.push({
+      envelopeId: envelope.id,
+      name: envelope.name,
+      openingRolloverMinor: rollover.data.openingRolloverMinor,
+      positiveRolloverMinor: rollover.data.positiveRolloverMinor,
+      carriedDeficitMinor: rollover.data.carriedDeficitMinor,
+    });
+
+    if (rollover.data.positiveRolloverMinor > 0) {
+      positives.push(rollover.data.positiveRolloverMinor);
+    }
+    if (rollover.data.carriedDeficitMinor > 0) {
+      deficits.push(rollover.data.carriedDeficitMinor);
+    }
+  }
+
+  const totalPositive = sumMinor(positives);
+  if (!totalPositive.ok) return totalPositive;
+
+  const totalDeficit = sumMinor(deficits);
+  if (!totalDeficit.ok) return totalDeficit;
+
+  return ok({
+    lines,
+    totalPositiveRolloverMinor: totalPositive.data,
+    totalCarriedDeficitMinor: totalDeficit.data,
+  });
 }

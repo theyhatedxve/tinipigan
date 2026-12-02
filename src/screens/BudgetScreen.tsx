@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   Text,
@@ -253,7 +254,30 @@ function UnlockedBudgetScreen() {
                 <Text style={styles.muted}>
                   This budget period is closed.
                 </Text>
-              ) : null}
+              ) : (
+                <Button
+                  styles={styles}
+                  title="Close month & roll over"
+                  disabled={budget.busy || !budget.nextMonthLabel}
+                  onPress={() => {
+                    const nextMonth = budget.nextMonthLabel ?? 'next month';
+                    const positive = budget.rolloverPreview?.totalPositiveRolloverMinor ?? 0;
+                    const deficit = budget.rolloverPreview?.totalCarriedDeficitMinor ?? 0;
+                    const currency = snapshot.selection.currencyCode;
+                    Alert.alert(
+                      `Close ${snapshot.selection.month}?`,
+                      `Roll forward ${formatMinorToMoney(positive, currency)} and carry deficit ${formatMinorToMoney(deficit, currency)} into ${nextMonth}. Closed periods become read-only.`,
+                      [
+                        { text: 'Cancel', style: 'cancel' },
+                        {
+                          text: 'Close & roll over',
+                          onPress: () => { void budget.closeAndRollover(); },
+                        },
+                      ]
+                    );
+                  }}
+                />
+              )}
             </View>
 
             <View style={styles.section}>
@@ -282,6 +306,20 @@ function UnlockedBudgetScreen() {
                         {envelope.name}
                       </Text>
 
+                      {envelope.openingMinor !== 0 ? (
+                        <Text style={styles.muted}>
+                          {envelope.openingMinor > 0
+                            ? `Opening rollover ${formatMinorToMoney(
+                                envelope.openingMinor,
+                                envelope.currencyCode
+                              )}`
+                            : `Carried deficit ${formatMinorToMoney(
+                                envelope.openingMinor,
+                                envelope.currencyCode
+                              )}`}
+                        </Text>
+                      ) : null}
+
                       <Text style={styles.muted}>
                         Allocated {formatMinorToMoney(
                           envelope.allocatedMinor,
@@ -296,7 +334,14 @@ function UnlockedBudgetScreen() {
                         )}
                       </Text>
 
-                      <Text style={styles.amount}>
+                      <Text
+                        style={
+                          envelope.remainingMinor < 0
+                            ? styles.dangerAmount
+                            : styles.amount
+                        }
+                      >
+                        {envelope.remainingMinor < 0 ? 'Overspent · ' : ''}
                         Remaining {formatMinorToMoney(
                           envelope.remainingMinor,
                           envelope.currencyCode

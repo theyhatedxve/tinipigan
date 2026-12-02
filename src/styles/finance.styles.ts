@@ -31,5 +31,9 @@ export function getFinanceStyles(palette: ThemeColors, largeText: boolean) {
     pressed: { opacity: 0.8 },
     disabled: { opacity: 0.55 },
     error: { color: palette.danger, fontSize: size(typography.body), fontWeight: '600' },
+    warningBox: { backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.warning, borderRadius: radius.md, padding: spacing.md, gap: spacing.sm },
+    warningTitle: { color: palette.warning, fontSize: size(typography.cardTitle), fontWeight: '700' },
+    dangerAmount: { color: palette.danger, fontSize: size(typography.cardTitle), fontWeight: '700', fontVariant: ['tabular-nums'] },
+    dangerAction: { minHeight: 48, justifyContent: 'center', alignItems: 'center', backgroundColor: palette.surface, borderColor: palette.danger, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   });
 }

@@ -10,6 +10,7 @@ export type FinanceActivity = {
   wallet: string;
   destinationWallet: string | null;
   category: string | null;
+  envelope: string | null;
   occurredAt: number;
   memo: string | null;
   sourceKind: TransactionSourceKind;
@@ -27,6 +28,10 @@ export async function listFinanceActivity(limit: number): Promise<ActionResult<F
              (SELECT c.name FROM transaction_splits s
               JOIN financial_categories c ON c.id = s.category_id
               WHERE s.transaction_id = t.id ORDER BY s.sort_order, s.id LIMIT 1) AS category,
+             (SELECT e.name FROM transaction_splits s
+              JOIN envelope_periods ep ON ep.id = s.envelope_period_id
+              JOIN budget_envelopes e ON e.id = ep.envelope_id
+              WHERE s.transaction_id = t.id ORDER BY s.sort_order, s.id LIMIT 1) AS envelope,
              t.memo, t.source_kind AS sourceKind,
              EXISTS (SELECT 1 FROM financial_transactions r
                      WHERE r.source_kind = 'reversal' AND r.source_ref = t.id

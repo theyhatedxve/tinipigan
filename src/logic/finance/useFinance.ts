@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { createRecordId } from '../utils/id';
 import { fail, type ActionResult } from '../utils/result';
+import { listEnvelopes, type BudgetEnvelope } from './envelopeRepository';
 import { listFinanceActivity, type FinanceActivity } from './financeActivity';
 import {
   createAccount, createCategory, listAccountBalances, listCategories, updateAccount, updateCategory,
@@ -10,7 +11,10 @@ import {
 } from './financeCatalog';
 import type { AccountType, CategoryKind } from './financeTypes';
 import { parseMoneyInputToMinor } from './moneyMath';
-import { postTransaction, reverseTransaction } from './transactionRepository';
+import {
+  postTransaction, reverseTransaction,
+  type OverspendWarning, type PostTransactionOutcome,
+} from './transactionRepository';
 
 export type FinancePage = 'overview' | 'wallet' | 'category' | 'transaction' | 'walletEdit' | 'categoryEdit';
 const ACTIVITY_PAGE = 30;
@@ -31,6 +35,7 @@ export function useFinance(page: FinancePage) {
   const focused = useIsFocused();
   const [wallets, setWallets] = useState<AccountBalance[]>([]);
   const [categories, setCategories] = useState<FinanceCategory[]>([]);
+  const [envelopes, setEnvelopes] = useState<BudgetEnvelope[]>([]);
   const [activity, setActivity] = useState<FinanceActivity[]>([]);
   const [limit, setLimit] = useState(ACTIVITY_PAGE);
   const [refresh, setRefresh] = useState(0);
@@ -38,6 +43,7 @@ export function useFinance(page: FinancePage) {
   const [loadError, setLoadError] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [pendingOverspend, setPendingOverspend] = useState<OverspendWarning | null>(null);
   const submitting = useRef(false);
 
   useEffect(() => {
@@ -47,16 +53,21 @@ export function useFinance(page: FinancePage) {
     setLoadError('');
 
     async function load() {
-      const [accounts, income, expenses, history] = await Promise.all([
+      const [accounts, income, expenses, envelopeList, history] = await Promise.all([
         listAccountBalances(page === 'overview' || page === 'walletEdit'),
-        listCategories('income'), listCategories('expense'),
+        listCategories('income'),
+        listCategories('expense'),
+        page === 'transaction' ? listEnvelopes() : null,
         page === 'overview' ? listFinanceActivity(limit + 1) : null,
       ]);
       if (!current) return;
       if (accounts.ok) setWallets(accounts.data);
       if (income.ok && expenses.ok) setCategories([...income.data, ...expenses.data]);
+      if (envelopeList?.ok) setEnvelopes(envelopeList.data);
       if (history?.ok) setActivity(history.data);
-      const failure = [accounts, income, expenses, history].find((result) => result?.ok === false);
+      const failure = [accounts, income, expenses, envelopeList, history].find(
+        (result) => result?.ok === false
+      );
       if (failure && !failure.ok) setLoadError(failure.error);
       setLoading(false);
     }
@@ -87,8 +98,38 @@ export function useFinance(page: FinancePage) {
     }
   }
 
+  async function saveTransaction(
+    draft: FinanceDraft,
+    request: TransactionRequest,
+    confirmOverspend = false
+  ) {
+    if (submitting.current) return;
+    submitting.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await postDraft(draft, request, wallets, confirmOverspend);
+      if (!result.ok) {
+        setPendingOverspend(null);
+        setError(result.error);
+      } else if (result.data.status === 'overspend_confirmation_required') {
+        setPendingOverspend(result.data.warning);
+      } else {
+        setPendingOverspend(null);
+        goBack();
+      }
+    } catch {
+      setError('Could not save the change. Try again.');
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
+
   return {
-    wallets, categories, activity: activity.slice(0, limit), loading, loadError, error, busy,
+    wallets, categories, envelopes, activity: activity.slice(0, limit),
+    loading, loadError, error, busy, pendingOverspend,
+    clearOverspend: () => setPendingOverspend(null),
     hasMore: activity.length > limit,
     loadMore: () => setLimit((value) => value + ACTIVITY_PAGE),
     retry: () => setRefresh((value) => value + 1),
@@ -108,8 +149,7 @@ export function useFinance(page: FinancePage) {
       submit(() => updateAccount({ id, name, isArchived }), true),
     updateCategory: (id: string, name: string, parentId?: string) =>
       submit(() => updateCategory({ id, name, parentId }), true),
-    saveTransaction: (draft: FinanceDraft, request: TransactionRequest) =>
-      submit(() => postDraft(draft, request, wallets), true),
+    saveTransaction,
     reverse: (id: string) => submit(() => reverseTransaction(id), false),
   };
 }
@@ -119,6 +159,7 @@ export type FinanceDraft = {
   wallet: string;
   destination: string;
   category: string;
+  envelope: string;
   amount: string;
   date: string;
   memo: string;
@@ -137,7 +178,12 @@ export function transactionRequest(draft: FinanceDraft, previous: TransactionReq
   return previous?.signature === signature ? previous : { signature, requestId: createRecordId() };
 }
 
-async function postDraft(draft: FinanceDraft, request: TransactionRequest, wallets: readonly AccountBalance[]) {
+async function postDraft(
+  draft: FinanceDraft,
+  request: TransactionRequest,
+  wallets: readonly AccountBalance[],
+  confirmOverspend: boolean
+): Promise<ActionResult<PostTransactionOutcome>> {
   const wallet = wallets.find((item) => item.id === draft.wallet);
   if (!wallet) return fail('Choose a wallet.');
   const amount = parseMoneyInputToMinor(draft.amount, false, wallet.currencyCode);
@@ -152,10 +198,34 @@ async function postDraft(draft: FinanceDraft, request: TransactionRequest, walle
   }
 
   const common = {
-    requestId: request.requestId, accountId: draft.wallet,
-    amountMinor: amount.data, occurredAt: when.getTime(), memo: draft.memo,
+    requestId: request.requestId,
+    accountId: draft.wallet,
+    amountMinor: amount.data,
+    occurredAt: when.getTime(),
+    memo: draft.memo,
   };
-  return draft.kind === 'transfer'
-    ? postTransaction({ ...common, kind: 'transfer', destinationAccountId: draft.destination })
-    : postTransaction({ ...common, kind: draft.kind, categoryId: draft.category });
+
+  if (draft.kind === 'transfer') {
+    return postTransaction({
+      ...common,
+      kind: 'transfer',
+      destinationAccountId: draft.destination,
+    });
+  }
+
+  if (draft.kind === 'income') {
+    return postTransaction({
+      ...common,
+      kind: 'income',
+      categoryId: draft.category,
+    });
+  }
+
+  return postTransaction({
+    ...common,
+    kind: 'expense',
+    categoryId: draft.category,
+    envelopeId: draft.envelope || undefined,
+    confirmOverspend,
+  });
 }

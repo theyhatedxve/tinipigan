@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRecordId } from '../utils/id';
 import { fail, type ActionResult } from '../utils/result';
 import {
+  closeBudgetPeriodAndRollover,
   createBudgetPeriod,
   loadBudget,
   saveBudgetChange,
@@ -11,6 +12,8 @@ import {
 } from './budgetRepository';
 import {
   buildBudgetChange,
+  buildPeriodRolloverPlan,
+  nextBudgetMonth,
   parseBudgetSelection,
   parsePercentage,
   type AllocationLine,
@@ -23,6 +26,7 @@ import {
 } from './financeCatalog';
 import {
   DEFAULT_CURRENCY_CODE,
+  formatMinorToMoney,
   parseMoneyInputToMinor,
 } from './moneyMath';
 
@@ -231,6 +235,68 @@ export function useBudget() {
     );
   }
 
+  async function closeAndRollover() {
+    const selected = snapshot?.selection;
+    if (!selected || inFlight.current) return;
+
+    inFlight.current = true;
+    setBusy(true);
+    setError('');
+    setMessage('');
+
+    try {
+      const result = await closeBudgetPeriodAndRollover(
+        selected.month,
+        selected.currencyCode
+      );
+
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+
+      const nextFilters = {
+        month: result.data.nextMonth,
+        currencyCode: selected.currencyCode,
+      };
+      filtersRef.current = nextFilters;
+      setFilters(nextFilters);
+      setSnapshot(null);
+
+      const parts = [
+        `Closed ${selected.month} and opened ${result.data.nextMonth}.`,
+      ];
+      if (result.data.rolledPositiveMinor > 0) {
+        parts.push(
+          `Rolled forward ${formatMinorToMoney(
+            result.data.rolledPositiveMinor,
+            selected.currencyCode
+          )}.`
+        );
+      }
+      if (result.data.carriedDeficitMinor > 0) {
+        parts.push(
+          `Carried deficit ${formatMinorToMoney(
+            result.data.carriedDeficitMinor,
+            selected.currencyCode
+          )}.`
+        );
+      }
+      setMessage(parts.join(' '));
+
+      try {
+        await refresh(nextFilters);
+      } catch {
+        setError('Closed period. Reload the budget to see the next month.');
+      }
+    } catch {
+      setError('Could not close this budget period. Try again.');
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
+
   async function addEnvelope() {
     const selected = snapshot?.selection;
     if (!selected) return;
@@ -331,6 +397,13 @@ export function useBudget() {
     }
   }
 
+  const nextMonthResult = snapshot
+    ? nextBudgetMonth(snapshot.selection.month)
+    : null;
+  const rolloverPreviewResult = snapshot
+    ? buildPeriodRolloverPlan(snapshot.envelopes)
+    : null;
+
   return {
     filters,
     changeFilter,
@@ -341,6 +414,9 @@ export function useBudget() {
     message,
     reload,
     openPeriod,
+    closeAndRollover,
+    nextMonthLabel: nextMonthResult?.ok ? nextMonthResult.data : null,
+    rolloverPreview: rolloverPreviewResult?.ok ? rolloverPreviewResult.data : null,
     name,
     setName,
     categoryId,

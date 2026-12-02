@@ -148,6 +148,7 @@ function Overview({ styles, finance }: { styles: Styles; finance: Finance }) {
                 <Text style={styles.muted}>
                   {entry.destinationWallet ? `${entry.wallet} to ${entry.destinationWallet}` : entry.wallet}
                   {entry.category ? ` · ${entry.category}` : ''}
+                  {entry.envelope ? ` · ${entry.envelope}` : ''}
                   {' · '}{localDateLabel(new Date(entry.occurredAt))}
                 </Text>
                 {entry.memo ? <Text style={styles.muted}>{entry.memo}</Text> : null}
@@ -213,23 +214,29 @@ function CategoryForm({ styles, finance }: { styles: Styles; finance: Finance })
 
 function TransactionForm({ styles, finance }: { styles: Styles; finance: Finance }) {
   const [draft, setDraft] = useState<FinanceDraft>({
-    kind: 'expense', wallet: '', destination: '', category: '', amount: '', date: localDateLabel(), memo: '',
+    kind: 'expense', wallet: '', destination: '', category: '', envelope: '',
+    amount: '', date: localDateLabel(), memo: '',
   });
   const request = useRef<TransactionRequest | null>(null);
   const wallet = finance.wallets.find((item) => item.id === draft.wallet);
-  const destinations = finance.wallets.filter((item) => item.id !== draft.wallet && item.currencyCode === wallet?.currencyCode);
+  const destinations = finance.wallets.filter(
+    (item) => item.id !== draft.wallet && item.currencyCode === wallet?.currencyCode
+  );
   const categories = finance.categories.filter((item) => item.kind === draft.kind);
+  const envelopes = finance.envelopes.filter((item) => item.currencyCode === wallet?.currencyCode);
+
   function update(change: Partial<FinanceDraft>) {
+    finance.clearOverspend();
     setDraft((value) => ({ ...value, ...change }));
   }
 
   return (
     <View style={styles.form}>
       <Choices styles={styles} label="Transaction type" items={TRANSACTION_TYPES} selected={draft.kind}
-        onChange={(kind) => update({ kind, destination: '', category: '' })} disabled={finance.busy} />
+        onChange={(kind) => update({ kind, destination: '', category: '', envelope: '' })} disabled={finance.busy} />
       <Choices styles={styles} label={draft.kind === 'transfer' ? 'Source wallet' : 'Wallet'}
         items={finance.wallets} selected={draft.wallet}
-        onChange={(selected) => update({ wallet: selected, destination: '' })} disabled={finance.busy} />
+        onChange={(selected) => update({ wallet: selected, destination: '', envelope: '' })} disabled={finance.busy} />
       {finance.wallets.length === 0 ? <Text style={styles.muted}>Add a wallet from Finance first.</Text> : null}
       {draft.kind === 'transfer' ? (
         wallet && destinations.length > 0 ? (
@@ -240,18 +247,61 @@ function TransactionForm({ styles, finance }: { styles: Styles; finance: Finance
         <Choices styles={styles} label="Category" items={categories} selected={draft.category}
           onChange={(category) => update({ category })} disabled={finance.busy} />
       ) : <Text style={styles.muted}>Add a category for {draft.kind} from Finance first.</Text>}
+      {draft.kind === 'expense' && wallet && envelopes.length > 0 ? (
+        <Choices styles={styles} label="Budget envelope (optional)"
+          items={[{ id: '', name: 'None' }, ...envelopes]}
+          selected={draft.envelope} onChange={(envelope) => update({ envelope })} disabled={finance.busy} />
+      ) : null}
       <Field styles={styles} label={wallet ? `Amount (${wallet.currencyCode})` : 'Amount'} value={draft.amount}
         onChangeText={(amount) => update({ amount })} keyboardType="decimal-pad" maxLength={22} editable={!finance.busy} />
       <Field styles={styles} label="Date (YYYY-MM-DD)" value={draft.date} onChangeText={(date) => update({ date })}
         keyboardType="numbers-and-punctuation" maxLength={10} editable={!finance.busy} />
       <Field styles={styles} label="Memo (optional)" value={draft.memo} onChangeText={(memo) => update({ memo })}
         maxLength={240} editable={!finance.busy} />
-      <Action styles={styles} label="Save transaction" primary
-        disabled={finance.busy || !!finance.loadError || !draft.wallet || !(draft.kind === 'transfer' ? draft.destination : draft.category)}
-        onPress={() => {
-          request.current = transactionRequest(draft, request.current);
-          void finance.saveTransaction(draft, request.current);
-        }} />
+      {finance.pendingOverspend ? (
+        <View accessibilityRole="alert" style={styles.warningBox}>
+          <Text style={styles.warningTitle}>Overspend warning</Text>
+          <Text style={styles.muted}>
+            {finance.pendingOverspend.envelopeName} has{' '}
+            {formatMinorToMoney(
+              finance.pendingOverspend.currentAvailableMinor,
+              finance.pendingOverspend.currencyCode
+            )}{' '}
+            remaining. This expense exceeds it by{' '}
+            {formatMinorToMoney(
+              finance.pendingOverspend.shortfallMinor,
+              finance.pendingOverspend.currencyCode
+            )}{' '}
+            and leaves{' '}
+            {formatMinorToMoney(
+              finance.pendingOverspend.projectedAvailableMinor,
+              finance.pendingOverspend.currencyCode
+            )}.
+          </Text>
+          <View style={styles.choices}>
+            <Action styles={styles} label="Cancel" disabled={finance.busy}
+              onPress={finance.clearOverspend} />
+            <Pressable accessibilityRole="button" accessibilityState={{ disabled: finance.busy }}
+              disabled={finance.busy}
+              onPress={() => {
+                request.current = transactionRequest(draft, request.current);
+                void finance.saveTransaction(draft, request.current, true);
+              }}
+              style={({ pressed }) => [
+                styles.dangerAction, pressed && styles.pressed, finance.busy && styles.disabled,
+              ]}>
+              <Text style={styles.actionLabel}>Confirm overspend</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : (
+        <Action styles={styles} label="Save transaction" primary
+          disabled={finance.busy || !!finance.loadError || !draft.wallet || !(draft.kind === 'transfer' ? draft.destination : draft.category)}
+          onPress={() => {
+            request.current = transactionRequest(draft, request.current);
+            void finance.saveTransaction(draft, request.current, false);
+          }} />
+      )}
     </View>
   );
 }
