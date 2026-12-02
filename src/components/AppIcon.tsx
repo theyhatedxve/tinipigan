@@ -5,6 +5,7 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Clock,
   Code,
@@ -68,6 +69,7 @@ export type AppIconName =
   | 'minus'
   | 'x'
   | 'arrow-left'
+  | 'chevron-left'
   | 'chevron-right'
   | 'chevron-down'
   | 'pin'
@@ -119,6 +121,7 @@ const ICON_MAP: Record<AppIconName, LucideIcon> = {
   minus: Minus,
   x: X,
   'arrow-left': ArrowLeft,
+  'chevron-left': ChevronLeft,
   'chevron-right': ChevronRight,
   'chevron-down': ChevronDown,
   pin: Pin,

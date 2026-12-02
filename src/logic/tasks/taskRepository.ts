@@ -8,12 +8,17 @@ import {
 import { createRecordId } from '../utils/id';
 import { fail, ok, type ActionResult } from '../utils/result';
 import {
+  decodeDescriptionWithTags,
+  encodeDescriptionWithTags,
   getDeviceTimezone,
+  intToPriority,
   MAX_CHECKLIST_LABEL_LENGTH,
   MAX_TASK_DESCRIPTION_LENGTH,
   MAX_TASK_TITLE_LENGTH,
+  priorityToInt,
   type TaskChecklistItem,
   type TaskDetail,
+  type TaskPriority,
   type TaskSummary,
   type TaskStatus,
 } from './taskLogic';
@@ -23,6 +28,7 @@ type TaskSummaryRow = {
   title: string;
   description: string | null;
   status: string;
+  priority: number;
   due_at: number | null;
   due_timezone: string | null;
   completed_at: number | null;
@@ -37,6 +43,7 @@ type TaskRow = {
   title: string;
   description: string | null;
   status: string;
+  priority: number;
   due_at: number | null;
   due_timezone: string | null;
   completed_at: number | null;
@@ -54,6 +61,8 @@ export type SaveTaskInput = {
   title: string;
   description: string;
   status: TaskStatus;
+  priority?: TaskPriority;
+  tags?: string[];
   dueAt: number | null;
   checklist: TaskChecklistItem[];
   reminderEnabled: boolean;
@@ -81,6 +90,7 @@ export async function listTasks(): Promise<ActionResult<TaskSummary[]>> {
          t.title,
          t.description,
          t.status,
+         t.priority,
          t.due_at,
          t.due_timezone,
          t.completed_at,
@@ -100,19 +110,24 @@ export async function listTasks(): Promise<ActionResult<TaskSummary[]>> {
     );
 
     return ok(
-      rows.map((row) => ({
-        id: row.id,
-        title: row.title,
-        description: row.description,
-        status: normalizeStatus(row.status),
-        dueAt: row.due_at,
-        dueTimezone: row.due_timezone,
-        completedAt: row.completed_at,
-        checklistTotal: Number(row.checklist_total) || 0,
-        checklistDone: Number(row.checklist_done) || 0,
-        createdAt: row.created_at,
-        updatedAt: row.updated_at,
-      }))
+      rows.map((row) => {
+        const decoded = decodeDescriptionWithTags(row.description);
+        return {
+          id: row.id,
+          title: row.title,
+          description: decoded.description || null,
+          status: normalizeStatus(row.status),
+          priority: intToPriority(row.priority),
+          tags: decoded.tags,
+          dueAt: row.due_at,
+          dueTimezone: row.due_timezone,
+          completedAt: row.completed_at,
+          checklistTotal: Number(row.checklist_total) || 0,
+          checklistDone: Number(row.checklist_done) || 0,
+          createdAt: row.created_at,
+          updatedAt: row.updated_at,
+        };
+      })
     );
   } catch {
     return fail('Could not load tasks.');
@@ -127,7 +142,7 @@ export async function getTaskDetail(
 
   try {
     const taskRow = await db.getFirstAsync<TaskRow>(
-      `SELECT id, title, description, status, due_at, due_timezone, completed_at
+      `SELECT id, title, description, status, priority, due_at, due_timezone, completed_at
        FROM tasks
        WHERE id = ? AND deleted_at IS NULL AND status != 'archived'
        LIMIT 1;`,
@@ -145,12 +160,15 @@ export async function getTaskDetail(
     );
 
     const reminderEnabled = await hasActiveOwnerReminder('task', id);
+    const decoded = decodeDescriptionWithTags(taskRow.description);
 
     return ok({
       id: taskRow.id,
       title: taskRow.title,
-      description: taskRow.description ?? '',
+      description: decoded.description,
       status: normalizeStatus(taskRow.status),
+      priority: intToPriority(taskRow.priority),
+      tags: decoded.tags,
       dueAt: taskRow.due_at,
       dueTimezone: taskRow.due_timezone,
       completedAt: taskRow.completed_at,
@@ -178,9 +196,12 @@ export async function saveTaskWithChecklist(
     return fail(`Task title must be 1–${MAX_TASK_TITLE_LENGTH} characters.`);
   }
 
-  const cleanDescription = input.description
-    .trim()
-    .slice(0, MAX_TASK_DESCRIPTION_LENGTH);
+  const encodedDescription = encodeDescriptionWithTags(
+    input.description,
+    input.tags ?? []
+  ).slice(0, MAX_TASK_DESCRIPTION_LENGTH);
+
+  const priorityInt = priorityToInt(input.priority ?? 'medium');
 
   const cleanChecklist = input.checklist
     .map((item, index) => ({
@@ -201,13 +222,14 @@ export async function saveTaskWithChecklist(
          id, created_at, updated_at, deleted_at,
          title, description, status, priority,
          due_at, due_timezone, completed_at, sort_order, parent_task_id
-       ) VALUES (?, ?, ?, NULL, ?, ?, ?, 0, ?, ?, ?, 0, NULL)
+       ) VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, 0, NULL)
        ON CONFLICT(id) DO UPDATE SET
          updated_at = excluded.updated_at,
          deleted_at = NULL,
          title = excluded.title,
          description = excluded.description,
          status = excluded.status,
+         priority = excluded.priority,
          due_at = excluded.due_at,
          due_timezone = excluded.due_timezone,
          completed_at = CASE
@@ -218,8 +240,9 @@ export async function saveTaskWithChecklist(
       now,
       now,
       cleanTitle,
-      cleanDescription || null,
+      encodedDescription || null,
       input.status,
+      priorityInt,
       input.dueAt,
       timezone,
       completedAt

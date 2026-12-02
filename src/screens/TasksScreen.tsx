@@ -1,8 +1,13 @@
+import { useState } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
   Pressable,
   ScrollView,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,46 +15,93 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon } from '../components/AppIcon';
 import { TaskItem } from '../components/TaskItem';
 import { usePreferences } from '../context/PreferencesContext';
-import type { TaskFilter, TaskSummary } from '../logic/tasks/taskLogic';
+import type {
+  TaskPriority,
+  TaskStatus,
+  TaskSummary,
+} from '../logic/tasks/taskLogic';
 import { useTasks } from '../logic/tasks/useTasks';
 import { getTasksStyles } from '../styles/tasks.styles';
 
-const FILTER_OPTIONS: { key: TaskFilter; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'active', label: 'Active' },
-  { key: 'in_progress', label: 'In Progress' },
-  { key: 'done', label: 'Done' },
+const PRIORITY_OPTIONS: { id: TaskPriority; label: string }[] = [
+  { id: 'low', label: 'Low' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'high', label: 'High' },
 ];
 
-function SectionBlock({
+const STATUS_OPTIONS: { id: TaskStatus; label: string }[] = [
+  { id: 'open', label: 'To Do' },
+  { id: 'in_progress', label: 'In Progress' },
+  { id: 'done', label: 'Completed' },
+];
+
+function StatusSectionCard({
   title,
+  dotStyle,
   items,
+  expanded,
+  onToggleExpand,
+  onQuickAdd,
+  onEdit,
+  onToggleTask,
   styles,
-  onOpen,
-  onToggle,
+  mutedColor,
 }: {
   title: string;
+  dotStyle: object;
   items: TaskSummary[];
+  expanded: boolean;
+  onToggleExpand: () => void;
+  onQuickAdd: () => void;
+  onEdit: (task: TaskSummary) => void;
+  onToggleTask: (task: TaskSummary) => void;
   styles: ReturnType<typeof getTasksStyles>;
-  onOpen: (id: string) => void;
-  onToggle: (task: TaskSummary) => void;
+  mutedColor: string;
 }) {
   return (
-    <View style={styles.sectionBlock}>
+    <View style={styles.sectionCard}>
       <View style={styles.sectionHeaderRow}>
-        <Text accessibilityRole="header" style={styles.sectionHeading}>
-          {title}
-        </Text>
-        <Text style={styles.sectionCount}>{items.length}</Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={onToggleExpand}
+          style={styles.sectionHeaderLeft}
+        >
+          <View style={dotStyle} />
+          <Text accessibilityRole="header" style={styles.sectionHeading}>
+            {title}
+          </Text>
+          <Text style={styles.sectionCount}>{items.length}</Text>
+          <AppIcon
+            name={expanded ? 'chevron-down' : 'chevron-right'}
+            color={mutedColor}
+            size={15}
+          />
+        </Pressable>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Add task to ${title}`}
+          onPress={onQuickAdd}
+          style={styles.sectionAddBtn}
+        >
+          <AppIcon name="plus" color={mutedColor} size={17} />
+        </Pressable>
       </View>
-      {items.map((item) => (
-        <TaskItem
-          key={item.id}
-          task={item}
-          onOpen={onOpen}
-          onToggle={onToggle}
-        />
-      ))}
+
+      {expanded ? (
+        items.length === 0 ? (
+          <Text style={styles.sectionEmptyText}>No tasks.</Text>
+        ) : (
+          items.map((item) => (
+            <TaskItem
+              key={item.id}
+              task={item}
+              onEdit={onEdit}
+              onToggle={onToggleTask}
+            />
+          ))
+        )
+      ) : null}
     </View>
   );
 }
@@ -60,20 +112,55 @@ export function TasksScreen() {
 
   const {
     tasks,
-    filter,
-    setFilter,
+    searchQuery,
+    setSearchQuery,
+    sortBy,
+    setSortBy,
+    selectedTag,
+    setSelectedTag,
+    allTags,
     isLoading,
+    isSaving,
     errorMessage,
     activeCount,
-    doneCount,
-    openNewTask,
-    openTask,
+    modalOpen,
+    editingTaskId,
+    formTitle,
+    setFormTitle,
+    formDescription,
+    setFormDescription,
+    formDueDate,
+    setFormDueDate,
+    formPriority,
+    setFormPriority,
+    formStatus,
+    setFormStatus,
+    formTagsText,
+    setFormTagsText,
+    formError,
+    openNewTaskModal,
+    openEditTaskModal,
+    closeTaskModal,
+    applyFormDatePreset,
+    saveTaskModal,
     handleToggleTask,
+    handleRequestDelete,
   } = useTasks();
+
+  const [expandTodo, setExpandTodo] = useState(true);
+  const [expandProgress, setExpandProgress] = useState(true);
+  const [expandDone, setExpandDone] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState<
+    'status' | 'priority' | null
+  >(null);
 
   const todoTasks = tasks.filter((item) => item.status === 'open');
   const inProgressTasks = tasks.filter((item) => item.status === 'in_progress');
   const completedTasks = tasks.filter((item) => item.status === 'done');
+
+  const editingTaskObj = editingTaskId
+    ? tasks.find((t) => t.id === editingTaskId) ?? null
+    : null;
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -81,49 +168,115 @@ export function TasksScreen() {
         <View style={styles.headerRow}>
           <View style={styles.headerTextGroup}>
             <Text accessibilityRole="header" style={styles.headerTitle}>
-              Tasks
+              My Tasks
             </Text>
             <Text style={styles.headerSubtitle}>
-              {activeCount} active · {doneCount} done
+              You have {activeCount} open {activeCount === 1 ? 'task' : 'tasks'}.
+              Stay focused and complete them one at a time.
             </Text>
           </View>
 
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Create new task"
-            onPress={openNewTask}
+            onPress={() => openNewTaskModal('open')}
             style={({ pressed }) => [
-              styles.newTaskButton,
+              styles.addIconButton,
               pressed && styles.newTaskButtonPressed,
             ]}
           >
-            <Text style={styles.newTaskButtonLabel}>+ New task</Text>
+            <AppIcon name="plus" color="#FFFFFF" size={20} />
           </Pressable>
         </View>
 
-        <View style={styles.filterRow}>
-          {FILTER_OPTIONS.map((option) => {
-            const active = filter === option.key;
-            return (
+        {/* Search + Sort Toggle */}
+        <View style={styles.toolbarRow}>
+          <View style={styles.searchBox}>
+            <AppIcon name="search" color={palette.muted} size={16} />
+            <TextInput
+              accessibilityLabel="Search tasks"
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholder="Search tasks"
+              placeholderTextColor={palette.muted}
+              autoCapitalize="none"
+              autoCorrect={false}
+              style={styles.searchInput}
+            />
+            {searchQuery ? (
               <Pressable
-                key={option.key}
                 accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                onPress={() => setFilter(option.key)}
-                style={[styles.filterChip, active && styles.filterChipActive]}
+                accessibilityLabel="Clear search"
+                onPress={() => setSearchQuery('')}
               >
-                <Text
-                  style={[
-                    styles.filterChipLabel,
-                    active && styles.filterChipLabelActive,
-                  ]}
-                >
-                  {option.label}
-                </Text>
+                <AppIcon name="x" color={palette.muted} size={16} />
               </Pressable>
-            );
-          })}
+            ) : null}
+          </View>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() =>
+              setSortBy((prev) =>
+                prev === 'due_date' ? 'priority' : 'due_date'
+              )
+            }
+            style={styles.sortChip}
+          >
+            <Text style={styles.sortChipText}>
+              {sortBy === 'due_date' ? 'Due date' : 'Priority'}
+            </Text>
+            <AppIcon name="chevron-down" color={palette.primary} size={14} />
+          </Pressable>
         </View>
+
+        {/* Tag Filter Chips */}
+        {allTags.length > 0 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.tagsScroll}
+            style={{ flexGrow: 0 }}
+          >
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setSelectedTag(null)}
+              style={[
+                styles.filterChip,
+                selectedTag === null && styles.filterChipActive,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.filterChipLabel,
+                  selectedTag === null && styles.filterChipLabelActive,
+                ]}
+              >
+                All tags
+              </Text>
+            </Pressable>
+            {allTags.map((tag) => {
+              const active = selectedTag === tag;
+              return (
+                <Pressable
+                  key={tag}
+                  accessibilityRole="button"
+                  onPress={() => setSelectedTag(active ? null : tag)}
+                  style={[styles.filterChip, active && styles.filterChipActive]}
+                >
+                  <Text
+                    style={[
+                      styles.filterChipLabel,
+                      active && styles.filterChipLabelActive,
+                    ]}
+                  >
+                    #{tag}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        ) : null}
 
         {errorMessage ? (
           <View style={styles.errorBanner} accessibilityRole="alert">
@@ -135,81 +288,353 @@ export function TasksScreen() {
           <View style={styles.centerState}>
             <ActivityIndicator color={palette.primary} size="large" />
           </View>
-        ) : tasks.length === 0 ? (
-          <View style={styles.emptyCard}>
-            <View style={styles.emptyIconTile}>
-              <AppIcon name="tasks" color={palette.primary} size={24} />
-            </View>
-            <Text style={styles.emptyTitle}>
-              {filter === 'done'
-                ? 'No completed tasks'
-                : filter === 'all'
-                  ? 'No tasks yet'
-                  : 'No tasks in this view'}
-            </Text>
-            <Text style={styles.emptyMessage}>
-              {filter === 'done'
-                ? 'Tasks you mark done will appear here.'
-                : filter === 'all'
-                  ? 'Add a task to keep track of what you need to do.'
-                  : 'Switch to all tasks or add a new one.'}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={filter === 'all' ? openNewTask : () => setFilter('all')}
-              style={({ pressed }) => [
-                styles.emptyCtaButton,
-                pressed && styles.newTaskButtonPressed,
-              ]}
-            >
-              <Text style={styles.newTaskButtonLabel}>
-                {filter === 'all' ? 'Create task' : 'Show all tasks'}
-              </Text>
-            </Pressable>
-          </View>
         ) : (
           <ScrollView
             contentContainerStyle={styles.listContent}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            {filter === 'all' ? (
-              <>
-                <SectionBlock
-                  title="To do"
-                  items={todoTasks}
-                  styles={styles}
-                  onOpen={openTask}
-                  onToggle={handleToggleTask}
-                />
-                <SectionBlock
-                  title="In progress"
-                  items={inProgressTasks}
-                  styles={styles}
-                  onOpen={openTask}
-                  onToggle={handleToggleTask}
-                />
-                <SectionBlock
-                  title="Completed"
-                  items={completedTasks}
-                  styles={styles}
-                  onOpen={openTask}
-                  onToggle={handleToggleTask}
-                />
-              </>
-            ) : (
-              tasks.map((item) => (
-                <TaskItem
-                  key={item.id}
-                  task={item}
-                  onOpen={openTask}
-                  onToggle={handleToggleTask}
-                />
-              ))
-            )}
+            <StatusSectionCard
+              title="To Do"
+              dotStyle={styles.statusDotTodo}
+              items={todoTasks}
+              expanded={expandTodo}
+              onToggleExpand={() => setExpandTodo((v) => !v)}
+              onQuickAdd={() => openNewTaskModal('open')}
+              onEdit={openEditTaskModal}
+              onToggleTask={handleToggleTask}
+              styles={styles}
+              mutedColor={palette.muted}
+            />
+
+            <StatusSectionCard
+              title="In Progress"
+              dotStyle={styles.statusDotProgress}
+              items={inProgressTasks}
+              expanded={expandProgress}
+              onToggleExpand={() => setExpandProgress((v) => !v)}
+              onQuickAdd={() => openNewTaskModal('in_progress')}
+              onEdit={openEditTaskModal}
+              onToggleTask={handleToggleTask}
+              styles={styles}
+              mutedColor={palette.muted}
+            />
+
+            <StatusSectionCard
+              title="Completed"
+              dotStyle={styles.statusDotDone}
+              items={completedTasks}
+              expanded={expandDone}
+              onToggleExpand={() => setExpandDone((v) => !v)}
+              onQuickAdd={() => openNewTaskModal('done')}
+              onEdit={openEditTaskModal}
+              onToggleTask={handleToggleTask}
+              styles={styles}
+              mutedColor={palette.muted}
+            />
           </ScrollView>
         )}
       </View>
+
+      {/* POP-UP MODAL: New / Edit Task (Images 3 & 4) */}
+      <Modal
+        visible={modalOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={closeTaskModal}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.modalOverlay}
+        >
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>
+                {editingTaskId ? 'Edit task' : 'New task'}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+                onPress={closeTaskModal}
+                style={styles.rowActionBtn}
+              >
+                <AppIcon name="x" color={palette.muted} size={18} />
+              </Pressable>
+            </View>
+
+            <ScrollView
+              contentContainerStyle={styles.modalBody}
+              keyboardShouldPersistTaps="handled"
+            >
+              {formError ? (
+                <View style={styles.errorBanner} accessibilityRole="alert">
+                  <Text style={styles.errorBannerText}>{formError}</Text>
+                </View>
+              ) : null}
+
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldEyebrow}>TITLE</Text>
+                <TextInput
+                  accessibilityLabel="Task title"
+                  value={formTitle}
+                  onChangeText={setFormTitle}
+                  placeholder="What needs doing?"
+                  placeholderTextColor={palette.muted}
+                  maxLength={200}
+                  style={styles.modalInput}
+                />
+              </View>
+
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldEyebrow}>DESCRIPTION</Text>
+                <TextInput
+                  accessibilityLabel="Task description"
+                  value={formDescription}
+                  onChangeText={setFormDescription}
+                  placeholder="Details..."
+                  placeholderTextColor={palette.muted}
+                  multiline
+                  maxLength={1500}
+                  style={[styles.modalInput, styles.modalTextarea]}
+                />
+              </View>
+
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldEyebrow}>DUE DATE (YYYY-MM-DD)</Text>
+                <TextInput
+                  accessibilityLabel="Due date YYYY-MM-DD"
+                  value={formDueDate}
+                  onChangeText={setFormDueDate}
+                  placeholder="2026-12-10"
+                  placeholderTextColor={palette.muted}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  maxLength={10}
+                  style={styles.modalInput}
+                />
+                <View style={styles.presetRow}>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => applyFormDatePreset(0)}
+                    style={styles.presetButton}
+                  >
+                    <Text style={styles.presetButtonLabel}>Today</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => applyFormDatePreset(1)}
+                    style={styles.presetButton}
+                  >
+                    <Text style={styles.presetButtonLabel}>Tomorrow</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => applyFormDatePreset(7)}
+                    style={styles.presetButton}
+                  >
+                    <Text style={styles.presetButtonLabel}>+7 Days</Text>
+                  </Pressable>
+                  {formDueDate ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => setFormDueDate('')}
+                      style={styles.presetButton}
+                    >
+                      <Text style={styles.presetButtonLabel}>Clear</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              </View>
+
+              <View style={styles.twoColRow}>
+                <View style={styles.twoColItem}>
+                  <Text style={styles.fieldEyebrow}>STATUS</Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Select status"
+                    onPress={() =>
+                      setOpenDropdown((prev) =>
+                        prev === 'status' ? null : 'status'
+                      )
+                    }
+                    style={[
+                      styles.dropdownTrigger,
+                      openDropdown === 'status' && styles.dropdownTriggerOpen,
+                    ]}
+                  >
+                    <Text style={styles.dropdownValueText} numberOfLines={1}>
+                      {STATUS_OPTIONS.find((o) => o.id === formStatus)?.label ??
+                        'To Do'}
+                    </Text>
+                    <AppIcon
+                      name="chevron-down"
+                      color={palette.muted}
+                      size={16}
+                    />
+                  </Pressable>
+
+                  {openDropdown === 'status' ? (
+                    <View style={styles.dropdownMenu}>
+                      {STATUS_OPTIONS.map((opt) => {
+                        const active = formStatus === opt.id;
+                        return (
+                          <Pressable
+                            key={opt.id}
+                            accessibilityRole="radio"
+                            accessibilityState={{ checked: active }}
+                            onPress={() => {
+                              setFormStatus(opt.id);
+                              setOpenDropdown(null);
+                            }}
+                            style={[
+                              styles.dropdownOption,
+                              active && styles.dropdownOptionActive,
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.dropdownOptionText,
+                                active && styles.dropdownOptionTextActive,
+                              ]}
+                            >
+                              {opt.label}
+                            </Text>
+                            {active ? (
+                              <AppIcon
+                                name="check"
+                                color={palette.primary}
+                                size={14}
+                              />
+                            ) : null}
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  ) : null}
+                </View>
+
+                <View style={styles.twoColItem}>
+                  <Text style={styles.fieldEyebrow}>PRIORITY</Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Select priority"
+                    onPress={() =>
+                      setOpenDropdown((prev) =>
+                        prev === 'priority' ? null : 'priority'
+                      )
+                    }
+                    style={[
+                      styles.dropdownTrigger,
+                      openDropdown === 'priority' && styles.dropdownTriggerOpen,
+                    ]}
+                  >
+                    <Text style={styles.dropdownValueText} numberOfLines={1}>
+                      {PRIORITY_OPTIONS.find((o) => o.id === formPriority)
+                        ?.label ?? 'Medium'}
+                    </Text>
+                    <AppIcon
+                      name="chevron-down"
+                      color={palette.muted}
+                      size={16}
+                    />
+                  </Pressable>
+
+                  {openDropdown === 'priority' ? (
+                    <View style={styles.dropdownMenu}>
+                      {PRIORITY_OPTIONS.map((opt) => {
+                        const active = formPriority === opt.id;
+                        return (
+                          <Pressable
+                            key={opt.id}
+                            accessibilityRole="radio"
+                            accessibilityState={{ checked: active }}
+                            onPress={() => {
+                              setFormPriority(opt.id);
+                              setOpenDropdown(null);
+                            }}
+                            style={[
+                              styles.dropdownOption,
+                              active && styles.dropdownOptionActive,
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.dropdownOptionText,
+                                active && styles.dropdownOptionTextActive,
+                              ]}
+                            >
+                              {opt.label}
+                            </Text>
+                            {active ? (
+                              <AppIcon
+                                name="check"
+                                color={palette.primary}
+                                size={14}
+                              />
+                            ) : null}
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  ) : null}
+                </View>
+              </View>
+
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldEyebrow}>TAGS</Text>
+                <TextInput
+                  accessibilityLabel="Task tags"
+                  value={formTagsText}
+                  onChangeText={setFormTagsText}
+                  placeholder="dev, finance (max 5)"
+                  placeholderTextColor={palette.muted}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  maxLength={120}
+                  style={styles.modalInput}
+                />
+              </View>
+            </ScrollView>
+
+            <View style={styles.modalFooter}>
+              {editingTaskObj ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => handleRequestDelete(editingTaskObj)}
+                  style={styles.dangerTextBtn}
+                >
+                  <Text style={styles.dangerTextLabel}>Delete</Text>
+                </Pressable>
+              ) : null}
+
+              <Pressable
+                accessibilityRole="button"
+                onPress={closeTaskModal}
+                style={styles.secondaryBtn}
+              >
+                <Text style={styles.secondaryBtnText}>Cancel</Text>
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                disabled={isSaving || !formTitle.trim()}
+                onPress={() => {
+                  void saveTaskModal();
+                }}
+                style={({ pressed }) => [
+                  styles.primaryBtn,
+                  pressed && styles.newTaskButtonPressed,
+                  (isSaving || !formTitle.trim()) && { opacity: 0.5 },
+                ]}
+              >
+                <Text style={styles.primaryBtnText}>
+                  {isSaving ? 'Saving…' : 'Save'}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </SafeAreaView>
   );
 }

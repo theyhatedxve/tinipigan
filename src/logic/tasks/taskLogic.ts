@@ -6,6 +6,8 @@ export const MAX_CHECKLIST_LABEL_LENGTH = 200;
 
 export type TaskStatus = 'open' | 'in_progress' | 'done';
 export type TaskFilter = 'all' | 'active' | 'in_progress' | 'done';
+export type TaskPriority = 'low' | 'medium' | 'high';
+export type TaskSortBy = 'due_date' | 'priority';
 
 export type TaskChecklistItem = {
   id: string;
@@ -19,6 +21,8 @@ export type TaskSummary = {
   title: string;
   description: string | null;
   status: TaskStatus;
+  priority: TaskPriority;
+  tags: string[];
   dueAt: number | null;
   dueTimezone: string | null;
   completedAt: number | null;
@@ -33,6 +37,8 @@ export type TaskDetail = {
   title: string;
   description: string;
   status: TaskStatus;
+  priority: TaskPriority;
+  tags: string[];
   dueAt: number | null;
   dueTimezone: string | null;
   completedAt: number | null;
@@ -40,14 +46,69 @@ export type TaskDetail = {
   reminderEnabled: boolean;
 };
 
+export function priorityToInt(priority: TaskPriority): number {
+  if (priority === 'high') return 2;
+  if (priority === 'medium') return 1;
+  return 0;
+}
+
+export function intToPriority(value: number | null | undefined): TaskPriority {
+  if (value === 2) return 'high';
+  if (value === 1) return 'medium';
+  return 'low';
+}
+
+export function getPriorityLabel(priority: TaskPriority): string {
+  if (priority === 'high') return 'High';
+  if (priority === 'medium') return 'Medium';
+  return 'Low';
+}
+
+const TAGS_MARKER_REGEX = /\n?<!--tags:([^>]*)-->$/;
+
+export function parseTagsCsv(raw: string): string[] {
+  const result: string[] = [];
+  for (const part of raw.split(',')) {
+    const clean = part.trim().replace(/^#/, '').toLowerCase();
+    if (clean && !result.includes(clean)) {
+      result.push(clean);
+    }
+    if (result.length >= 5) break;
+  }
+  return result;
+}
+
+export function encodeDescriptionWithTags(
+  description: string,
+  tags: string[]
+): string {
+  const cleanDesc = description.replace(TAGS_MARKER_REGEX, '').trim();
+  const cleanTags = parseTagsCsv(tags.join(','));
+  if (cleanTags.length === 0) return cleanDesc;
+  const suffix = `<!--tags:${cleanTags.join(',')}-->`;
+  return cleanDesc ? `${cleanDesc}\n${suffix}` : suffix;
+}
+
+export function decodeDescriptionWithTags(raw: string | null): {
+  description: string;
+  tags: string[];
+} {
+  if (!raw) return { description: '', tags: [] };
+  const match = TAGS_MARKER_REGEX.exec(raw);
+  if (!match) return { description: raw, tags: [] };
+  const tags = parseTagsCsv(match[1]);
+  const description = raw.slice(0, match.index).trim();
+  return { description, tags };
+}
+
 export function getDeviceTimezone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 }
 
 export function getStatusLabel(status: TaskStatus): string {
   if (status === 'in_progress') return 'In Progress';
-  if (status === 'done') return 'Done';
-  return 'Open';
+  if (status === 'done') return 'Completed';
+  return 'To Do';
 }
 
 function padTwo(value: number): string {
@@ -74,7 +135,6 @@ export function getPresetDateString(daysFromToday: number): string {
   return formatDateInput(date.getTime());
 }
 
-// Parse YYYY-MM-DD and optional HH:MM (24-hour) into an epoch timestamp.
 export function parseDueDateTimeInput(
   dateText: string,
   timeText: string
@@ -130,12 +190,25 @@ export function parseDueDateTimeInput(
 export function formatDueBadge(dueAt: number | null): string | null {
   if (dueAt === null) return null;
   const date = new Date(dueAt);
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
   });
+}
+
+export function formatCompletedTimestamp(timestampMs: number | null): string {
+  if (timestampMs === null) return 'Completed';
+  const d = new Date(timestampMs);
+  const datePart = d.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+  });
+  const timePart = d.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+  return `Completed ${datePart}, ${timePart}`;
 }
 
 export function isTaskOverdue(

@@ -1,6 +1,8 @@
 import { router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 
+import type { TaskSummary } from '../tasks/taskLogic';
+import { listTasks } from '../tasks/taskRepository';
 import {
   confirmEventDelete,
   isEventOnToday,
@@ -15,20 +17,29 @@ import {
 export function useCalendar() {
   const isFocused = useIsFocused();
   const [events, setEvents] = useState<CalendarEventSummary[]>([]);
+  const [dueTasks, setDueTasks] = useState<TaskSummary[]>([]);
   const [filter, setFilter] = useState<CalendarFilter>('upcoming');
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   async function refreshEvents() {
-    const result = await listCalendarEvents();
-    if (!result.ok) {
-      setErrorMessage(result.error);
+    const [eventsRes, tasksRes] = await Promise.all([
+      listCalendarEvents(),
+      listTasks(),
+    ]);
+    if (!eventsRes.ok) {
+      setErrorMessage(eventsRes.error);
       setIsLoading(false);
       return;
     }
 
     setErrorMessage(null);
-    setEvents(result.data);
+    setEvents(eventsRes.data);
+    if (tasksRes.ok) {
+      setDueTasks(
+        tasksRes.data.filter((t) => t.status !== 'done' && t.dueAt !== null)
+      );
+    }
     setIsLoading(false);
   }
 
@@ -38,19 +49,27 @@ export function useCalendar() {
     let isMounted = true;
 
     async function load() {
-      const result = await listCalendarEvents();
+      const [eventsRes, tasksRes] = await Promise.all([
+        listCalendarEvents(),
+        listTasks(),
+      ]);
       if (!isMounted) return;
 
-      if (!result.ok) {
-        setErrorMessage(result.error);
+      if (!eventsRes.ok) {
+        setErrorMessage(eventsRes.error);
       } else {
         setErrorMessage(null);
-        setEvents(result.data);
+        setEvents(eventsRes.data);
+        if (tasksRes.ok) {
+          setDueTasks(
+            tasksRes.data.filter((t) => t.status !== 'done' && t.dueAt !== null)
+          );
+        }
       }
       setIsLoading(false);
     }
 
-    load();
+    void load();
 
     return () => {
       isMounted = false;
@@ -63,6 +82,10 @@ export function useCalendar() {
 
   function openEvent(eventId: string) {
     router.push(`/calendar/${eventId}`);
+  }
+
+  function openTask(taskId: string) {
+    router.push(`/tasks/${taskId}`);
   }
 
   function handleRequestDelete(event: CalendarEventSummary) {
@@ -84,6 +107,14 @@ export function useCalendar() {
     return true;
   });
 
+  const filteredTasks = dueTasks.filter((task) => {
+    if (task.dueAt === null) return false;
+    if (filter === 'upcoming') return true; // includes overdue + upcoming open tasks
+    if (filter === 'today') return isEventOnToday(task.dueAt, task.dueAt, now);
+    if (filter === 'past') return task.dueAt < now;
+    return true;
+  });
+
   const upcomingCount = events.filter((event) => event.endAt >= now).length;
   const todayCount = events.filter((event) =>
     isEventOnToday(event.startAt, event.endAt, now)
@@ -91,6 +122,7 @@ export function useCalendar() {
 
   return {
     events: filteredEvents,
+    dueTasks: filteredTasks,
     filter,
     setFilter,
     isLoading,
@@ -99,6 +131,7 @@ export function useCalendar() {
     todayCount,
     openNewEvent,
     openEvent,
+    openTask,
     handleRequestDelete,
   };
 }

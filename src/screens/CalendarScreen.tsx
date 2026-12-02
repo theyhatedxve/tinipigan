@@ -14,6 +14,10 @@ import type {
   CalendarEventSummary,
   CalendarFilter,
 } from '../logic/calendar/calendarLogic';
+import {
+  formatDueBadge,
+  isTaskOverdue,
+} from '../logic/tasks/taskLogic';
 import { useCalendar } from '../logic/calendar/useCalendar';
 import { getCalendarStyles } from '../styles/calendar.styles';
 
@@ -87,12 +91,14 @@ export function CalendarScreen() {
 
   const {
     events,
+    dueTasks,
     filter,
     setFilter,
     isLoading,
     errorMessage,
     openNewEvent,
     openEvent,
+    openTask,
   } = useCalendar();
 
   const monthHeading = new Date().toLocaleDateString('en-US', {
@@ -159,7 +165,7 @@ export function CalendarScreen() {
           <View style={styles.centerState}>
             <ActivityIndicator color={palette.primary} size="large" />
           </View>
-        ) : events.length === 0 ? (
+        ) : events.length === 0 && dueTasks.length === 0 ? (
           <View style={styles.emptyCard}>
             <View style={styles.emptyIconTile}>
               <AppIcon name="calendar" color={palette.primary} size={24} />
@@ -191,6 +197,68 @@ export function CalendarScreen() {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
+            {dueTasks.length > 0 ? (
+              <View style={styles.sectionBlock}>
+                <View style={styles.sectionHeaderRow}>
+                  <Text
+                    accessibilityRole="header"
+                    style={styles.sectionHeading}
+                  >
+                    Upcoming &amp; Overdue Tasks
+                  </Text>
+                  <Text style={styles.sectionDateLabel}>
+                    {dueTasks.length}{' '}
+                    {dueTasks.length === 1 ? 'task' : 'tasks'}
+                  </Text>
+                </View>
+
+                {dueTasks.map((task) => {
+                  const overdue = isTaskOverdue(task.status, task.dueAt);
+                  const dueLabel = formatDueBadge(task.dueAt) ?? '';
+                  return (
+                    <Pressable
+                      key={task.id}
+                      accessibilityRole="button"
+                      onPress={() => openTask(task.id)}
+                      style={({ pressed }) => [
+                        styles.card,
+                        pressed && styles.cardPressed,
+                      ]}
+                    >
+                      <View style={styles.cardIconTile}>
+                        <AppIcon
+                          name="tasks"
+                          color={overdue ? palette.danger : palette.primary}
+                          size={20}
+                        />
+                      </View>
+                      <View style={styles.cardTextWrap}>
+                        <Text style={styles.cardTitle} numberOfLines={1}>
+                          {task.title}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.scheduleText,
+                            overdue && { color: palette.danger, fontWeight: '700' },
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {overdue
+                            ? `Overdue · ${dueLabel}`
+                            : `Task · Due ${dueLabel}`}
+                        </Text>
+                      </View>
+                      <AppIcon
+                        name="chevron-right"
+                        color={palette.muted}
+                        size={18}
+                      />
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
+
             {sections.map((section) => (
               <View key={section.key} style={styles.sectionBlock}>
                 <View style={styles.sectionHeaderRow}>
