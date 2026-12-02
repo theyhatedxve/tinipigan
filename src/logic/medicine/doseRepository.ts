@@ -249,8 +249,16 @@ export async function correctMissedDoseToTaken(
 ): Promise<ActionResult<string>> {
   const now = Date.now();
   return runSessionWrite(async (db) => {
-    const occ = await db.getFirstAsync<{ id: string; status: DoseOccurrenceStatus }>(
-      'SELECT id, status FROM dose_occurrences WHERE id = ? AND deleted_at IS NULL;',
+    const occ = await db.getFirstAsync<{
+      id: string;
+      status: DoseOccurrenceStatus;
+      medicationId: string;
+      doseUnits: number;
+    }>(
+      `SELECT o.id, o.status, s.medication_id AS medicationId, s.dose_units AS doseUnits
+       FROM dose_occurrences o
+       JOIN medication_schedules s ON s.id = o.schedule_id
+       WHERE o.id = ? AND o.deleted_at IS NULL;`,
       occurrenceId
     );
     if (!occ) return fail('Dose occurrence not found.');
@@ -259,11 +267,12 @@ export async function correctMissedDoseToTaken(
       return fail('Only missed doses can be corrected to taken.');
     }
 
-    await db.runAsync(
+    const eventId = createRecordId();
+    const insertedEvent = await db.runAsync(
       `INSERT OR IGNORE INTO dose_events (
          id, occurrence_id, action, acted_at, snooze_until, notes, idempotency_key
        ) VALUES (?, ?, 'corrected', ?, NULL, 'Marked taken after missed window', ?);`,
-      createRecordId(),
+      eventId,
       occ.id,
       now,
       `dose:${occ.id}:corrected:taken`
@@ -277,6 +286,20 @@ export async function correctMissedDoseToTaken(
       now,
       occ.id
     );
+
+    if (insertedEvent.changes === 1) {
+      await db.runAsync(
+        `INSERT OR IGNORE INTO medication_stock_movements (
+           id, medication_id, change_units, movement_type,
+           dose_event_id, occurred_at, note
+         ) VALUES (?, ?, ?, 'consumed', ?, ?, 'Taken dose (late)');`,
+        createRecordId(),
+        occ.medicationId,
+        -occ.doseUnits,
+        eventId,
+        now
+      );
+    }
 
     return ok(occ.id);
   });
@@ -344,8 +367,11 @@ export async function recordDoseAction(input: {
       id: string;
       status: DoseOccurrenceStatus;
       timezone: string;
+      medicationId: string;
+      doseUnits: number;
     }>(
-      `SELECT o.id, o.status, s.timezone
+      `SELECT o.id, o.status, s.timezone,
+              s.medication_id AS medicationId, s.dose_units AS doseUnits
        FROM dose_occurrences o
        JOIN medication_schedules s ON s.id = o.schedule_id
        WHERE o.id = ? AND o.deleted_at IS NULL;`,
@@ -366,12 +392,13 @@ export async function recordDoseAction(input: {
         return fail(`This dose is already marked ${occ.status}.`);
       }
 
+      const eventId = createRecordId();
       const idempotencyKey = `dose:${occ.id}:${input.action}`;
-      await db.runAsync(
+      const insertedEvent = await db.runAsync(
         `INSERT OR IGNORE INTO dose_events (
            id, occurrence_id, action, acted_at, snooze_until, notes, idempotency_key
          ) VALUES (?, ?, ?, ?, NULL, ?, ?);`,
-        createRecordId(),
+        eventId,
         occ.id,
         input.action,
         now,
@@ -388,6 +415,21 @@ export async function recordDoseAction(input: {
         now,
         occ.id
       );
+
+      // Atomic stock decrement ONLY on newly confirmed Taken event (never on Skipped/Snoozed).
+      if (input.action === 'taken' && insertedEvent.changes === 1) {
+        await db.runAsync(
+          `INSERT OR IGNORE INTO medication_stock_movements (
+             id, medication_id, change_units, movement_type,
+             dose_event_id, occurred_at, note
+           ) VALUES (?, ?, ?, 'consumed', ?, ?, 'Taken dose');`,
+          createRecordId(),
+          occ.medicationId,
+          -occ.doseUnits,
+          eventId,
+          now
+        );
+      }
 
       return ok({
         occurrenceId: occ.id,

@@ -123,6 +123,19 @@ export function getMedicineStyles(palette: ThemeColors, largeText: boolean) {
       fontSize: size(typography.body),
       fontWeight: '600',
     },
+    warningText: {
+      color: palette.warning,
+      fontSize: size(typography.body),
+      fontWeight: '700',
+    },
+    warningBox: {
+      backgroundColor: palette.surface,
+      borderWidth: 1,
+      borderColor: palette.warning,
+      borderRadius: radius.md,
+      padding: spacing.md,
+      gap: spacing.sm,
+    },
     scheduleBox: {
       marginTop: spacing.xs,
       paddingTop: spacing.xs,

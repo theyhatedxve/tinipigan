@@ -1,7 +1,7 @@
 # Project Progress — Tinipigan (Personal OS)
 
 **Last Updated:** 2026-12-02  
-**Current Stage:** Phase 3 in progress (`P3-03` implemented, ready for user test; `P3-04` next)  
+**Current Stage:** Phase 3 in progress (`P3-05` implemented, ready for user test; `P3-06` next)  
 **Testing Note:** Runtime/device verification is deferred until core app build milestones are ready, using Android Studio emulator first and physical Android phone for phase sign-off.
 
 ---
@@ -78,10 +78,10 @@
 |---|---|---|---|
 | `P3-01` | Medication entries, recurring schedules & SQLite migration (`0003`) | Completed | `src/logic/database/medicineSchema.ts`, `src/logic/database/migrations.ts`, `src/logic/medicine/medicineRules.ts`, `src/logic/medicine/medicineRepository.ts`, `src/logic/medicine/useMedicine.ts`, `src/styles/medicine.styles.ts`, `src/screens/MedicineScreen.tsx`, `src/app/medicine/index.tsx` |
 | `P3-02` | Local reminders & idempotent Taken / Skipped / Snoozed actions | Completed | `src/logic/notifications/reminderJobs.ts`, `src/logic/medicine/doseRepository.ts`, `src/logic/medicine/useMedicine.ts`, `src/screens/MedicineScreen.tsx` |
-| `P3-03` | Dose timeline/history & missed-dose policy | Implemented (ready for user test) | `src/logic/medicine/medicineRules.ts`, `src/logic/medicine/doseRepository.ts`, `src/logic/medicine/useDoseHistory.ts`, `src/screens/DoseHistoryScreen.tsx`, `src/app/medicine/history.tsx`, `src/screens/MedicineScreen.tsx` |
-| `P3-04` | Inventory restock, consumption on Taken & refill thresholds | Next | — |
-| `P3-05` | Permission-degraded UX & restart notification reconciliation | Pending | — |
-| `P3-06` | Privacy audit & backup schema v3 medication coverage | Pending | — |
+| `P3-03` | Dose timeline/history & missed-dose policy | Completed | `src/logic/medicine/medicineRules.ts`, `src/logic/medicine/doseRepository.ts`, `src/logic/medicine/useDoseHistory.ts`, `src/screens/DoseHistoryScreen.tsx`, `src/app/medicine/history.tsx`, `src/screens/MedicineScreen.tsx` |
+| `P3-04` | Inventory restock, consumption on Taken & refill thresholds | Completed | `src/logic/medicine/doseRepository.ts`, `src/logic/medicine/inventoryRepository.ts`, `src/logic/medicine/useInventory.ts`, `src/styles/medicine.styles.ts`, `src/screens/MedicineInventoryScreen.tsx`, `src/app/medicine/inventory.tsx`, `src/screens/MedicineScreen.tsx` |
+| `P3-05` | Permission-degraded UX & restart notification reconciliation | Implemented (ready for user test) | `src/logic/notifications/reconcileOnUnlock.ts`, `src/context/AuthContext.tsx`, `src/logic/medicine/useMedicine.ts`, `src/styles/medicine.styles.ts`, `src/screens/MedicineScreen.tsx` |
+| `P3-06` | Privacy audit & backup schema v3 medication coverage | Next | — |
 
 ### P2-03 Implementation (2026-12-02)
 

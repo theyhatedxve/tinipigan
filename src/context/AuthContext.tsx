@@ -14,6 +14,7 @@ import {
   unlockWithPassword,
 } from '../logic/auth/authService';
 import { shouldLockAfterBackground } from '../logic/auth/lockPolicy';
+import { reconcileRemindersOnUnlock } from '../logic/notifications/reconcileOnUnlock';
 import { ok, type ActionResult } from '../logic/utils/result';
 
 export type AuthStatus = 'loading' | 'needs_setup' | 'locked' | 'unlocked';
@@ -67,6 +68,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isMounted = false;
     };
   }, []);
+
+  // Reconcile pending local reminders & missed doses whenever the session unlocks.
+  useEffect(() => {
+    if (status === 'unlocked') {
+      void reconcileRemindersOnUnlock();
+    }
+  }, [status]);
 
   // Mask the screen in the app switcher and lock after 60 seconds in background.
   useEffect(() => {

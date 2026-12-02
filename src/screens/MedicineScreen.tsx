@@ -149,11 +149,42 @@ function UnlockedMedicineScreen() {
           Personal tracking only. Follow your clinician&apos;s instructions.
         </Text>
 
+        {med.notificationPermission !== 'granted' ? (
+          <View accessibilityRole="alert" style={styles.warningBox}>
+            <Text style={styles.warningText}>
+              Medication reminders are degraded
+            </Text>
+            <Text style={styles.muted}>
+              Notifications are currently {med.notificationPermission}. Enable
+              notifications so dose reminders can fire. Android battery savers
+              or force-stop can still delay local alarms until you reopen the app.
+            </Text>
+            <Button
+              styles={styles}
+              title={
+                med.notificationPermission === 'denied'
+                  ? 'Open system settings'
+                  : 'Enable notifications'
+              }
+              primary
+              disabled={med.busy}
+              onPress={() => {
+                void med.enableReminders();
+              }}
+            />
+          </View>
+        ) : null}
+
         <View style={styles.choices}>
           <Button
             styles={styles}
             title="Dose history"
             onPress={() => router.push('/medicine/history')}
+          />
+          <Button
+            styles={styles}
+            title="Inventory & refills"
+            onPress={() => router.push('/medicine/inventory')}
           />
         </View>
 

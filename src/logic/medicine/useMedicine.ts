@@ -1,5 +1,13 @@
 import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Linking } from 'react-native';
+
+import {
+  getNotificationPermissionStatus,
+  requestNotificationPermission,
+  type NotificationPermissionState,
+} from '../notifications/permissions';
+import { reconcileRemindersOnUnlock } from '../notifications/reconcileOnUnlock';
 
 import {
   listTodayDoseOccurrences,
@@ -22,6 +30,8 @@ export function useMedicine() {
   const focused = useIsFocused();
   const [medications, setMedications] = useState<MedicationView[]>([]);
   const [todayDoses, setTodayDoses] = useState<DoseOccurrenceView[]>([]);
+  const [notificationPermission, setNotificationPermission] =
+    useState<NotificationPermissionState>('granted');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -51,9 +61,10 @@ export function useMedicine() {
     }
     await reconcileMissedDoses();
 
-    const [medsResult, dosesResult] = await Promise.all([
+    const [medsResult, dosesResult, permStatus] = await Promise.all([
       listMedicationsWithSchedules(),
       listTodayDoseOccurrences(),
+      getNotificationPermissionStatus(),
     ]);
     if (!medsResult.ok) {
       setError(medsResult.error);
@@ -65,6 +76,7 @@ export function useMedicine() {
     }
     setMedications(medsResult.data);
     setTodayDoses(dosesResult.data);
+    setNotificationPermission(permStatus);
   }, []);
 
   const reload = useCallback(async () => {
@@ -242,9 +254,28 @@ export function useMedicine() {
     }
   }
 
+  async function enableReminders() {
+    if (notificationPermission === 'denied') {
+      await Linking.openSettings().catch(() => {});
+      return;
+    }
+    const next = await requestNotificationPermission();
+    setNotificationPermission(next);
+    if (next === 'granted') {
+      const reconciled = await reconcileRemindersOnUnlock();
+      setMessage(
+        reconciled.rescheduledCount > 0
+          ? `Notifications enabled. Restored ${reconciled.rescheduledCount} reminders.`
+          : 'Notifications enabled.'
+      );
+      await loadAll();
+    }
+  }
+
   return {
     medications,
     todayDoses,
+    notificationPermission,
     busy,
     error,
     message,
@@ -275,5 +306,6 @@ export function useMedicine() {
     toggleMedication,
     toggleSchedule,
     actOnDose,
+    enableReminders,
   };
 }
