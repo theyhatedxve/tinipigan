@@ -1,24 +1,20 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, Text, View } from 'react-native';
 
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { useAuthRedirect } from '../logic/auth/useAuthRedirect';
-import { authStyles as styles } from '../styles/auth.styles';
+import { useSplashVisibility } from '../logic/auth/useSplashVisibility';
+import { SplashScreen } from '../screens/SplashScreen';
 
 export function AuthGate() {
   const { status, isPrivacyMasked } = useAuth();
-  const { palette, isDark, preferences } = usePreferences();
+  const { isDark, preferences } = usePreferences();
+  const showSplash = useSplashVisibility(status, preferences.reduceMotion);
   useAuthRedirect(status);
 
-  if (status === 'loading') {
-    return (
-      <View style={styles.loadingCenter}>
-        <StatusBar style={isDark ? 'light' : 'dark'} />
-        <ActivityIndicator color={palette.primary} size="large" />
-      </View>
-    );
+  if (showSplash) {
+    return <SplashScreen reduceMotion={preferences.reduceMotion} />;
   }
 
   return (
@@ -31,12 +27,7 @@ export function AuthGate() {
         }}
       />
       {isPrivacyMasked ? (
-        <View style={styles.privacyOverlay} pointerEvents="none">
-          <Text style={styles.privacyOverlayTitle}>Tinipigan 💜</Text>
-          <Text style={styles.privacyOverlaySubtitle}>
-            Private Offline Space
-          </Text>
-        </View>
+        <SplashScreen reduceMotion asOverlay />
       ) : null}
     </>
   );
