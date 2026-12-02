@@ -1,7 +1,7 @@
 # Project Progress — Tinipigan (Personal OS)
 
 **Last Updated:** 2026-12-02  
-**Current Stage:** Phase 4 completed (`typecheck` passed); Phase 5 in progress (`P5-01` implemented, ready for user test; `P5-02` next; `P5-04` publishing deferred)  
+**Current Stage:** Phase 5 in progress (`P5-02` implemented, ready for user test; `P5-03` next; `P5-04` publishing deferred)  
 **Testing Note:** Runtime/device verification is deferred until core app build milestones are ready, using Android Studio emulator first and physical Android phone for phase sign-off.
 
 ---
@@ -105,9 +105,9 @@
 
 | ID | Deliverable | Status | Key Artifacts |
 |---|---|---|---|
-| `P5-01` | Migration matrix, corrupted-backup hardening & rollback-safe integrity checks | Implemented (ready for user test) | `src/logic/backup/backupFormat.ts`, `src/logic/backup/backupRepository.ts`, `src/logic/database/fullIntegrity.ts` |
-| `P5-02` | Threat model, security/permission audit & accessibility audit | Next | — |
-| `P5-03` | Diagnostics self-check UI in Settings & performance/storage review | Pending | — |
+| `P5-01` | Migration matrix, corrupted-backup hardening & rollback-safe integrity checks | Completed | `src/logic/backup/backupFormat.ts`, `src/logic/backup/backupRepository.ts`, `src/logic/database/fullIntegrity.ts` |
+| `P5-02` | Threat model, security/permission audit & accessibility audit | Implemented (ready for user test) | `docs/threat-model.md`, `docs/security-a11y-audit.md`, `app.json` |
+| `P5-03` | Diagnostics self-check UI in Settings & performance/storage review | Next | — |
 | `P5-04` | Signed standalone release APK & publishing | Deferred (owner requested excluding publishing first) | — |
 | `P5-05` | Internal beta checklist & human-readable Backup/Recovery guide | Pending | — |
 
