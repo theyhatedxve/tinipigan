@@ -1,20 +1,25 @@
 import {
+  Image,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
-  Switch,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppButton } from '../components/AppButton';
+import { usePreferences } from '../context/PreferencesContext';
 import { useSetupPasswordForm } from '../logic/auth/useAuthForms';
-import { authStyles as styles } from '../styles/auth.styles';
-import { colors } from '../styles/theme';
+import { getSetupAuthStyles } from '../styles/auth.styles';
+
+const BRAND_LOGO = require('../../assets/tinipigan-logo.png');
 
 export function SetupPasswordScreen() {
+  const { palette, isDark, preferences } = usePreferences();
+  const styles = getSetupAuthStyles(palette, isDark, preferences.largeText);
+
   const {
     biometricAvailable,
     password,
@@ -24,6 +29,8 @@ export function SetupPasswordScreen() {
     enableBio,
     setEnableBio,
     isLoading,
+    passwordError,
+    confirmError,
     errorMessage,
     handleSubmit,
   } = useSetupPasswordForm();
@@ -38,92 +45,141 @@ export function SetupPasswordScreen() {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.header}>
-            <Text style={styles.eyebrow}>PRIVATE OFFLINE SPACE</Text>
-            <Text accessibilityRole="header" style={styles.title}>
-              Protect Tinipigan 💜
-            </Text>
-            <Text style={styles.subtitle}>
-              Create a master password to encrypt your local data on this phone.
-            </Text>
-          </View>
+          <View style={styles.heroCard}>
+            <View style={styles.heroWaveOuter} />
+            <View style={styles.heroWaveInner} />
 
-          <View style={styles.card}>
-            <View style={styles.noticeBox}>
-              <Text style={styles.noticeText}>
-                Remember this password. There is no cloud reset — lost data can
-                only be restored from your encrypted backup passphrase.
+            <View style={styles.heroTextColumn}>
+              <Text accessibilityRole="header" style={styles.heroTitle}>
+                {'Set up\nTinipigan'}
+              </Text>
+              <Text style={styles.heroSubtitle}>
+                Your records stay on this device.
               </Text>
             </View>
 
-            {errorMessage ? (
-              <View style={styles.errorBox} accessibilityRole="alert">
-                <Text style={styles.errorText}>{errorMessage}</Text>
-              </View>
-            ) : null}
-
-            <View style={styles.fieldGroup}>
-              <Text style={styles.label}>Master password</Text>
-              <TextInput
-                accessibilityLabel="Master password"
-                autoCapitalize="none"
-                autoCorrect={false}
-                editable={!isLoading}
-                onChangeText={setPassword}
-                placeholder="At least 8 characters"
-                placeholderTextColor={colors.muted}
-                secureTextEntry
-                style={styles.input}
-                value={password}
+            <View style={styles.heroIconTile} accessible={false}>
+              <Image
+                source={BRAND_LOGO}
+                style={styles.heroIconImage}
+                resizeMode="contain"
               />
             </View>
+          </View>
 
-            <View style={styles.fieldGroup}>
-              <Text style={styles.label}>Confirm password</Text>
-              <TextInput
-                accessibilityLabel="Confirm master password"
-                autoCapitalize="none"
-                autoCorrect={false}
-                editable={!isLoading}
-                onChangeText={setConfirmPassword}
-                onSubmitEditing={handleSubmit}
-                placeholder="Re-enter password"
-                placeholderTextColor={colors.muted}
-                returnKeyType="done"
-                secureTextEntry
-                style={styles.input}
-                value={confirmPassword}
-              />
+          <Text accessibilityRole="header" style={styles.sectionHeading}>
+            Create a master password
+          </Text>
+          <Text style={styles.sectionSubtitle}>
+            You’ll use it to unlock Tinipigan.
+          </Text>
+
+          {errorMessage ? (
+            <View style={styles.errorBanner} accessibilityRole="alert">
+              <Text style={styles.errorBannerText}>{errorMessage}</Text>
             </View>
+          ) : null}
 
-            {biometricAvailable ? (
-              <View style={styles.toggleRow}>
-                <View style={styles.toggleLabelWrap}>
-                  <Text style={styles.toggleTitle}>Enable biometric unlock</Text>
-                  <Text style={styles.toggleHint}>
-                    Optional quick unlock; password remains required as fallback.
-                  </Text>
-                </View>
-                <Switch
-                  accessibilityLabel="Enable biometric unlock"
-                  disabled={isLoading}
-                  onValueChange={setEnableBio}
-                  trackColor={{
-                    false: colors.border,
-                    true: colors.primary,
-                  }}
-                  value={enableBio}
-                />
-              </View>
-            ) : null}
-
-            <AppButton
-              disabled={isLoading}
-              onPress={handleSubmit}
-              title={
-                isLoading ? 'Encrypting space...' : 'Create Encrypted Space'
-              }
+          <View style={styles.fieldGroup}>
+            <Text style={styles.label}>Master password</Text>
+            <TextInput
+              accessibilityLabel="Master password"
+              autoCapitalize="none"
+              autoCorrect={false}
+              editable={!isLoading}
+              onChangeText={setPassword}
+              placeholder="Enter a password"
+              placeholderTextColor={palette.muted}
+              secureTextEntry
+              style={[styles.input, passwordError ? styles.inputError : null]}
+              value={password}
             />
+            {passwordError ? (
+              <Text accessibilityRole="alert" style={styles.fieldErrorText}>
+                {passwordError}
+              </Text>
+            ) : (
+              <Text style={styles.helperText}>At least 8 characters</Text>
+            )}
+          </View>
+
+          <View style={styles.fieldGroup}>
+            <Text style={styles.label}>Confirm password</Text>
+            <TextInput
+              accessibilityLabel="Confirm master password"
+              autoCapitalize="none"
+              autoCorrect={false}
+              editable={!isLoading}
+              onChangeText={setConfirmPassword}
+              onSubmitEditing={handleSubmit}
+              placeholder="Re-enter your password"
+              placeholderTextColor={palette.muted}
+              returnKeyType="done"
+              secureTextEntry
+              style={[styles.input, confirmError ? styles.inputError : null]}
+              value={confirmPassword}
+            />
+            {confirmError ? (
+              <Text accessibilityRole="alert" style={styles.fieldErrorText}>
+                {confirmError}
+              </Text>
+            ) : null}
+          </View>
+
+          {biometricAvailable ? (
+            <View style={styles.quickUnlockCard}>
+              <View style={styles.quickUnlockTextWrap}>
+                <Text style={styles.quickUnlockTitle}>Quick unlock</Text>
+                <Text style={styles.quickUnlockHint}>
+                  Use biometrics on this device. Optional.
+                </Text>
+              </View>
+              <Pressable
+                accessibilityRole="switch"
+                accessibilityLabel="Quick unlock with biometrics"
+                accessibilityState={{ checked: enableBio, disabled: isLoading }}
+                disabled={isLoading}
+                onPress={() => setEnableBio(!enableBio)}
+                style={[
+                  styles.pillSwitchTrack,
+                  enableBio && styles.pillSwitchTrackOn,
+                ]}
+              >
+                <View
+                  style={[
+                    styles.pillSwitchKnob,
+                    enableBio && styles.pillSwitchKnobOn,
+                  ]}
+                />
+              </Pressable>
+            </View>
+          ) : null}
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: isLoading }}
+            disabled={isLoading}
+            onPress={() => {
+              void handleSubmit();
+            }}
+            style={({ pressed }) => [
+              styles.primaryButton,
+              pressed && styles.primaryButtonPressed,
+              isLoading && styles.primaryButtonDisabled,
+            ]}
+          >
+            <Text style={styles.primaryButtonLabel}>
+              {isLoading ? 'Encrypting space…' : 'Create encrypted space'}
+            </Text>
+          </Pressable>
+
+          <View style={styles.footerNotice}>
+            <Text style={styles.footerLockIcon} accessible={false}>
+              🔒
+            </Text>
+            <Text style={styles.footerNoticeText}>
+              Keep your password somewhere safe. There’s no cloud reset.
+            </Text>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

@@ -1,5 +1,247 @@
 import { StyleSheet } from 'react-native';
-import { colors, radius, spacing, typography } from './theme';
+import {
+  colors,
+  radius,
+  scaleFontSize,
+  spacing,
+  typography,
+  type ThemeColors,
+} from './theme';
+
+export function getSetupAuthStyles(
+  palette: ThemeColors,
+  isDark: boolean,
+  largeText: boolean
+) {
+  const size = (value: number) => scaleFontSize(value, largeText);
+
+  return StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: isDark ? palette.background : '#F7F5FB',
+    },
+    keyboardWrap: {
+      flex: 1,
+    },
+    scrollContent: {
+      flexGrow: 1,
+      paddingHorizontal: spacing.xl,
+      paddingTop: spacing.md,
+      paddingBottom: spacing.xxl,
+    },
+    heroCard: {
+      backgroundColor: '#2B0D4F',
+      borderRadius: 24,
+      paddingHorizontal: 22,
+      paddingVertical: 22,
+      minHeight: 162,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      overflow: 'hidden',
+      marginBottom: spacing.xl,
+    },
+    heroWaveOuter: {
+      position: 'absolute',
+      right: -34,
+      top: -24,
+      width: 170,
+      height: 170,
+      borderRadius: 85,
+      borderWidth: 22,
+      borderColor: 'rgba(157, 78, 221, 0.28)',
+    },
+    heroWaveInner: {
+      position: 'absolute',
+      right: -12,
+      bottom: -58,
+      width: 148,
+      height: 148,
+      borderRadius: 74,
+      borderWidth: 16,
+      borderColor: 'rgba(199, 125, 255, 0.22)',
+    },
+    heroTextColumn: {
+      flex: 1,
+      paddingRight: spacing.md,
+    },
+    heroTitle: {
+      color: '#FFFFFF',
+      fontSize: size(31),
+      fontWeight: '800',
+      lineHeight: size(36),
+      letterSpacing: -0.4,
+    },
+    heroSubtitle: {
+      color: '#DDD1F5',
+      fontSize: size(13),
+      marginTop: spacing.md,
+      lineHeight: size(18),
+    },
+    heroIconTile: {
+      width: 74,
+      height: 74,
+      borderRadius: 18,
+      backgroundColor: '#FFFFFF',
+      borderWidth: 2,
+      borderColor: 'rgba(255, 255, 255, 0.45)',
+      overflow: 'hidden',
+      justifyContent: 'center',
+    },
+    heroIconImage: {
+      width: 222,
+      height: 62,
+      marginLeft: -2,
+    },
+    sectionHeading: {
+      color: palette.text,
+      fontSize: size(22),
+      fontWeight: '800',
+      letterSpacing: -0.3,
+    },
+    sectionSubtitle: {
+      color: palette.muted,
+      fontSize: size(15),
+      marginTop: 4,
+      marginBottom: spacing.lg,
+    },
+    errorBanner: {
+      backgroundColor: palette.surface,
+      borderWidth: 1,
+      borderColor: palette.danger,
+      borderRadius: radius.md,
+      padding: spacing.md,
+      marginBottom: spacing.md,
+    },
+    errorBannerText: {
+      color: palette.danger,
+      fontSize: size(13),
+      fontWeight: '600',
+    },
+    fieldGroup: {
+      marginBottom: spacing.md,
+    },
+    label: {
+      color: palette.text,
+      fontSize: size(14),
+      fontWeight: '700',
+      marginBottom: spacing.xs + 2,
+    },
+    input: {
+      minHeight: 52,
+      borderWidth: 1.25,
+      borderColor: isDark ? palette.border : '#9E97A8',
+      borderRadius: 14,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+      fontSize: size(15),
+      color: palette.text,
+      backgroundColor: palette.surface,
+    },
+    inputError: {
+      borderColor: palette.danger,
+    },
+    helperText: {
+      color: palette.muted,
+      fontSize: size(13),
+      marginTop: 6,
+    },
+    fieldErrorText: {
+      color: palette.danger,
+      fontSize: size(13),
+      fontWeight: '500',
+      marginTop: 6,
+    },
+    quickUnlockCard: {
+      backgroundColor: isDark ? '#2A1D40' : '#EFE7FA',
+      borderRadius: 16,
+      paddingVertical: 14,
+      paddingHorizontal: spacing.lg,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: spacing.md,
+      marginTop: spacing.xs,
+      marginBottom: spacing.lg,
+    },
+    quickUnlockTextWrap: {
+      flex: 1,
+    },
+    quickUnlockTitle: {
+      color: palette.text,
+      fontSize: size(15),
+      fontWeight: '700',
+    },
+    quickUnlockHint: {
+      color: palette.muted,
+      fontSize: size(13),
+      marginTop: 2,
+    },
+    pillSwitchTrack: {
+      width: 54,
+      height: 32,
+      borderRadius: 16,
+      padding: 3,
+      justifyContent: 'center',
+      borderWidth: 1.25,
+      borderColor: isDark ? palette.border : '#9E97A8',
+      backgroundColor: palette.surface,
+    },
+    pillSwitchTrackOn: {
+      backgroundColor: '#7525D8',
+      borderColor: '#7525D8',
+    },
+    pillSwitchKnob: {
+      width: 24,
+      height: 24,
+      borderRadius: 12,
+      backgroundColor: '#7C6D94',
+      alignSelf: 'flex-start',
+    },
+    pillSwitchKnobOn: {
+      backgroundColor: '#FFFFFF',
+      alignSelf: 'flex-end',
+    },
+    primaryButton: {
+      minHeight: 52,
+      borderRadius: 14,
+      backgroundColor: '#7525D8',
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+    },
+    primaryButtonPressed: {
+      opacity: 0.88,
+    },
+    primaryButtonDisabled: {
+      opacity: 0.6,
+    },
+    primaryButtonLabel: {
+      color: '#FFFFFF',
+      fontSize: size(15),
+      fontWeight: '700',
+    },
+    footerNotice: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: spacing.sm,
+      marginTop: spacing.lg,
+      paddingHorizontal: spacing.xs,
+    },
+    footerLockIcon: {
+      color: palette.muted,
+      fontSize: size(14),
+      marginTop: 1,
+    },
+    footerNoticeText: {
+      flex: 1,
+      color: palette.muted,
+      fontSize: size(13),
+      lineHeight: size(18),
+    },
+  });
+}
 
 export const authStyles = StyleSheet.create({
   safeArea: {

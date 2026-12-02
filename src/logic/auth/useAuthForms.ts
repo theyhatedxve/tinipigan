@@ -5,25 +5,39 @@ import { MIN_PASSWORD_LENGTH } from './authService';
 // Form state and validation for creating the master password.
 export function useSetupPasswordForm() {
   const { biometricAvailable, setupPassword } = useAuth();
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [password, setPasswordValue] = useState('');
+  const [confirmPassword, setConfirmPasswordValue] = useState('');
   const [enableBio, setEnableBio] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  function setPassword(value: string) {
+    setPasswordValue(value);
+    if (passwordError) setPasswordError(null);
+    if (errorMessage) setErrorMessage(null);
+  }
+
+  function setConfirmPassword(value: string) {
+    setConfirmPasswordValue(value);
+    if (confirmError) setConfirmError(null);
+    if (errorMessage) setErrorMessage(null);
+  }
 
   async function handleSubmit() {
     if (isLoading) return;
+    setPasswordError(null);
+    setConfirmError(null);
     setErrorMessage(null);
 
     if (password.length < MIN_PASSWORD_LENGTH) {
-      setErrorMessage(
-        `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`
-      );
+      setPasswordError(`Enter at least ${MIN_PASSWORD_LENGTH} characters.`);
       return;
     }
 
     if (password !== confirmPassword) {
-      setErrorMessage('Passwords do not match.');
+      setConfirmError('Passwords don’t match. Re-enter your password.');
       return;
     }
 
@@ -36,8 +50,8 @@ export function useSetupPasswordForm() {
       return;
     }
 
-    setPassword('');
-    setConfirmPassword('');
+    setPasswordValue('');
+    setConfirmPasswordValue('');
   }
 
   return {
@@ -49,6 +63,8 @@ export function useSetupPasswordForm() {
     enableBio,
     setEnableBio,
     isLoading,
+    passwordError,
+    confirmError,
     errorMessage,
     handleSubmit,
   };
