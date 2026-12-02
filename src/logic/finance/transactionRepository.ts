@@ -19,6 +19,8 @@ import {
 } from './ledgerRules';
 
 export type OverspendWarning = {
+  postingId: string;
+  budgetPeriodId: string;
   envelopeId: string;
   envelopeName: string;
   currencyCode: string;
@@ -27,6 +29,15 @@ export type OverspendWarning = {
   projectedAvailableMinor: number;
   shortfallMinor: number;
 };
+
+export function matchesOverspendWarning(reviewed: OverspendWarning | undefined, current: OverspendWarning) {
+  return reviewed?.postingId === current.postingId &&
+    reviewed.budgetPeriodId === current.budgetPeriodId &&
+    reviewed.envelopeId === current.envelopeId &&
+    reviewed.currencyCode === current.currencyCode &&
+    reviewed.currentAvailableMinor === current.currentAvailableMinor &&
+    reviewed.requestedMinor === current.requestedMinor;
+}
 
 export type PostTransactionOutcome =
   | { status: 'posted'; transactionId: string }
@@ -44,7 +55,7 @@ type TransactionInput = {
       kind: 'expense';
       categoryId: string;
       envelopeId?: string;
-      confirmOverspend?: boolean;
+      reviewedWarning?: OverspendWarning;
     }
   | { kind: 'transfer'; destinationAccountId: string }
 );
@@ -347,19 +358,21 @@ export async function postTransaction(
       );
       if (!previewCheck.ok) return previewCheck;
 
-      if (previewCheck.data.isOverspent && !input.confirmOverspend) {
-        return ok({
-          status: 'overspend_confirmation_required',
-          warning: {
-            envelopeId: envelope.id,
-            envelopeName: envelope.name,
-            currencyCode: wallet.currencyCode,
-            currentAvailableMinor,
-            requestedMinor: input.amountMinor,
-            projectedAvailableMinor: previewCheck.data.projectedAvailableMinor,
-            shortfallMinor: previewCheck.data.shortfallMinor,
-          },
-        });
+      if (previewCheck.data.isOverspent) {
+        const warning: OverspendWarning = {
+          postingId: idempotencyKey,
+          budgetPeriodId: period.id,
+          envelopeId: envelope.id,
+          envelopeName: envelope.name,
+          currencyCode: wallet.currencyCode,
+          currentAvailableMinor,
+          requestedMinor: input.amountMinor,
+          projectedAvailableMinor: previewCheck.data.projectedAvailableMinor,
+          shortfallMinor: previewCheck.data.shortfallMinor,
+        };
+        if (!matchesOverspendWarning(input.reviewedWarning, warning)) {
+          return ok({ status: 'overspend_confirmation_required', warning });
+        }
       }
 
       if (existingPeriod) {
@@ -393,7 +406,7 @@ export async function postTransaction(
         amountMinor: input.amountMinor,
       }],
       envelopeAvailableByPeriodId,
-      confirmOverspend: Boolean(input.confirmOverspend),
+      confirmOverspend: Boolean(input.reviewedWarning),
     });
     if (!plan.ok) return plan;
 

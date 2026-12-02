@@ -69,7 +69,7 @@ export async function restoreFinanceTablesInTxn(
       typeof row.account_type !== 'string' ||
       typeof row.currency_code !== 'string'
     ) {
-      continue;
+      throw new Error('Invalid record in backup.');
     }
     await txn.runAsync(
       `INSERT INTO financial_accounts (
@@ -99,7 +99,7 @@ export async function restoreFinanceTablesInTxn(
       typeof row.name !== 'string' ||
       typeof row.kind !== 'string'
     ) {
-      continue;
+      throw new Error('Invalid record in backup.');
     }
     await txn.runAsync(
       `INSERT INTO financial_categories (
@@ -137,7 +137,7 @@ export async function restoreFinanceTablesInTxn(
       typeof row.end_date !== 'string' ||
       typeof row.currency_code !== 'string'
     ) {
-      continue;
+      throw new Error('Invalid record in backup.');
     }
     await txn.runAsync(
       `INSERT INTO budget_periods (
@@ -162,7 +162,7 @@ export async function restoreFinanceTablesInTxn(
       typeof row.name !== 'string' ||
       typeof row.currency_code !== 'string'
     ) {
-      continue;
+      throw new Error('Invalid record in backup.');
     }
     await txn.runAsync(
       `INSERT INTO budget_envelopes (
@@ -188,7 +188,7 @@ export async function restoreFinanceTablesInTxn(
       typeof row.envelope_id !== 'string' ||
       typeof row.budget_period_id !== 'string'
     ) {
-      continue;
+      throw new Error('Invalid record in backup.');
     }
     await txn.runAsync(
       `INSERT INTO envelope_periods (
@@ -213,7 +213,7 @@ export async function restoreFinanceTablesInTxn(
       typeof row.currency_code !== 'string' ||
       typeof row.idempotency_key !== 'string'
     ) {
-      continue;
+      throw new Error('Invalid record in backup.');
     }
     await txn.runAsync(
       `INSERT INTO financial_transactions (
@@ -249,7 +249,7 @@ export async function restoreFinanceTablesInTxn(
       typeof row.currency_code !== 'string' ||
       typeof row.signed_amount_minor !== 'number'
     ) {
-      continue;
+      throw new Error('Invalid record in backup.');
     }
     await txn.runAsync(
       `INSERT INTO ledger_entries (
@@ -271,7 +271,7 @@ export async function restoreFinanceTablesInTxn(
       typeof row.transaction_id !== 'string' ||
       typeof row.amount_minor !== 'number'
     ) {
-      continue;
+      throw new Error('Invalid record in backup.');
     }
     await txn.runAsync(
       `INSERT INTO transaction_splits (
@@ -296,7 +296,7 @@ export async function restoreFinanceTablesInTxn(
       typeof row.amount_minor !== 'number' ||
       typeof row.idempotency_key !== 'string'
     ) {
-      continue;
+      throw new Error('Invalid record in backup.');
     }
     await txn.runAsync(
       `INSERT INTO envelope_movements (
@@ -325,7 +325,7 @@ export async function restoreFinanceTablesInTxn(
       typeof row.schedule_rule !== 'string' ||
       typeof row.timezone !== 'string'
     ) {
-      continue;
+      throw new Error('Invalid record in backup.');
     }
     await txn.runAsync(
       `INSERT INTO recurring_rules (
@@ -359,7 +359,7 @@ export async function restoreFinanceTablesInTxn(
       typeof row.recurring_rule_id !== 'string' ||
       typeof row.status !== 'string'
     ) {
-      continue;
+      throw new Error('Invalid record in backup.');
     }
     await txn.runAsync(
       `INSERT INTO recurring_occurrences (
@@ -384,7 +384,7 @@ export async function restoreFinanceTablesInTxn(
       typeof row.name !== 'string' ||
       typeof row.currency_code !== 'string'
     ) {
-      continue;
+      throw new Error('Invalid record in backup.');
     }
     await txn.runAsync(
       `INSERT INTO savings_goals (
@@ -410,7 +410,7 @@ export async function restoreFinanceTablesInTxn(
       typeof row.goal_id !== 'string' ||
       typeof row.amount_minor !== 'number'
     ) {
-      continue;
+      throw new Error('Invalid record in backup.');
     }
     await txn.runAsync(
       `INSERT INTO goal_movements (

@@ -49,7 +49,7 @@ export async function restoreMedicineTablesInTxn(
 ): Promise<void> {
   for (const row of asRowArray(tables.medications)) {
     if (typeof row.id !== 'string' || typeof row.display_name !== 'string') {
-      continue;
+      throw new Error('Invalid record in backup.');
     }
     await txn.runAsync(
       `INSERT INTO medications (
@@ -77,7 +77,7 @@ export async function restoreMedicineTablesInTxn(
       typeof row.schedule_rule !== 'string' ||
       typeof row.start_date !== 'string'
     ) {
-      continue;
+      throw new Error('Invalid record in backup.');
     }
     await txn.runAsync(
       `INSERT INTO medication_schedules (
@@ -107,7 +107,7 @@ export async function restoreMedicineTablesInTxn(
       typeof row.schedule_id !== 'string' ||
       typeof row.status !== 'string'
     ) {
-      continue;
+      throw new Error('Invalid record in backup.');
     }
     const isResolved = row.status !== 'scheduled';
     const resolvedAt = isResolved ? numOrDefault(row.resolved_at, now) : null;
@@ -135,7 +135,7 @@ export async function restoreMedicineTablesInTxn(
       typeof row.action !== 'string' ||
       typeof row.idempotency_key !== 'string'
     ) {
-      continue;
+      throw new Error('Invalid record in backup.');
     }
     await txn.runAsync(
       `INSERT INTO dose_events (
@@ -159,7 +159,7 @@ export async function restoreMedicineTablesInTxn(
       typeof row.change_units !== 'number' ||
       row.change_units === 0
     ) {
-      continue;
+      throw new Error('Invalid record in backup.');
     }
     await txn.runAsync(
       `INSERT INTO medication_stock_movements (
@@ -181,7 +181,7 @@ export async function restoreMedicineTablesInTxn(
       typeof row.id !== 'string' ||
       typeof row.medication_id !== 'string'
     ) {
-      continue;
+      throw new Error('Invalid record in backup.');
     }
     await txn.runAsync(
       `INSERT INTO refill_rules (

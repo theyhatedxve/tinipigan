@@ -2,6 +2,9 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 import * as Notifications from 'expo-notifications';
 
+import type { SQLiteDatabase } from 'expo-sqlite';
+import { runSessionWrite } from '../auth/authService';
+import { computeEventReminderFireTime } from '../calendar/calendarLogic';
 import { getActiveDatabase } from '../database/connection';
 import { verifyDatabaseIntegrity } from '../database/integrity';
 import { runInTransaction } from '../database/transactions';
@@ -17,6 +20,7 @@ import {
 } from './backupCrypto';
 import {
   BACKUP_FORMAT_VERSION,
+  CORE_EXPORT_TABLES,
   MAX_BACKUP_ARCHIVE_BYTES,
   MIN_BACKUP_PASSPHRASE_LENGTH,
   validateBackupPayloadStructure,
@@ -41,21 +45,8 @@ import {
 
 export const CURRENT_BACKUP_SCHEMA_VERSION = 4;
 
-const PHASE1_EXPORT_TABLES = [
-  'app_settings',
-  'notes',
-  'note_revisions',
-  'tasks',
-  'task_checklist_items',
-  'calendar_events',
-  'event_reminders',
-  'folders',
-  'folder_memberships',
-  'record_links',
-] as const;
-
 const ALL_EXPORT_TABLES = [
-  ...PHASE1_EXPORT_TABLES,
+  ...CORE_EXPORT_TABLES,
   ...FINANCE_EXPORT_TABLES,
   ...MEDICINE_EXPORT_TABLES,
 ] as const;
@@ -154,21 +145,32 @@ export async function exportEncryptedBackupArchive(
       displayName
     );
 
-    const tables: Record<string, unknown[]> = {};
-    for (const tableName of ALL_EXPORT_TABLES) {
-      tables[tableName] = await db.getAllAsync<Record<string, unknown>>(
-        `SELECT * FROM ${tableName};`
-      );
+    const snapshot = await runSessionWrite<Record<string, unknown[]>>(async (txn) => {
+      const tables: Record<string, unknown[]> = {};
+      for (const name of ALL_EXPORT_TABLES) {
+        // Task reminder opt-in lives in notification_jobs, not in tasks.
+        const sql = name === 'tasks'
+          ? `SELECT tasks.*, EXISTS (
+               SELECT 1 FROM notification_jobs j WHERE j.owner_type = 'task'
+                 AND j.owner_id = tasks.id AND j.deleted_at IS NULL
+                 AND j.state IN ('pending', 'scheduled')
+             ) AS reminder_enabled FROM tasks`
+          : `SELECT * FROM ${name}`;
+        tables[name] = await txn.getAllAsync(sql);
+      }
+      const vault = await exportVaultAndFavoritesForBackup(txn);
+      if (!vault.ok) return vault;
+      return ok({ ...tables, ...vault.data });
+    });
+    if (!snapshot.ok) {
+      await db.runAsync('UPDATE backup_history SET result = ?, updated_at = ? WHERE id = ?',
+        'failed', Date.now(), historyId);
+      return snapshot;
     }
-
-    const vaultAndFavorites = await exportVaultAndFavoritesForBackup(db);
-    tables.vault_items = vaultAndFavorites.vault_items;
-    tables.favorites = vaultAndFavorites.favorites;
-
     const payload: BackupPayload = {
       schemaVersion: CURRENT_BACKUP_SCHEMA_VERSION,
       exportedAt: startedAt,
-      tables,
+      tables: snapshot.data,
     };
 
     const encrypted = await createEncryptedBackup(payload, passphrase);
@@ -312,6 +314,33 @@ export async function validateAndPreviewArchiveJson(
   });
 }
 
+// Only future reminders are scheduled. Older archives lack task reminder opt-in.
+async function restoreReminders(db: SQLiteDatabase, tasks: Record<string, unknown>[], now: number) {
+  async function add(owner: string, id: string, kind: string, fireAt: number, timezone: string) {
+    if (fireAt <= now) return;
+    await db.runAsync(
+      `INSERT INTO notification_jobs (id, created_at, updated_at, owner_type, owner_id,
+         kind, fire_at, timezone, state, generation) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', 1)`,
+      createRecordId(), now, now, owner, id, kind, fireAt, timezone
+    );
+  }
+  for (const task of tasks) {
+    if (task.reminder_enabled === 1 && task.deleted_at == null && task.status !== 'done' &&
+        typeof task.id === 'string' && typeof task.due_at === 'number') {
+      await add('task', task.id, 'due_reminder', task.due_at, strOrNull(task.due_timezone) ?? 'UTC');
+    }
+  }
+  const events = await db.getAllAsync<{
+    id: string; start_at: number; all_day: number; offset_minutes: number; timezone: string;
+  }>(`SELECT e.id, e.start_at, e.all_day, e.timezone, r.offset_minutes
+      FROM calendar_events e JOIN event_reminders r ON r.event_id = e.id
+      WHERE e.deleted_at IS NULL AND r.deleted_at IS NULL AND r.enabled = 1`);
+  for (const event of events) {
+    const fireAt = computeEventReminderFireTime(event.start_at, event.all_day === 1, event.offset_minutes);
+    if (fireAt !== null) await add('calendar_event', event.id, 'event_reminder', fireAt, event.timezone);
+  }
+}
+
 // Atomically replace Phase 1 records from a verified backup payload, then check integrity.
 export async function applyVerifiedRestore(
   session: ValidatedRestoreSession
@@ -319,6 +348,8 @@ export async function applyVerifiedRestore(
   const db = getActiveDatabase();
   if (!db) return fail('Database is locked.');
 
+  const checked = validateBackupPayloadStructure(session.payload);
+  if (!checked.ok) return checked;
   const tables = session.payload.tables;
   const now = Date.now();
 
@@ -344,7 +375,7 @@ export async function applyVerifiedRestore(
     // 2. Restore app_settings.
     for (const row of asRowArray(tables.app_settings)) {
       if (typeof row.key !== 'string' || typeof row.value_json !== 'string') {
-        continue;
+        throw new Error('Invalid record in backup.');
       }
       await txn.runAsync(
         'INSERT INTO app_settings (key, value_json, updated_at) VALUES (?, ?, ?);',
@@ -356,7 +387,7 @@ export async function applyVerifiedRestore(
 
     // 3. Restore notes & note_revisions.
     for (const row of asRowArray(tables.notes)) {
-      if (typeof row.id !== 'string') continue;
+      if (typeof row.id !== 'string') throw new Error('Invalid record in backup.');
       await txn.runAsync(
         `INSERT INTO notes (
            id, created_at, updated_at, deleted_at,
@@ -376,7 +407,7 @@ export async function applyVerifiedRestore(
 
     for (const row of asRowArray(tables.note_revisions)) {
       if (typeof row.id !== 'string' || typeof row.note_id !== 'string') {
-        continue;
+        throw new Error('Invalid record in backup.');
       }
       await txn.runAsync(
         'INSERT INTO note_revisions (id, note_id, title, body, captured_at) VALUES (?, ?, ?, ?, ?);',
@@ -391,7 +422,7 @@ export async function applyVerifiedRestore(
     // 4. Two-pass restore for tasks (handles self-referencing parent_task_id safely).
     const taskRows = asRowArray(tables.tasks);
     for (const row of taskRows) {
-      if (typeof row.id !== 'string' || typeof row.title !== 'string') continue;
+      if (typeof row.id !== 'string' || typeof row.title !== 'string') throw new Error('Invalid record in backup.');
       await txn.runAsync(
         `INSERT INTO tasks (
            id, created_at, updated_at, deleted_at,
@@ -430,7 +461,7 @@ export async function applyVerifiedRestore(
         typeof row.task_id !== 'string' ||
         typeof row.label !== 'string'
       ) {
-        continue;
+        throw new Error('Invalid record in backup.');
       }
       await txn.runAsync(
         `INSERT INTO task_checklist_items (
@@ -450,7 +481,7 @@ export async function applyVerifiedRestore(
 
     // 6. Restore calendar_events & event_reminders.
     for (const row of asRowArray(tables.calendar_events)) {
-      if (typeof row.id !== 'string' || typeof row.title !== 'string') continue;
+      if (typeof row.id !== 'string' || typeof row.title !== 'string') throw new Error('Invalid record in backup.');
       await txn.runAsync(
         `INSERT INTO calendar_events (
            id, created_at, updated_at, deleted_at,
@@ -474,7 +505,7 @@ export async function applyVerifiedRestore(
 
     for (const row of asRowArray(tables.event_reminders)) {
       if (typeof row.id !== 'string' || typeof row.event_id !== 'string') {
-        continue;
+        throw new Error('Invalid record in backup.');
       }
       await txn.runAsync(
         `INSERT INTO event_reminders (
@@ -494,7 +525,7 @@ export async function applyVerifiedRestore(
     // 7. Two-pass restore for folders & folder_memberships.
     const folderRows = asRowArray(tables.folders);
     for (const row of folderRows) {
-      if (typeof row.id !== 'string' || typeof row.name !== 'string') continue;
+      if (typeof row.id !== 'string' || typeof row.name !== 'string') throw new Error('Invalid record in backup.');
       await txn.runAsync(
         `INSERT INTO folders (
            id, created_at, updated_at, deleted_at,
@@ -530,7 +561,7 @@ export async function applyVerifiedRestore(
         typeof row.target_type !== 'string' ||
         typeof row.target_id !== 'string'
       ) {
-        continue;
+        throw new Error('Invalid record in backup.');
       }
       await txn.runAsync(
         `INSERT OR IGNORE INTO folder_memberships (
@@ -554,7 +585,7 @@ export async function applyVerifiedRestore(
         typeof row.target_type !== 'string' ||
         typeof row.target_id !== 'string'
       ) {
-        continue;
+        throw new Error('Invalid record in backup.');
       }
       await txn.runAsync(
         `INSERT OR IGNORE INTO record_links (
@@ -574,6 +605,8 @@ export async function applyVerifiedRestore(
     await restoreFinanceTablesInTxn(txn, tables, now);
     await restoreMedicineTablesInTxn(txn, tables, now);
     await restoreVaultAndFavoritesInTxn(txn, tables, now);
+
+    await restoreReminders(txn, taskRows, now);
 
     // 10. Validate domain invariants BEFORE commit so invalid backups roll back completely.
     const financeCheck = await verifyFinanceIntegrity(txn);

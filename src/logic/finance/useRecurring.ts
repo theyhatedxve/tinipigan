@@ -183,7 +183,9 @@ export function useRecurring() {
     try {
       const result = await approveRecurringOccurrence(
         occurrenceId,
-        confirmOverspend
+        confirmOverspend && pendingOverspend?.occurrenceId === occurrenceId
+          ? pendingOverspend.warning
+          : undefined
       );
       if (!result.ok) {
         setPendingOverspend(null);

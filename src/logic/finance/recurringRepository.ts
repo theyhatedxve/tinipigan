@@ -17,7 +17,7 @@ import {
   MAX_MATERIALIZE_OCCURRENCES_PER_SYNC,
   type RecurringCadence,
 } from './recurringRules';
-import type { OverspendWarning } from './transactionRepository';
+import { matchesOverspendWarning, type OverspendWarning } from './transactionRepository';
 
 export type RecurringRuleView = {
   id: string;
@@ -336,7 +336,7 @@ async function readEnvelopeBalance(
 
 export async function approveRecurringOccurrence(
   occurrenceId: string,
-  confirmOverspend = false
+  reviewedWarning?: OverspendWarning
 ): Promise<ActionResult<ApproveOccurrenceOutcome>> {
   return runSessionWrite<ApproveOccurrenceOutcome>(async (db) => {
     const occurrence = await db.getFirstAsync<{
@@ -448,19 +448,21 @@ export async function approveRecurringOccurrence(
         );
         if (!preview.ok) return preview;
 
-        if (preview.data.isOverspent && !confirmOverspend) {
-          return ok({
-            status: 'overspend_confirmation_required',
-            warning: {
-              envelopeId: envelope.id,
-              envelopeName: envelope.name,
-              currencyCode: wallet.currencyCode,
-              currentAvailableMinor,
-              requestedMinor: occurrence.amountMinor,
-              projectedAvailableMinor: preview.data.projectedAvailableMinor,
-              shortfallMinor: preview.data.shortfallMinor,
-            },
-          });
+        if (preview.data.isOverspent) {
+          const warning: OverspendWarning = {
+            postingId: 'recurring:' + occurrence.id,
+            budgetPeriodId: period.id,
+            envelopeId: envelope.id,
+            envelopeName: envelope.name,
+            currencyCode: wallet.currencyCode,
+            currentAvailableMinor,
+            requestedMinor: occurrence.amountMinor,
+            projectedAvailableMinor: preview.data.projectedAvailableMinor,
+            shortfallMinor: preview.data.shortfallMinor,
+          };
+          if (!matchesOverspendWarning(reviewedWarning, warning)) {
+            return ok({ status: 'overspend_confirmation_required', warning });
+          }
         }
 
         if (existingPeriod) {
@@ -502,7 +504,7 @@ export async function approveRecurringOccurrence(
         },
       ],
       envelopeAvailableByPeriodId,
-      confirmOverspend,
+      confirmOverspend: Boolean(reviewedWarning),
     });
     if (!plan.ok) return plan;
 

@@ -70,14 +70,24 @@ export async function listVaultItems(): Promise<ActionResult<VaultItemSummary[]>
   }
 }
 
-export async function createVaultItem(input: {
+type VaultItemInput = {
   itemType: VaultItemType;
   title: string;
   username?: string;
   secret: string;
   url?: string;
   notes?: string;
-}): Promise<ActionResult<string>> {
+};
+
+export function createVaultItem(input: VaultItemInput) {
+  return saveVaultItem(input);
+}
+
+export function updateVaultItem(id: string, input: VaultItemInput) {
+  return saveVaultItem(input, id);
+}
+
+async function saveVaultItem(input: VaultItemInput, existingId?: string): Promise<ActionResult<string>> {
   const title = input.title.trim();
   if (!title || title.length > 120) {
     return fail('Enter a title of 1 to 120 characters.');
@@ -86,22 +96,31 @@ export async function createVaultItem(input: {
     return fail('Enter a secret value to store.');
   }
 
-  const id = createRecordId();
-  const encrypted = await encryptVaultRecord({
-    id,
-    itemType: input.itemType,
-    title,
-    payload: {
-      username: input.username?.trim() || undefined,
-      secret: input.secret,
-      url: input.url?.trim() || undefined,
-      notes: input.notes?.trim() || undefined,
-    },
-  });
-  if (!encrypted.ok) return encrypted;
-
   return runSessionWrite(async (db) => {
+    const id = existingId ?? createRecordId();
+    const encrypted = await encryptVaultRecord({
+      id,
+      itemType: input.itemType,
+      title,
+      payload: {
+        username: input.username?.trim() || undefined,
+        secret: input.secret,
+        url: input.url?.trim() || undefined,
+        notes: input.notes?.trim() || undefined,
+      },
+    });
+    if (!encrypted.ok) return encrypted;
+
     const now = Date.now();
+    if (existingId !== undefined) {
+      const updated = await db.runAsync(
+        `UPDATE vault_items SET updated_at = ?, item_type = ?, title_ciphertext = ?,
+           payload_ciphertext = ?, nonce = ?, key_version = 1 WHERE id = ? AND deleted_at IS NULL`,
+        now, input.itemType, encrypted.data.titleCiphertext, encrypted.data.payloadCiphertext,
+        encrypted.data.combinedNonce, id
+      );
+      return updated.changes === 1 ? ok(id) : fail('Vault item no longer exists.');
+    }
     await db.runAsync(
       `INSERT INTO vault_items (
          id, created_at, updated_at, item_type,

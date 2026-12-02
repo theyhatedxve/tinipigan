@@ -1,3 +1,4 @@
+import { fail, ok, type ActionResult } from '../utils/result';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import {
@@ -50,7 +51,7 @@ function numOrDefault(value: unknown, fallback: number): number {
 // Exports Vault records re-packaged for the outer AES-256-GCM backup archive so cross-device restore re-encrypts under the new device's Vault key.
 export async function exportVaultAndFavoritesForBackup(
   db: SQLiteDatabase
-): Promise<{ vault_items: ExportedVaultRecord[]; favorites: Record<string, unknown>[] }> {
+): Promise<ActionResult<{ vault_items: ExportedVaultRecord[]; favorites: Record<string, unknown>[] }>> {
   const [rawVault, favorites] = await Promise.all([
     db.getAllAsync<RawVaultRow>('SELECT * FROM vault_items;'),
     db.getAllAsync<Record<string, unknown>>('SELECT * FROM favorites;'),
@@ -70,7 +71,9 @@ export async function exportVaultAndFavoritesForBackup(
       payloadCiphertext: row.payload_ciphertext,
       combinedNonce: row.nonce,
     });
-    if (!title.ok || !payload.ok) continue;
+    if (!title.ok || !payload.ok) {
+      return fail(`Could not read Vault record ${row.id}. Backup cancelled.`);
+    }
 
     exportedVault.push({
       id: row.id,
@@ -84,7 +87,7 @@ export async function exportVaultAndFavoritesForBackup(
     });
   }
 
-  return { vault_items: exportedVault, favorites };
+  return ok({ vault_items: exportedVault, favorites });
 }
 
 export async function clearVaultAndFavoritesInTxn(
@@ -110,12 +113,12 @@ export async function restoreVaultAndFavoritesInTxn(
       typeof row.payload !== 'object' ||
       row.payload === null
     ) {
-      continue;
+      throw new Error('Invalid record in backup.');
     }
 
     const itemType = row.item_type as VaultItemType;
     const payload = row.payload as VaultSecretPayload;
-    if (typeof payload.secret !== 'string') continue;
+    if (typeof payload.secret !== 'string') throw new Error('Invalid record in backup.');
 
     const encrypted = await encryptVaultRecord({
       id: row.id,
@@ -150,7 +153,7 @@ export async function restoreVaultAndFavoritesInTxn(
       typeof row.target_type !== 'string' ||
       typeof row.target_id !== 'string'
     ) {
-      continue;
+      throw new Error('Invalid record in backup.');
     }
     await txn.runAsync(
       `INSERT OR IGNORE INTO favorites (

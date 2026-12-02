@@ -115,7 +115,7 @@ export function useFinance(page: FinancePage) {
     setBusy(true);
     setError('');
     try {
-      const result = await postDraft(draft, request, wallets, confirmOverspend);
+      const result = await postDraft(draft, request, wallets, confirmOverspend ? pendingOverspend ?? undefined : undefined);
       if (!result.ok) {
         setPendingOverspend(null);
         setError(result.error);
@@ -189,7 +189,7 @@ async function postDraft(
   draft: FinanceDraft,
   request: TransactionRequest,
   wallets: readonly AccountBalance[],
-  confirmOverspend: boolean
+  reviewedWarning?: OverspendWarning
 ): Promise<ActionResult<PostTransactionOutcome>> {
   const wallet = wallets.find((item) => item.id === draft.wallet);
   if (!wallet) return fail('Choose a wallet.');
@@ -233,6 +233,6 @@ async function postDraft(
     kind: 'expense',
     categoryId: draft.category,
     envelopeId: draft.envelope || undefined,
-    confirmOverspend,
+    reviewedWarning,
   });
 }
