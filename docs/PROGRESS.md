@@ -1,7 +1,7 @@
 # Project Progress — Tinipigan (Personal OS)
 
 **Last Updated:** 2026-12-02  
-**Current Stage:** Phase 4 (`P4-05` implemented, ready for user test); Phase 5 (Stabilization & Private Release Hardening) next  
+**Current Stage:** Phase 4 completed (`typecheck` passed); Phase 5 in progress (`P5-01` implemented, ready for user test; `P5-02` next; `P5-04` publishing deferred)  
 **Testing Note:** Runtime/device verification is deferred until core app build milestones are ready, using Android Studio emulator first and physical Android phone for phase sign-off.
 
 ---
@@ -87,7 +87,7 @@
 
 ## Phase 4 — Secure Vault, Password Generator & Favorites (`P4-01`–`P4-05`)
 
-**Status:** In Progress
+**Status:** Completed (`typecheck` passed)
 
 | ID | Deliverable | Status | Key Artifacts |
 |---|---|---|---|
@@ -95,7 +95,21 @@
 | `P4-02` | Cryptographic password generator with save-to-Vault | Completed | `src/logic/vault/passwordGenerator.ts`, `src/logic/vault/useVault.ts`, `src/screens/VaultScreen.tsx` |
 | `P4-03` | Favorites across modules with orphan cleanup | Completed | `src/logic/favorites/favoritesRepository.ts`, `src/logic/favorites/useFavorites.ts`, `src/screens/FavoritesScreen.tsx`, `src/app/favorites/index.tsx`, `src/screens/VaultScreen.tsx`, `src/screens/DashboardScreen.tsx` |
 | `P4-04` | Backup schema v4 Vault & Favorites coverage | Completed | `src/logic/backup/vaultBackupRestore.ts`, `src/logic/backup/backupRepository.ts`, `docs/backup-format.md` |
-| `P4-05` | Unified Dashboard polish & Phase 4 verification | Implemented (ready for user test) | `src/logic/dashboard/dashboardCounts.ts`, `src/screens/DashboardScreen.tsx`, `docs/phase4-verification-checklist.md` |
+| `P4-05` | Unified Dashboard polish & Phase 4 verification | Completed | `src/logic/dashboard/dashboardCounts.ts`, `src/screens/DashboardScreen.tsx`, `docs/phase4-verification-checklist.md` |
+
+---
+
+## Phase 5 — Stabilization & Private Release Hardening (`P5-01`–`P5-05`)
+
+**Status:** In Progress (`P5-04` publishing deferred by owner)
+
+| ID | Deliverable | Status | Key Artifacts |
+|---|---|---|---|
+| `P5-01` | Migration matrix, corrupted-backup hardening & rollback-safe integrity checks | Implemented (ready for user test) | `src/logic/backup/backupFormat.ts`, `src/logic/backup/backupRepository.ts`, `src/logic/database/fullIntegrity.ts` |
+| `P5-02` | Threat model, security/permission audit & accessibility audit | Next | — |
+| `P5-03` | Diagnostics self-check UI in Settings & performance/storage review | Pending | — |
+| `P5-04` | Signed standalone release APK & publishing | Deferred (owner requested excluding publishing first) | — |
+| `P5-05` | Internal beta checklist & human-readable Backup/Recovery guide | Pending | — |
 
 ### P2-03 Implementation (2026-12-02)
 

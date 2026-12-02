@@ -17,7 +17,9 @@ import {
 } from './backupCrypto';
 import {
   BACKUP_FORMAT_VERSION,
+  MAX_BACKUP_ARCHIVE_BYTES,
   MIN_BACKUP_PASSPHRASE_LENGTH,
+  validateBackupPayloadStructure,
   type BackupPayload,
   type BackupPreview,
 } from './backupFormat';
@@ -254,6 +256,10 @@ export async function validateAndPreviewArchiveJson(
     return fail('Paste an encrypted backup JSON archive first.');
   }
 
+  if (cleanJson.length > MAX_BACKUP_ARCHIVE_BYTES) {
+    return fail('Backup archive exceeds the maximum supported size.');
+  }
+
   if (!passphrase) {
     return fail('Enter the backup passphrase.');
   }
@@ -277,6 +283,12 @@ export async function validateAndPreviewArchiveJson(
   if (!decrypted.ok) {
     await recordRestoreHistoryEvent(archiveHash, 'failed', 'DECRYPT_FAILED');
     return decrypted;
+  }
+
+  const structureCheck = validateBackupPayloadStructure(decrypted.data);
+  if (!structureCheck.ok) {
+    await recordRestoreHistoryEvent(archiveHash, 'failed', 'INVALID_TABLES');
+    return structureCheck;
   }
 
   const tableCounts: Record<string, number> = {};
@@ -563,7 +575,18 @@ export async function applyVerifiedRestore(
     await restoreMedicineTablesInTxn(txn, tables, now);
     await restoreVaultAndFavoritesInTxn(txn, tables, now);
 
-    // 10. Record succeeded restore in restore_history.
+    // 10. Validate domain invariants BEFORE commit so invalid backups roll back completely.
+    const financeCheck = await verifyFinanceIntegrity(txn);
+    if (!financeCheck.ok) {
+      throw new Error(financeCheck.error);
+    }
+
+    const medicineCheck = await verifyMedicineIntegrity(txn);
+    if (!medicineCheck.ok) {
+      throw new Error(medicineCheck.error);
+    }
+
+    // 11. Record succeeded restore in restore_history.
     await txn.runAsync(
       `INSERT INTO restore_history (
          id, created_at, updated_at, deleted_at,
