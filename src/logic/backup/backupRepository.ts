@@ -5,6 +5,7 @@ import * as Notifications from 'expo-notifications';
 import { getActiveDatabase } from '../database/connection';
 import { verifyDatabaseIntegrity } from '../database/integrity';
 import { runInTransaction } from '../database/transactions';
+import { verifyFinanceIntegrity } from '../finance/financeIntegrity';
 import { createRecordId } from '../utils/id';
 import { fail, ok, type ActionResult } from '../utils/result';
 import {
@@ -17,6 +18,11 @@ import {
   type BackupPayload,
   type BackupPreview,
 } from './backupFormat';
+import {
+  clearFinanceTablesInTxn,
+  FINANCE_EXPORT_TABLES,
+  restoreFinanceTablesInTxn,
+} from './financeBackupRestore';
 
 export const CURRENT_BACKUP_SCHEMA_VERSION = 2;
 
@@ -31,6 +37,11 @@ const PHASE1_EXPORT_TABLES = [
   'folders',
   'folder_memberships',
   'record_links',
+] as const;
+
+const ALL_EXPORT_TABLES = [
+  ...PHASE1_EXPORT_TABLES,
+  ...FINANCE_EXPORT_TABLES,
 ] as const;
 
 export type BackupHistoryEntry = {
@@ -128,7 +139,7 @@ export async function exportEncryptedBackupArchive(
     );
 
     const tables: Record<string, unknown[]> = {};
-    for (const tableName of PHASE1_EXPORT_TABLES) {
+    for (const tableName of ALL_EXPORT_TABLES) {
       tables[tableName] = await db.getAllAsync<Record<string, unknown>>(
         `SELECT * FROM ${tableName};`
       );
@@ -282,7 +293,8 @@ export async function applyVerifiedRestore(
   const now = Date.now();
 
   const txResult = await runInTransaction(db, async (txn) => {
-    // 1. Clear child tables first so foreign keys stay satisfied.
+    // 1. Clear Phase 2 finance tables, then Phase 1 child tables so foreign keys stay satisfied.
+    await clearFinanceTablesInTxn(txn);
     await txn.execAsync(`
       DELETE FROM record_links;
       DELETE FROM folder_memberships;
@@ -526,7 +538,10 @@ export async function applyVerifiedRestore(
       );
     }
 
-    // 9. Record succeeded restore in restore_history.
+    // 9. Restore Phase 2 finance tables in FK-safe order (no-op for v1 backups without finance keys).
+    await restoreFinanceTablesInTxn(txn, tables, now);
+
+    // 10. Record succeeded restore in restore_history.
     await txn.runAsync(
       `INSERT INTO restore_history (
          id, created_at, updated_at, deleted_at,
@@ -549,6 +564,11 @@ export async function applyVerifiedRestore(
   const integrityResult = await verifyDatabaseIntegrity(db);
   if (!integrityResult.ok) {
     return integrityResult;
+  }
+
+  const financeIntegrity = await verifyFinanceIntegrity(db);
+  if (!financeIntegrity.ok) {
+    return financeIntegrity;
   }
 
   await Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});

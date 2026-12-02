@@ -1,7 +1,7 @@
 # Project Progress — Tinipigan (Personal OS)
 
 **Last Updated:** 2026-12-02  
-**Current Stage:** Phase 2 in progress (`P2-08` implemented, ready for user test; `P2-09` next)  
+**Current Stage:** Phase 2 (`P2-09` implemented, ready for user test); Phase 3 (Medication) next  
 **Testing Note:** Runtime/device verification is deferred until core app build milestones are ready, using Android Studio emulator first and physical Android phone for phase sign-off.
 
 ---
@@ -65,8 +65,8 @@
 | `P2-05` | Monthly budget periods, positive rollover & deficit carry-forward | Completed | `src/logic/finance/budgetRules.ts`, `src/logic/finance/budgetRepository.ts`, `src/logic/finance/useBudget.ts`, `src/screens/BudgetScreen.tsx` |
 | `P2-06` | Recurring expense rules & pending approval queue | Completed | `src/logic/finance/recurringRules.ts`, `src/logic/finance/recurringRepository.ts`, `src/logic/finance/useRecurring.ts`, `src/screens/RecurringScreen.tsx`, `src/app/finance/recurring.tsx`, `src/screens/FinanceScreen.tsx` |
 | `P2-07` | Spending calculator & live Finance Dashboard cards | Completed | `src/logic/finance/spendingCalculator.ts`, `src/logic/finance/financeSummary.ts`, `src/logic/finance/useSpendingCalculator.ts`, `src/screens/SpendingCalculatorScreen.tsx`, `src/app/finance/calculator.tsx`, `src/logic/dashboard/dashboardCounts.ts`, `src/logic/dashboard/dashboardModules.ts`, `src/logic/finance/useFinance.ts`, `src/screens/FinanceScreen.tsx` |
-| `P2-08` | Savings goals, report filters & transaction search | Implemented (ready for user test) | `src/logic/finance/goalsRepository.ts`, `src/logic/finance/financeReports.ts`, `src/logic/finance/useGoalsAndReports.ts`, `src/screens/GoalsScreen.tsx`, `src/app/finance/goals.tsx`, `src/screens/ReportsScreen.tsx`, `src/app/finance/reports.tsx`, `src/screens/FinanceScreen.tsx` |
-| `P2-09` | Backup schema v2 coverage & financial integrity verification | Next | — |
+| `P2-08` | Savings goals, report filters & transaction search | Completed | `src/logic/finance/goalsRepository.ts`, `src/logic/finance/financeReports.ts`, `src/logic/finance/useGoalsAndReports.ts`, `src/screens/GoalsScreen.tsx`, `src/app/finance/goals.tsx`, `src/screens/ReportsScreen.tsx`, `src/app/finance/reports.tsx`, `src/screens/FinanceScreen.tsx` |
+| `P2-09` | Backup schema v2 coverage & financial integrity verification | Implemented (ready for user test) | `src/logic/finance/financeIntegrity.ts`, `src/logic/backup/financeBackupRestore.ts`, `src/logic/backup/backupRepository.ts`, `docs/backup-format.md` |
 
 ### P2-03 Implementation (2026-12-02)
 
