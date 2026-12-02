@@ -39,6 +39,13 @@ export function DashboardScreen() {
   const protectionPct = Math.round(
     (readyCheckCount / Math.max(1, protectionChecks.length)) * 100
   );
+  const todayPillLabel = new Date()
+    .toLocaleDateString('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+    })
+    .toUpperCase();
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -54,8 +61,8 @@ export function DashboardScreen() {
         contentContainerStyle={styles.container}
         showsVerticalScrollIndicator={false}
       >
-        {/* Header & Greeting */}
-        <View style={styles.headerRow}>
+        {/* Top Utility Bar */}
+        <View style={styles.topNavRow}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Open sidebar menu"
@@ -68,28 +75,19 @@ export function DashboardScreen() {
             <AppIcon name="menu" color={palette.primary} size={20} />
           </Pressable>
 
-          <View style={styles.headerTextWrap}>
-            <Text accessibilityRole="header" style={styles.greetingTitle}>
-              {greeting}
-            </Text>
-            <Text style={styles.greetingSubtitle}>
-              Here&apos;s everything across your Life OS.
-            </Text>
+          <View style={styles.datePill}>
+            <Text style={styles.datePillText}>{todayPillLabel}</Text>
           </View>
+        </View>
 
-          <View style={styles.headerActionRow}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Lock Tinipigan now"
-              onPress={lockNow}
-              style={({ pressed }) => [
-                styles.headerIconBtn,
-                pressed && styles.headerIconBtnPressed,
-              ]}
-            >
-              <AppIcon name="lock" color={palette.primary} size={19} />
-            </Pressable>
-          </View>
+        {/* Full-Width Greeting Below Menu Bar */}
+        <View style={styles.greetingBlock}>
+          <Text accessibilityRole="header" style={styles.greetingTitle}>
+            {greeting}
+          </Text>
+          <Text style={styles.greetingSubtitle}>
+            Here&apos;s everything across your Life OS.
+          </Text>
         </View>
 
         {/* 3-Column Totals: Credentials, Notes, Tasks */}

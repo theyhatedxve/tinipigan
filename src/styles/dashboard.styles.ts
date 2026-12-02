@@ -33,31 +33,38 @@ export function getDashboardStyles(
       paddingBottom: 36,
       gap: 16,
     },
-    headerRow: {
+    topNavRow: {
       flexDirection: 'row',
-      alignItems: 'flex-start',
+      alignItems: 'center',
       justifyContent: 'space-between',
       gap: 12,
     },
-    headerTextWrap: {
-      flex: 1,
-      gap: 3,
+    datePill: {
+      backgroundColor: pillBg,
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+      borderRadius: 12,
+    },
+    datePillText: {
+      fontSize: size(12),
+      fontWeight: '700',
+      letterSpacing: 0.4,
+      color: palette.primary,
+    },
+    greetingBlock: {
+      gap: 4,
+      marginTop: 2,
     },
     greetingTitle: {
-      fontSize: size(26),
+      fontSize: size(30),
       fontWeight: '800',
-      letterSpacing: -0.5,
+      letterSpacing: -0.6,
       color: palette.text,
     },
     greetingSubtitle: {
       fontSize: size(14),
       color: palette.muted,
       fontWeight: '500',
-    },
-    headerActionRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
     },
     headerIconBtn: {
       width: 44,
