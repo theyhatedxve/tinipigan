@@ -1,285 +1,690 @@
+import { useState } from 'react';
+import { router } from 'expo-router';
 import {
   ActivityIndicator,
+  Modal,
   Pressable,
   ScrollView,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon } from '../components/AppIcon';
-import { EventCard } from '../components/EventCard';
+import { TaskFormModal } from '../components/TaskFormModal';
 import { usePreferences } from '../context/PreferencesContext';
-import type {
-  CalendarEventSummary,
-  CalendarFilter,
-} from '../logic/calendar/calendarLogic';
+import {
+  useScheduleCalendar,
+  type ScheduleViewMode,
+} from '../logic/calendar/useScheduleCalendar';
+import { formatMinorToMoney } from '../logic/finance/moneyMath';
 import {
   formatDueBadge,
+  getPriorityLabel,
   isTaskOverdue,
 } from '../logic/tasks/taskLogic';
-import { useCalendar } from '../logic/calendar/useCalendar';
 import { getCalendarStyles } from '../styles/calendar.styles';
 
-const FILTER_OPTIONS: { key: CalendarFilter; label: string }[] = [
-  { key: 'upcoming', label: 'Upcoming' },
-  { key: 'today', label: 'Today' },
-  { key: 'all', label: 'All' },
-  { key: 'past', label: 'Past' },
+const WEEKDAY_LABELS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+const VIEW_MODES: { key: ScheduleViewMode; label: string }[] = [
+  { key: 'week', label: 'Week' },
+  { key: 'month', label: 'Month' },
+  { key: 'year', label: 'Year' },
 ];
 
-type DaySection = {
-  key: string;
-  heading: string;
-  dateLabel: string;
-  items: CalendarEventSummary[];
-};
-
-function groupEventsByDay(events: CalendarEventSummary[]): DaySection[] {
-  const now = new Date();
-  const startOfToday = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate()
-  ).getTime();
-
-  const map = new Map<string, DaySection>();
-
-  for (const event of events) {
-    const start = new Date(event.startAt);
-    const dayStart = new Date(
-      start.getFullYear(),
-      start.getMonth(),
-      start.getDate()
-    ).getTime();
-    const key = `${start.getFullYear()}-${start.getMonth()}-${start.getDate()}`;
-
-    if (!map.has(key)) {
-      const diffDays = Math.round(
-        (dayStart - startOfToday) / (24 * 60 * 60 * 1000)
-      );
-      const shortDate = start.toLocaleDateString('en-US', {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric',
-      });
-
-      let heading = start.toLocaleDateString('en-US', {
-        weekday: 'long',
-      });
-      if (diffDays === 0) heading = 'Today';
-      else if (diffDays === 1) heading = 'Tomorrow';
-      else if (diffDays === -1) heading = 'Yesterday';
-
-      map.set(key, {
-        key,
-        heading,
-        dateLabel: shortDate,
-        items: [],
-      });
-    }
-
-    map.get(key)?.items.push(event);
-  }
-
-  return Array.from(map.values());
+function formatDateHeading(dateKey: string): string {
+  const parsed = new Date(`${dateKey}T12:00:00`);
+  if (!Number.isFinite(parsed.getTime())) return dateKey;
+  return parsed.toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
 }
 
 export function CalendarScreen() {
   const { palette, isDark, preferences } = usePreferences();
   const styles = getCalendarStyles(palette, isDark, preferences.largeText);
+  const cal = useScheduleCalendar();
+  const [dayPreviewOpen, setDayPreviewOpen] = useState(false);
 
-  const {
-    events,
-    dueTasks,
-    filter,
-    setFilter,
-    isLoading,
-    errorMessage,
-    openNewEvent,
-    openEvent,
-    openTask,
-  } = useCalendar();
+  const selectedDayTasks = cal.tasksByDate.get(cal.selectedDateKey) ?? [];
+  const selectedDayIncome = cal.incomeByDate.get(cal.selectedDateKey) ?? [];
 
-  const monthHeading = new Date().toLocaleDateString('en-US', {
-    month: 'long',
-    year: 'numeric',
-  });
-  const sections = groupEventsByDay(events);
+  const summaryEyebrow =
+    cal.viewMode === 'week'
+      ? 'WEEK SUMMARY'
+      : cal.viewMode === 'year'
+        ? 'YEAR SUMMARY'
+        : 'MONTH SUMMARY';
+  const snapshotTitle =
+    cal.viewMode === 'week'
+      ? 'This week'
+      : cal.viewMode === 'year'
+        ? 'This year'
+        : 'This month';
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.screenContainer}>
+        {/* Header */}
         <View style={styles.headerRow}>
           <View style={styles.headerTextGroup}>
             <Text accessibilityRole="header" style={styles.headerTitle}>
               Calendar
             </Text>
-            <Text style={styles.headerSubtitle}>{monthHeading}</Text>
+            <Text style={styles.headerSubtitle}>
+              Tasks and income across your schedule.
+            </Text>
           </View>
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Create new event"
-            onPress={openNewEvent}
+            accessibilityLabel="Add task from calendar"
+            onPress={() => cal.openAddTaskModal()}
             style={({ pressed }) => [
-              styles.primaryAction,
+              styles.addIconButton,
               pressed && styles.primaryActionPressed,
             ]}
           >
-            <Text style={styles.primaryActionLabel}>+ New event</Text>
+            <AppIcon name="plus" color="#FFFFFF" size={20} />
           </Pressable>
         </View>
 
-        <View style={styles.filterRow}>
-          {FILTER_OPTIONS.map((option) => {
-            const active = filter === option.key;
-            return (
-              <Pressable
-                key={option.key}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                onPress={() => setFilter(option.key)}
-                style={[styles.filterChip, active && styles.filterChipActive]}
-              >
-                <Text
-                  style={[
-                    styles.filterChipLabel,
-                    active && styles.filterChipLabelActive,
-                  ]}
-                >
-                  {option.label}
-                </Text>
-              </Pressable>
-            );
-          })}
+        {/* Search */}
+        <View style={styles.searchBox}>
+          <AppIcon name="search" color={palette.muted} size={16} />
+          <TextInput
+            accessibilityLabel="Search calendar"
+            value={cal.searchQuery}
+            onChangeText={cal.setSearchQuery}
+            placeholder="Search tasks or income"
+            placeholderTextColor={palette.muted}
+            autoCapitalize="none"
+            autoCorrect={false}
+            style={styles.searchInput}
+          />
+          {cal.searchQuery ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Clear search"
+              onPress={() => cal.setSearchQuery('')}
+            >
+              <AppIcon name="x" color={palette.muted} size={16} />
+            </Pressable>
+          ) : null}
         </View>
 
-        {errorMessage ? (
-          <View style={styles.errorBanner} accessibilityRole="alert">
-            <Text style={styles.errorBannerText}>{errorMessage}</Text>
+        {/* Week / Month / Year + < Today > Controls */}
+        <View style={styles.controlsRow}>
+          <View style={styles.segmentedWrap}>
+            {VIEW_MODES.map((m) => {
+              const active = cal.viewMode === m.key;
+              return (
+                <Pressable
+                  key={m.key}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => cal.setViewMode(m.key)}
+                  style={[
+                    styles.segmentedBtn,
+                    active && styles.segmentedBtnActive,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.segmentedText,
+                      active && styles.segmentedTextActive,
+                    ]}
+                  >
+                    {m.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
-        ) : null}
 
-        {isLoading ? (
+          <View style={styles.navCluster}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Previous period"
+              onPress={() => cal.stepPeriod(-1)}
+              style={styles.navStepBtn}
+            >
+              <AppIcon name="chevron-left" color={palette.text} size={16} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={cal.jumpToToday}
+              style={styles.todayBtn}
+            >
+              <Text style={styles.todayBtnText}>Today</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Next period"
+              onPress={() => cal.stepPeriod(1)}
+              style={styles.navStepBtn}
+            >
+              <AppIcon name="chevron-right" color={palette.text} size={16} />
+            </Pressable>
+          </View>
+        </View>
+
+        {cal.isLoading ? (
           <View style={styles.centerState}>
             <ActivityIndicator color={palette.primary} size="large" />
           </View>
-        ) : events.length === 0 && dueTasks.length === 0 ? (
-          <View style={styles.emptyCard}>
-            <View style={styles.emptyIconTile}>
-              <AppIcon name="calendar" color={palette.primary} size={24} />
-            </View>
-            <Text style={styles.emptyTitle}>
-              {filter === 'all' ? 'No events yet' : 'No events in this view'}
-            </Text>
-            <Text style={styles.emptyMessage}>
-              {filter === 'all'
-                ? 'Schedule an event or reminder to keep track of your days.'
-                : 'Switch to all events or add a new one.'}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={filter === 'all' ? openNewEvent : () => setFilter('all')}
-              style={({ pressed }) => [
-                styles.emptyCtaButton,
-                pressed && styles.primaryActionPressed,
-              ]}
-            >
-              <Text style={styles.primaryActionLabel}>
-                {filter === 'all' ? 'Create event' : 'Show all events'}
-              </Text>
-            </Pressable>
-          </View>
         ) : (
           <ScrollView
-            contentContainerStyle={styles.listContent}
+            contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            {dueTasks.length > 0 ? (
-              <View style={styles.sectionBlock}>
-                <View style={styles.sectionHeaderRow}>
-                  <Text
-                    accessibilityRole="header"
-                    style={styles.sectionHeading}
-                  >
-                    Upcoming &amp; Overdue Tasks
-                  </Text>
-                  <Text style={styles.sectionDateLabel}>
-                    {dueTasks.length}{' '}
-                    {dueTasks.length === 1 ? 'task' : 'tasks'}
-                  </Text>
+            {/* Main Schedule Card */}
+            <View style={styles.calendarCard}>
+              <View style={styles.periodBar}>
+                <Text style={styles.periodTitle}>{cal.periodHeading}</Text>
+                <Text style={styles.periodCounts}>
+                  {cal.periodStats.openCount} open ·{' '}
+                  {cal.periodStats.completedCount} done
+                </Text>
+              </View>
+
+              {/* MONTH VIEW */}
+              {cal.viewMode === 'month' ? (
+                <>
+                  <View style={styles.weekdayRow}>
+                    {WEEKDAY_LABELS.map((day) => (
+                      <Text key={day} style={styles.weekdayLabel}>
+                        {day}
+                      </Text>
+                    ))}
+                  </View>
+
+                  <View style={styles.monthGrid}>
+                    {cal.monthCells.map((cell) => {
+                      const dayTasks = cal.tasksByDate.get(cell.dateKey) ?? [];
+                      const dayInc = cal.incomeByDate.get(cell.dateKey) ?? [];
+                      const selected = cal.selectedDateKey === cell.dateKey;
+
+                      return (
+                        <Pressable
+                          key={cell.dateKey}
+                          accessibilityRole="button"
+                          onPress={() => {
+                            cal.setSelectedDateKey(cell.dateKey);
+                            setDayPreviewOpen(true);
+                          }}
+                          style={[
+                            styles.dayCell,
+                            selected && styles.dayCellSelected,
+                          ]}
+                        >
+                          <View
+                            style={[
+                              styles.dayNumberCircle,
+                              cell.isToday && styles.dayNumberCircleToday,
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.dayNumberText,
+                                !cell.inCurrentMonth && styles.dayNumberMuted,
+                                cell.isToday && styles.dayNumberTodayText,
+                              ]}
+                            >
+                              {cell.date.getDate()}
+                            </Text>
+                          </View>
+
+                          {dayTasks.length > 0 || dayInc.length > 0 ? (
+                            <View style={styles.dotsRow}>
+                              {dayTasks.slice(0, 2).map((t) => (
+                                <View
+                                  key={t.id}
+                                  style={
+                                    t.status === 'done'
+                                      ? styles.dotTaskDone
+                                      : t.priority === 'high'
+                                        ? styles.dotTaskHigh
+                                        : styles.dotTaskMed
+                                  }
+                                />
+                              ))}
+                              {dayInc.length > 0 ? (
+                                <View style={styles.dotIncome} />
+                              ) : null}
+                            </View>
+                          ) : null}
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </>
+              ) : null}
+
+              {/* WEEK VIEW */}
+              {cal.viewMode === 'week' ? (
+                <View style={styles.weekList}>
+                  {cal.weekCells.map((cell) => {
+                    const dayTasks = cal.tasksByDate.get(cell.dateKey) ?? [];
+                    const dayInc = cal.incomeByDate.get(cell.dateKey) ?? [];
+                    const dayName = WEEKDAY_LABELS[cell.date.getDay()];
+
+                    return (
+                      <View key={cell.dateKey} style={styles.weekDayRow}>
+                        <View style={styles.weekDayCol}>
+                          <Text style={styles.weekDayName}>{dayName}</Text>
+                          <View
+                            style={[
+                              styles.dayNumberCircle,
+                              cell.isToday && styles.dayNumberCircleToday,
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.dayNumberText,
+                                cell.isToday && styles.dayNumberTodayText,
+                              ]}
+                            >
+                              {cell.date.getDate()}
+                            </Text>
+                          </View>
+                        </View>
+
+                        <View style={styles.weekDayItems}>
+                          {dayTasks.length === 0 && dayInc.length === 0 ? (
+                            <Text style={styles.weekEmptyText}>No plans</Text>
+                          ) : (
+                            <>
+                              {dayTasks.map((task) => {
+                                const done = task.status === 'done';
+                                return (
+                                  <Pressable
+                                    key={task.id}
+                                    accessibilityRole="button"
+                                    onPress={() =>
+                                      router.push(`/tasks/${task.id}`)
+                                    }
+                                    style={[
+                                      styles.scheduleItemPill,
+                                      !done &&
+                                        task.priority === 'high' &&
+                                        styles.scheduleItemPillHigh,
+                                      !done &&
+                                        task.priority === 'medium' &&
+                                        styles.scheduleItemPillMed,
+                                    ]}
+                                  >
+                                    <Text
+                                      style={[
+                                        styles.scheduleItemTitle,
+                                        done && styles.scheduleItemTitleDone,
+                                      ]}
+                                      numberOfLines={1}
+                                    >
+                                      {task.title}
+                                    </Text>
+                                    <Text style={styles.scheduleItemBadge}>
+                                      {done
+                                        ? 'Done'
+                                        : getPriorityLabel(task.priority)}
+                                    </Text>
+                                  </Pressable>
+                                );
+                              })}
+
+                              {dayInc.map((inc) => (
+                                <Pressable
+                                  key={inc.id}
+                                  accessibilityRole="button"
+                                  onPress={() => router.push('/finance')}
+                                  style={[
+                                    styles.scheduleItemPill,
+                                    styles.scheduleItemPillIncome,
+                                  ]}
+                                >
+                                  <Text
+                                    style={styles.scheduleItemTitle}
+                                    numberOfLines={1}
+                                  >
+                                    {inc.memo || 'Income'}
+                                  </Text>
+                                  <Text
+                                    style={[
+                                      styles.scheduleItemBadge,
+                                      styles.scheduleItemBadgeIncome,
+                                    ]}
+                                  >
+                                    +
+                                    {formatMinorToMoney(
+                                      inc.amountMinor,
+                                      inc.currencyCode
+                                    )}
+                                  </Text>
+                                </Pressable>
+                              ))}
+                            </>
+                          )}
+                        </View>
+                      </View>
+                    );
+                  })}
+                </View>
+              ) : null}
+
+              {/* YEAR VIEW */}
+              {cal.viewMode === 'year' ? (
+                <View style={styles.yearGrid}>
+                  {cal.yearMonths.map((month) => (
+                    <Pressable
+                      key={month.monthIndex}
+                      accessibilityRole="button"
+                      onPress={() => cal.openMonthFromYear(month.monthIndex)}
+                      style={({ pressed }) => [
+                        styles.yearMonthCard,
+                        pressed && styles.cardPressed,
+                      ]}
+                    >
+                      <Text style={styles.yearMonthTitle}>{month.label}</Text>
+                      <Text style={styles.yearMonthSub}>
+                        {month.openTasks} open{' '}
+                        {month.openTasks === 1 ? 'task' : 'tasks'}
+                      </Text>
+                      <Text style={styles.yearMonthIncome}>
+                        {formatMinorToMoney(
+                          month.incomeMinor,
+                          month.currencyCode
+                        )}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
+
+              {/* Period Summary Footer + Add Task CTA */}
+              <View style={styles.summaryFooter}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.summaryEyebrow}>{summaryEyebrow}</Text>
+                  <Text style={styles.summaryHeading}>Activity planned</Text>
                 </View>
 
-                {dueTasks.map((task) => {
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => cal.openAddTaskModal()}
+                  style={({ pressed }) => [
+                    styles.primaryAction,
+                    pressed && styles.primaryActionPressed,
+                  ]}
+                >
+                  <Text style={styles.primaryActionLabel}>+ Add task</Text>
+                </Pressable>
+              </View>
+            </View>
+
+            {/* Snapshot Card 1: This month / week / year */}
+            <View style={styles.snapshotCard}>
+              <View style={styles.snapshotHeader}>
+                <AppIcon name="calendar" color={palette.primary} size={17} />
+                <Text style={styles.snapshotTitle}>{snapshotTitle}</Text>
+              </View>
+
+              <View style={styles.snapshotRow}>
+                <Text style={styles.snapshotLabel}>Open tasks</Text>
+                <Text style={styles.snapshotValue}>
+                  {cal.periodStats.openCount}
+                </Text>
+              </View>
+              <View style={styles.snapshotRow}>
+                <Text style={styles.snapshotLabel}>Completed</Text>
+                <Text style={styles.snapshotValue}>
+                  {cal.periodStats.completedCount}
+                </Text>
+              </View>
+              <View style={styles.snapshotRow}>
+                <Text style={styles.snapshotLabel}>Income</Text>
+                <Text style={styles.snapshotValue}>
+                  {formatMinorToMoney(
+                    cal.periodStats.incomeMinor,
+                    cal.periodStats.currencyCode
+                  )}
+                </Text>
+              </View>
+            </View>
+
+            {/* Snapshot Card 2: Upcoming tasks */}
+            <View style={styles.snapshotCard}>
+              <View style={styles.snapshotHeader}>
+                <AppIcon name="clock" color={palette.primary} size={17} />
+                <Text style={styles.snapshotTitle}>Upcoming tasks</Text>
+              </View>
+
+              {cal.periodStats.upcomingTasks.length === 0 ? (
+                <Text style={styles.snapshotLabel}>No upcoming due tasks.</Text>
+              ) : (
+                cal.periodStats.upcomingTasks.map((task) => {
                   const overdue = isTaskOverdue(task.status, task.dueAt);
-                  const dueLabel = formatDueBadge(task.dueAt) ?? '';
                   return (
                     <Pressable
                       key={task.id}
                       accessibilityRole="button"
-                      onPress={() => openTask(task.id)}
-                      style={({ pressed }) => [
-                        styles.card,
-                        pressed && styles.cardPressed,
-                      ]}
+                      onPress={() => router.push(`/tasks/${task.id}`)}
+                      style={styles.upcomingRow}
                     >
-                      <View style={styles.cardIconTile}>
-                        <AppIcon
-                          name="tasks"
-                          color={overdue ? palette.danger : palette.primary}
-                          size={20}
-                        />
-                      </View>
-                      <View style={styles.cardTextWrap}>
-                        <Text style={styles.cardTitle} numberOfLines={1}>
+                      <View
+                        style={
+                          overdue || task.priority === 'high'
+                            ? styles.dotTaskHigh
+                            : styles.dotTaskMed
+                        }
+                      />
+                      <Text style={styles.upcomingTitle} numberOfLines={1}>
+                        {task.title}
+                      </Text>
+                      <Text style={styles.upcomingDate}>
+                        {formatDueBadge(task.dueAt) ?? ''}
+                      </Text>
+                    </Pressable>
+                  );
+                })
+              )}
+            </View>
+
+            {/* Snapshot Card 3: Needs attention */}
+            <View style={styles.snapshotCard}>
+              <View style={styles.snapshotHeader}>
+                <AppIcon name="tasks" color={palette.primary} size={17} />
+                <Text style={styles.snapshotTitle}>Needs attention</Text>
+              </View>
+
+              <View style={styles.snapshotRow}>
+                <Text style={styles.snapshotLabel}>Overdue</Text>
+                <Text
+                  style={
+                    cal.periodStats.overdueCount > 0
+                      ? styles.snapshotDangerValue
+                      : styles.snapshotValue
+                  }
+                >
+                  {cal.periodStats.overdueCount}
+                </Text>
+              </View>
+            </View>
+          </ScrollView>
+        )}
+      </View>
+
+      {/* Day Dues & Income Preview Pop-Up Modal */}
+      <Modal
+        visible={dayPreviewOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setDayPreviewOpen(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <View style={styles.modalTitleWrap}>
+                <Text style={styles.modalTitle} numberOfLines={1}>
+                  {formatDateHeading(cal.selectedDateKey)}
+                </Text>
+                <Text style={styles.modalSubtitle}>
+                  {selectedDayTasks.length}{' '}
+                  {selectedDayTasks.length === 1 ? 'task' : 'tasks'} ·{' '}
+                  {selectedDayIncome.length}{' '}
+                  {selectedDayIncome.length === 1 ? 'income entry' : 'income entries'}
+                </Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Close day preview"
+                onPress={() => setDayPreviewOpen(false)}
+                style={styles.modalCloseBtn}
+              >
+                <AppIcon name="x" color={palette.muted} size={18} />
+              </Pressable>
+            </View>
+
+            <ScrollView contentContainerStyle={styles.modalBody}>
+              {selectedDayTasks.length === 0 &&
+              selectedDayIncome.length === 0 ? (
+                <Text style={styles.snapshotLabel}>
+                  No dues or income recorded for this date.
+                </Text>
+              ) : (
+                <>
+                  {selectedDayTasks.map((task) => {
+                    const done = task.status === 'done';
+                    return (
+                      <Pressable
+                        key={task.id}
+                        accessibilityRole="button"
+                        onPress={() => {
+                          setDayPreviewOpen(false);
+                          router.push(`/tasks/${task.id}`);
+                        }}
+                        style={[
+                          styles.scheduleItemPill,
+                          !done &&
+                            task.priority === 'high' &&
+                            styles.scheduleItemPillHigh,
+                          !done &&
+                            task.priority === 'medium' &&
+                            styles.scheduleItemPillMed,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.scheduleItemTitle,
+                            done && styles.scheduleItemTitleDone,
+                          ]}
+                          numberOfLines={1}
+                        >
                           {task.title}
                         </Text>
                         <Text
                           style={[
-                            styles.scheduleText,
-                            overdue && { color: palette.danger, fontWeight: '700' },
+                            styles.scheduleItemBadge,
+                            !done &&
+                              task.priority === 'high' &&
+                              styles.scheduleItemBadgeHigh,
+                            !done &&
+                              task.priority === 'medium' &&
+                              styles.scheduleItemBadgeMed,
                           ]}
-                          numberOfLines={1}
                         >
-                          {overdue
-                            ? `Overdue · ${dueLabel}`
-                            : `Task · Due ${dueLabel}`}
+                          {done
+                            ? 'Completed'
+                            : getPriorityLabel(task.priority)}
                         </Text>
-                      </View>
-                      <AppIcon
-                        name="chevron-right"
-                        color={palette.muted}
-                        size={18}
-                      />
-                    </Pressable>
-                  );
-                })}
-              </View>
-            ) : null}
+                      </Pressable>
+                    );
+                  })}
 
-            {sections.map((section) => (
-              <View key={section.key} style={styles.sectionBlock}>
-                <View style={styles.sectionHeaderRow}>
-                  <Text
-                    accessibilityRole="header"
-                    style={styles.sectionHeading}
-                  >
-                    {section.heading}
-                  </Text>
-                  <Text style={styles.sectionDateLabel}>
-                    {section.dateLabel}
-                  </Text>
-                </View>
-                {section.items.map((item) => (
-                  <EventCard key={item.id} event={item} onOpen={openEvent} />
-                ))}
-              </View>
-            ))}
-          </ScrollView>
-        )}
-      </View>
+                  {selectedDayIncome.map((inc) => (
+                    <Pressable
+                      key={inc.id}
+                      accessibilityRole="button"
+                      onPress={() => {
+                        setDayPreviewOpen(false);
+                        router.push('/finance');
+                      }}
+                      style={[
+                        styles.scheduleItemPill,
+                        styles.scheduleItemPillIncome,
+                      ]}
+                    >
+                      <Text style={styles.scheduleItemTitle} numberOfLines={1}>
+                        {inc.memo || 'Income'}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.scheduleItemBadge,
+                          styles.scheduleItemBadgeIncome,
+                        ]}
+                      >
+                        +{formatMinorToMoney(inc.amountMinor, inc.currencyCode)}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </>
+              )}
+            </ScrollView>
+
+            <View style={styles.modalFooter}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setDayPreviewOpen(false)}
+                style={styles.secondaryBtn}
+              >
+                <Text style={styles.secondaryBtnText}>Close</Text>
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  setDayPreviewOpen(false);
+                  cal.openAddTaskModal(cal.selectedDateKey);
+                }}
+                style={({ pressed }) => [
+                  styles.primaryAction,
+                  pressed && styles.primaryActionPressed,
+                ]}
+              >
+                <Text style={styles.primaryActionLabel}>+ Add task</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Shared New Task Pop-Up Modal (identical to TasksScreen) */}
+      <TaskFormModal
+        visible={cal.taskModalOpen}
+        isEditing={false}
+        isSaving={cal.isSavingTask}
+        title={cal.formTitle}
+        onChangeTitle={cal.setFormTitle}
+        description={cal.formDescription}
+        onChangeDescription={cal.setFormDescription}
+        dueDate={cal.formDueDate}
+        onChangeDueDate={cal.setFormDueDate}
+        onApplyDatePreset={cal.applyFormDatePreset}
+        priority={cal.formPriority}
+        onChangePriority={cal.setFormPriority}
+        status={cal.formStatus}
+        onChangeStatus={cal.setFormStatus}
+        tagsText={cal.formTagsText}
+        onChangeTagsText={cal.setFormTagsText}
+        errorMessage={cal.formError}
+        onClose={() => cal.setTaskModalOpen(false)}
+        onSave={() => {
+          void cal.saveNewTaskFromCalendar();
+        }}
+      />
     </SafeAreaView>
   );
 }
