@@ -25,6 +25,7 @@ import {
   formatMinorToMoney,
   parseMoneyToMinor,
 } from '../logic/finance/moneyMath';
+import { useBudget } from '../logic/finance/useBudget';
 import {
   categoryParentOptions,
   localDateLabel,
@@ -163,34 +164,64 @@ function Field({
   );
 }
 
-function Overview({ styles, finance }: { styles: Styles; finance: Finance }) {
+function formatMonthDisplay(monthKey?: string): string {
+  if (!monthKey) {
+    return new Date().toLocaleDateString('en-US', {
+      month: 'long',
+      year: 'numeric',
+    });
+  }
+  const parts = monthKey.split('-');
+  if (parts.length !== 2) return monthKey;
+  const year = Number(parts[0]);
+  const month = Number(parts[1]);
+  if (!Number.isFinite(year) || !Number.isFinite(month)) return monthKey;
+  return new Date(year, month - 1, 1).toLocaleDateString('en-US', {
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
+function Overview({
+  styles,
+  finance,
+  paletteMuted,
+}: {
+  styles: Styles;
+  finance: Finance;
+  paletteMuted: string;
+}) {
+  const budget = useBudget();
+  const [showMore, setShowMore] = useState(false);
+
   const primaryCurrency = finance.summary?.currencies[0];
-  const activeWalletCount = finance.wallets.filter((w) => !w.isArchived).length;
+  const currencyCode = primaryCurrency?.currencyCode ?? DEFAULT_CURRENCY_CODE;
+  const totalWalletMinor = primaryCurrency?.totalWalletMinor ?? 0;
+  const activeWallets = finance.wallets.filter((w) => !w.isArchived);
   const primaryWalletName =
-    activeWalletCount === 1
-      ? finance.wallets.find((w) => !w.isArchived)?.name ?? 'Main wallet'
-      : `${activeWalletCount} active wallets`;
+    activeWallets.length === 0
+      ? 'No wallet yet'
+      : activeWallets.length === 1
+        ? activeWallets[0].name
+        : `${activeWallets.length} active wallets`;
+
+  const envelopes = budget.snapshot?.envelopes ?? [];
 
   return (
     <>
-      {finance.summary ? (
-        <Text style={styles.subHeaderText}>{finance.summary.monthLabel}</Text>
-      ) : null}
+      <Text style={styles.subHeaderText}>
+        {formatMonthDisplay(finance.summary?.monthLabel)}
+      </Text>
 
-      {primaryCurrency ? (
-        <View style={styles.heroCard}>
-          <Text style={styles.heroEyebrow}>
-            Account balance · {primaryCurrency.currencyCode}
-          </Text>
-          <Text style={styles.heroAmount}>
-            {formatMinorToMoney(
-              primaryCurrency.totalWalletMinor,
-              primaryCurrency.currencyCode
-            )}
-          </Text>
-          <Text style={styles.heroSubtitle}>{primaryWalletName}</Text>
-        </View>
-      ) : null}
+      <View style={styles.heroCard}>
+        <Text style={styles.heroEyebrow}>
+          Account balance · {currencyCode}
+        </Text>
+        <Text style={styles.heroAmount}>
+          {formatMinorToMoney(totalWalletMinor, currencyCode)}
+        </Text>
+        <Text style={styles.heroSubtitle}>{primaryWalletName}</Text>
+      </View>
 
       {finance.summary && finance.summary.pendingBillsCount > 0 ? (
         <View style={styles.overspendBanner}>
@@ -205,208 +236,335 @@ function Overview({ styles, finance }: { styles: Styles; finance: Finance }) {
         </View>
       ) : null}
 
-      <View style={styles.choices}>
-        <Action
-          styles={styles}
-          label="Envelopes"
-          onPress={() => router.push('/finance/budget')}
-        />
-        <Action
-          styles={styles}
-          label="Recurring"
-          onPress={() => router.push('/finance/recurring')}
-        />
-        <Action
-          styles={styles}
-          label="Calculator"
-          onPress={() => router.push('/finance/calculator')}
-        />
-        <Action
-          styles={styles}
-          label="Goals"
-          onPress={() => router.push('/finance/goals')}
-        />
-        <Action
-          styles={styles}
-          label="Reports"
-          onPress={() => router.push('/finance/reports')}
-        />
-      </View>
-
       <View style={styles.section}>
         <View style={styles.sectionBar}>
           <Text accessibilityRole="header" style={styles.sectionHeading}>
-            Wallets
+            Budget envelopes
           </Text>
           <Action
             styles={styles}
-            label="+ Add wallet"
-            onPress={() => router.push('/finance/accounts/new')}
+            label="Manage"
+            onPress={() => router.push('/finance/budget')}
           />
         </View>
-        {finance.wallets.length === 0 ? (
-          <Text style={styles.muted}>
-            Add a wallet to record money in or out.
-          </Text>
+
+        {envelopes.length === 0 ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/finance/budget')}
+            style={({ pressed }) => [
+              styles.envelopeCard,
+              pressed && styles.pressed,
+            ]}
+          >
+            <View style={styles.envelopeTopRow}>
+              <Text style={styles.envelopeName}>No envelopes yet</Text>
+              <Text style={styles.envelopeLeftText}>Set up →</Text>
+            </View>
+            <View style={styles.progressTrack}>
+              <View style={[styles.progressFill, { width: '0%' }]} />
+            </View>
+            <Text style={styles.envelopeSpentText}>
+              Create monthly envelopes like Groceries or Transport.
+            </Text>
+          </Pressable>
         ) : (
-          <View style={styles.group}>
-            {finance.wallets.map((wallet, index) => (
+          envelopes.map((envelope) => {
+            const totalBudget =
+              envelope.openingMinor + envelope.allocatedMinor;
+            const isOver = envelope.remainingMinor < 0;
+            const ratio =
+              totalBudget > 0
+                ? Math.min(1, Math.max(0, envelope.spentMinor / totalBudget))
+                : isOver
+                  ? 1
+                  : 0;
+
+            return (
               <Pressable
-                key={wallet.id}
+                key={envelope.id}
                 accessibilityRole="button"
-                accessibilityHint="Edit wallet"
-                onPress={() =>
-                  router.push({
-                    pathname: '/finance/accounts/[accountId]',
-                    params: { accountId: wallet.id },
-                  })
-                }
+                onPress={() => router.push('/finance/budget')}
                 style={({ pressed }) => [
-                  styles.row,
-                  index > 0 && styles.dividedRow,
+                  styles.envelopeCard,
                   pressed && styles.pressed,
                 ]}
               >
-                <View style={styles.rowTop}>
-                  <Text style={styles.rowTitle}>{wallet.name}</Text>
-                  <Text style={styles.amount}>
-                    {formatMinorToMoney(
-                      wallet.balanceMinor,
-                      wallet.currencyCode
-                    )}
+                <View style={styles.envelopeTopRow}>
+                  <Text style={styles.envelopeName} numberOfLines={1}>
+                    {envelope.name}
                   </Text>
-                </View>
-                <Text style={styles.muted}>
-                  {wallet.currencyCode} ·{' '}
-                  {
-                    WALLET_TYPES.find((type) => type.id === wallet.accountType)
-                      ?.name
-                  }
-                  {wallet.isArchived ? ' · Archived' : ''}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        )}
-      </View>
-
-      <View style={styles.section}>
-        <View style={styles.sectionBar}>
-          <Text accessibilityRole="header" style={styles.sectionHeading}>
-            Categories
-          </Text>
-          <Action
-            styles={styles}
-            label="+ Add category"
-            onPress={() => router.push('/finance/categories/new')}
-          />
-        </View>
-        {finance.categories.length === 0 ? (
-          <Text style={styles.muted}>Add income and expense categories.</Text>
-        ) : (
-          <View style={styles.group}>
-            {finance.categories.map((category, index) => (
-              <Pressable
-                key={category.id}
-                accessibilityRole="button"
-                accessibilityHint="Edit category"
-                onPress={() =>
-                  router.push({
-                    pathname: '/finance/categories/[categoryId]',
-                    params: { categoryId: category.id },
-                  })
-                }
-                style={({ pressed }) => [
-                  styles.row,
-                  index > 0 && styles.dividedRow,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text style={styles.rowTitle}>{category.name}</Text>
-                <Text style={styles.muted}>
-                  {ACTIVITY_LABEL[category.kind]}
-                  {category.parentId
-                    ? ` · ${finance.categories.find((item) => item.id === category.parentId)?.name ?? 'Parent category'}`
-                    : ''}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        )}
-      </View>
-
-      <View style={styles.section}>
-        <Text accessibilityRole="header" style={styles.sectionHeading}>
-          Recent activity
-        </Text>
-        {finance.activity.length === 0 ? (
-          <Text style={styles.muted}>No transactions yet.</Text>
-        ) : (
-          <View style={styles.group}>
-            {finance.activity.map((entry, index) => (
-              <View
-                key={entry.id}
-                style={[styles.row, index > 0 && styles.dividedRow]}
-              >
-                <View style={styles.rowTop}>
-                  <Text style={styles.rowTitle}>
-                    {entry.sourceKind === 'reversal'
-                      ? `${ACTIVITY_LABEL[entry.kind]} reversal`
-                      : ACTIVITY_LABEL[entry.kind]}
-                  </Text>
-                  <Text style={styles.amount}>
-                    {formatMinorToMoney(entry.amountMinor, entry.currencyCode)}
-                  </Text>
-                </View>
-                <Text style={styles.muted}>
-                  {entry.destinationWallet
-                    ? `${entry.wallet} to ${entry.destinationWallet}`
-                    : entry.wallet}
-                  {entry.category ? ` · ${entry.category}` : ''}
-                  {entry.envelope ? ` · ${entry.envelope}` : ''}
-                  {' · '}
-                  {localDateLabel(new Date(entry.occurredAt))}
-                </Text>
-                {entry.memo ? (
-                  <Text style={styles.muted}>{entry.memo}</Text>
-                ) : null}
-                {entry.reversed ? (
-                  <Text style={styles.muted}>Reversed</Text>
-                ) : null}
-                {!entry.reversed && entry.sourceKind !== 'reversal' ? (
-                  <Action
-                    styles={styles}
-                    label="Reverse transaction"
-                    disabled={finance.busy}
-                    onPress={() =>
-                      Alert.alert(
-                        'Reverse this transaction?',
-                        'This adds a reversal and keeps the original in your history.',
-                        [
-                          { text: 'Cancel', style: 'cancel' },
-                          {
-                            text: 'Reverse',
-                            style: 'destructive',
-                            onPress: () => {
-                              void finance.reverse(entry.id);
-                            },
-                          },
-                        ]
-                      )
+                  <Text
+                    style={
+                      isOver
+                        ? styles.envelopeOverText
+                        : styles.envelopeLeftText
                     }
+                  >
+                    {isOver
+                      ? `${formatMinorToMoney(
+                          Math.abs(envelope.remainingMinor),
+                          envelope.currencyCode
+                        )} over budget`
+                      : `${formatMinorToMoney(
+                          envelope.remainingMinor,
+                          envelope.currencyCode
+                        )} left`}
+                  </Text>
+                </View>
+
+                <View style={styles.progressTrack}>
+                  <View
+                    style={[
+                      isOver ? styles.progressFillOver : styles.progressFill,
+                      { width: `${Math.round(ratio * 100)}%` },
+                    ]}
                   />
-                ) : null}
-              </View>
-            ))}
-          </View>
+                </View>
+
+                <Text style={styles.envelopeSpentText}>
+                  {formatMinorToMoney(
+                    envelope.spentMinor,
+                    envelope.currencyCode
+                  )}{' '}
+                  spent of{' '}
+                  {formatMinorToMoney(totalBudget, envelope.currencyCode)}
+                </Text>
+              </Pressable>
+            );
+          })
         )}
-        {finance.hasMore ? (
-          <Action
-            styles={styles}
-            label="Load more transactions"
-            disabled={finance.loading}
-            onPress={finance.loadMore}
+      </View>
+
+      <View style={styles.collapsibleCard}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setShowMore((open) => !open)}
+          style={styles.collapsibleHeader}
+        >
+          <Text style={styles.rowTitle}>
+            Wallets, activity & finance tools
+          </Text>
+          <AppIcon
+            name={showMore ? 'chevron-down' : 'chevron-right'}
+            color={paletteMuted}
+            size={18}
           />
+        </Pressable>
+
+        {showMore ? (
+          <View style={styles.collapsibleBody}>
+            <View style={styles.choices}>
+              <Action
+                styles={styles}
+                label="Envelopes"
+                onPress={() => router.push('/finance/budget')}
+              />
+              <Action
+                styles={styles}
+                label="Recurring"
+                onPress={() => router.push('/finance/recurring')}
+              />
+              <Action
+                styles={styles}
+                label="Calculator"
+                onPress={() => router.push('/finance/calculator')}
+              />
+              <Action
+                styles={styles}
+                label="Goals"
+                onPress={() => router.push('/finance/goals')}
+              />
+              <Action
+                styles={styles}
+                label="Reports"
+                onPress={() => router.push('/finance/reports')}
+              />
+            </View>
+
+            <View style={styles.section}>
+              <View style={styles.sectionBar}>
+                <Text accessibilityRole="header" style={styles.label}>
+                  Wallets
+                </Text>
+                <Action
+                  styles={styles}
+                  label="+ Add wallet"
+                  onPress={() => router.push('/finance/accounts/new')}
+                />
+              </View>
+              {finance.wallets.length === 0 ? (
+                <Text style={styles.muted}>
+                  Add a wallet to record money in or out.
+                </Text>
+              ) : (
+                <View style={styles.group}>
+                  {finance.wallets.map((wallet, index) => (
+                    <Pressable
+                      key={wallet.id}
+                      accessibilityRole="button"
+                      accessibilityHint="Edit wallet"
+                      onPress={() =>
+                        router.push({
+                          pathname: '/finance/accounts/[accountId]',
+                          params: { accountId: wallet.id },
+                        })
+                      }
+                      style={({ pressed }) => [
+                        styles.row,
+                        index > 0 && styles.dividedRow,
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      <View style={styles.rowTop}>
+                        <Text style={styles.rowTitle}>{wallet.name}</Text>
+                        <Text style={styles.amount}>
+                          {formatMinorToMoney(
+                            wallet.balanceMinor,
+                            wallet.currencyCode
+                          )}
+                        </Text>
+                      </View>
+                      <Text style={styles.muted}>
+                        {wallet.currencyCode} ·{' '}
+                        {
+                          WALLET_TYPES.find(
+                            (type) => type.id === wallet.accountType
+                          )?.name
+                        }
+                        {wallet.isArchived ? ' · Archived' : ''}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
+            </View>
+
+            <View style={styles.section}>
+              <View style={styles.sectionBar}>
+                <Text accessibilityRole="header" style={styles.label}>
+                  Categories
+                </Text>
+                <Action
+                  styles={styles}
+                  label="+ Add category"
+                  onPress={() => router.push('/finance/categories/new')}
+                />
+              </View>
+              {finance.categories.length === 0 ? (
+                <Text style={styles.muted}>
+                  Add income and expense categories.
+                </Text>
+              ) : (
+                <View style={styles.group}>
+                  {finance.categories.map((category, index) => (
+                    <Pressable
+                      key={category.id}
+                      accessibilityRole="button"
+                      accessibilityHint="Edit category"
+                      onPress={() =>
+                        router.push({
+                          pathname: '/finance/categories/[categoryId]',
+                          params: { categoryId: category.id },
+                        })
+                      }
+                      style={({ pressed }) => [
+                        styles.row,
+                        index > 0 && styles.dividedRow,
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      <Text style={styles.rowTitle}>{category.name}</Text>
+                      <Text style={styles.muted}>
+                        {ACTIVITY_LABEL[category.kind]}
+                        {category.parentId
+                          ? ` · ${finance.categories.find((item) => item.id === category.parentId)?.name ?? 'Parent category'}`
+                          : ''}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
+            </View>
+
+            <View style={styles.section}>
+              <Text accessibilityRole="header" style={styles.label}>
+                Recent activity
+              </Text>
+              {finance.activity.length === 0 ? (
+                <Text style={styles.muted}>No transactions yet.</Text>
+              ) : (
+                <View style={styles.group}>
+                  {finance.activity.map((entry, index) => (
+                    <View
+                      key={entry.id}
+                      style={[styles.row, index > 0 && styles.dividedRow]}
+                    >
+                      <View style={styles.rowTop}>
+                        <Text style={styles.rowTitle}>
+                          {entry.sourceKind === 'reversal'
+                            ? `${ACTIVITY_LABEL[entry.kind]} reversal`
+                            : ACTIVITY_LABEL[entry.kind]}
+                        </Text>
+                        <Text style={styles.amount}>
+                          {formatMinorToMoney(
+                            entry.amountMinor,
+                            entry.currencyCode
+                          )}
+                        </Text>
+                      </View>
+                      <Text style={styles.muted}>
+                        {entry.destinationWallet
+                          ? `${entry.wallet} to ${entry.destinationWallet}`
+                          : entry.wallet}
+                        {entry.category ? ` · ${entry.category}` : ''}
+                        {entry.envelope ? ` · ${entry.envelope}` : ''}
+                        {' · '}
+                        {localDateLabel(new Date(entry.occurredAt))}
+                      </Text>
+                      {entry.memo ? (
+                        <Text style={styles.muted}>{entry.memo}</Text>
+                      ) : null}
+                      {entry.reversed ? (
+                        <Text style={styles.muted}>Reversed</Text>
+                      ) : null}
+                      {!entry.reversed && entry.sourceKind !== 'reversal' ? (
+                        <Action
+                          styles={styles}
+                          label="Reverse transaction"
+                          disabled={finance.busy}
+                          onPress={() =>
+                            Alert.alert(
+                              'Reverse this transaction?',
+                              'This adds a reversal and keeps the original in your history.',
+                              [
+                                { text: 'Cancel', style: 'cancel' },
+                                {
+                                  text: 'Reverse',
+                                  style: 'destructive',
+                                  onPress: () => {
+                                    void finance.reverse(entry.id);
+                                  },
+                                },
+                              ]
+                            )
+                          }
+                        />
+                      ) : null}
+                    </View>
+                  ))}
+                </View>
+              )}
+              {finance.hasMore ? (
+                <Action
+                  styles={styles}
+                  label="Load more transactions"
+                  disabled={finance.loading}
+                  onPress={finance.loadMore}
+                />
+              ) : null}
+            </View>
+          </View>
         ) : null}
       </View>
     </>
@@ -976,7 +1134,11 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
 
         {page === 'overview'
           ? (!finance.loading || finance.wallets.length > 0) && (
-              <Overview styles={styles} finance={finance} />
+              <Overview
+                styles={styles}
+                finance={finance}
+                paletteMuted={palette.muted}
+              />
             )
           : null}
         {page === 'wallet' ? (
@@ -1019,19 +1181,12 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Add expense"
-            disabled={
-              !finance.wallets.some((w) => !w.isArchived) ||
-              finance.busy ||
-              !!finance.loadError
-            }
+            disabled={finance.busy || !!finance.loadError}
             onPress={() => router.push('/finance/transactions/new')}
             style={({ pressed }) => [
               styles.ctaButton,
               pressed && styles.pressed,
-              (!finance.wallets.some((w) => !w.isArchived) ||
-                finance.busy ||
-                !!finance.loadError) &&
-                styles.disabled,
+              (finance.busy || !!finance.loadError) && styles.disabled,
             ]}
           >
             <Text style={styles.ctaButtonLabel}>Add expense</Text>
