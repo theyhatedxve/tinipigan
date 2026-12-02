@@ -9,6 +9,7 @@ import {
   isBiometricUnlockEnabled,
   isSessionUnlocked,
   lockSession,
+  resetAppData,
   setupMasterPassword,
   unlockWithBiometrics,
   unlockWithPassword,
@@ -32,6 +33,7 @@ export type AuthContextValue = {
   unlockBiometrics: () => Promise<ActionResult<void>>;
   toggleBiometrics: (enable: boolean) => Promise<ActionResult<void>>;
   lockNow: () => Promise<void>;
+  resetApp: () => Promise<ActionResult<void>>;
 };
 
 export const AuthContext = createContext<AuthContextValue | null>(null);
@@ -160,6 +162,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('locked');
   }
 
+  async function resetApp(): Promise<ActionResult<void>> {
+    const result = await resetAppData();
+    if (!result.ok) return result;
+    setBiometricEnabled(false);
+    setStatus('needs_setup');
+    return ok();
+  }
+
   return (
     <AuthContext.Provider
       value={{
@@ -172,6 +182,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         unlockBiometrics,
         toggleBiometrics,
         lockNow,
+        resetApp,
       }}
     >
       {children}

@@ -30,6 +30,7 @@ export function useSettings() {
     biometricEnabled,
     toggleBiometrics,
     lockNow,
+    resetApp,
   } = useAuth();
 
   const {
@@ -148,6 +149,21 @@ export function useSettings() {
     }
   }
 
+  async function handleResetApp() {
+    if (runningDiagnostics) return;
+    setRunningDiagnostics(true);
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const result = await resetApp();
+      if (!result.ok) {
+        setErrorMessage(result.error);
+      }
+    } finally {
+      setRunningDiagnostics(false);
+    }
+  }
+
   const permissionBadgeLabel =
     notificationPermission === 'granted'
       ? 'Granted'
@@ -176,6 +192,7 @@ export function useSettings() {
     handleOpenSystemSettings,
     handleRunIntegrityCheck,
     handleReconcileReminders,
+    handleResetApp,
     openBackupRestore: () => router.push('/settings/backup'),
     lockNow,
     goBackHome,

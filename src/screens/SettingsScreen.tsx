@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useSettings } from '../logic/settings/useSettings';
@@ -25,6 +25,7 @@ export function SettingsScreen() {
     handleOpenSystemSettings,
     handleRunIntegrityCheck,
     handleReconcileReminders,
+    handleResetApp,
     openBackupRestore,
     lockNow,
     goBackHome,
@@ -366,6 +367,45 @@ export function SettingsScreen() {
               ))}
             </View>
           ) : null}
+        </View>
+
+        <View style={styles.sectionCard}>
+          <Text accessibilityRole="header" style={styles.sectionTitle}>
+            Reset App
+          </Text>
+          <Text style={styles.settingHint}>
+            Erase all local data and your master password on this device to
+            start fresh at password setup. Export an encrypted backup first if
+            you want to keep your records.
+          </Text>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Reset Tinipigan to start"
+            disabled={runningDiagnostics}
+            onPress={() => {
+              Alert.alert(
+                'Reset Tinipigan?',
+                'This permanently erases your master password and all local notes, tasks, finance, medicine, and vault records on this device, then returns you to password setup.',
+                [
+                  { text: 'Cancel', style: 'cancel' },
+                  {
+                    text: 'Reset Everything',
+                    style: 'destructive',
+                    onPress: () => {
+                      void handleResetApp();
+                    },
+                  },
+                ]
+              );
+            }}
+            style={({ pressed }) => [
+              styles.dangerButton,
+              pressed && styles.actionButtonPressed,
+            ]}
+          >
+            <Text style={styles.dangerButtonLabel}>Reset App to Start</Text>
+          </Pressable>
         </View>
 
         <View style={styles.sectionCard}>

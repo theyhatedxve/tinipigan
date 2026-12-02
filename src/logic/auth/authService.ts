@@ -1,6 +1,7 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { utf8ToBytes } from '@noble/hashes/utils.js';
 import * as LocalAuthentication from 'expo-local-authentication';
+import * as Notifications from 'expo-notifications';
 
 import {
   generateDatabaseKeyHex,
@@ -9,6 +10,7 @@ import {
 } from '../crypto/keyDerivation';
 import {
   clearBiometricDatabaseKey,
+  clearPasswordEnvelope,
   isBiometricUnlockEnabled,
   loadBiometricDatabaseKey,
   loadPasswordEnvelope,
@@ -167,4 +169,19 @@ export async function verifyMasterPasswordForReauth(
 export async function lockSession(): Promise<void> {
   sessionDbKeyHex = null;
   await closeEncryptedDatabase();
+}
+
+// Erases local encrypted database, stored keys, and scheduled reminders to restart setup.
+export async function resetAppData(): Promise<ActionResult<void>> {
+  try {
+    sessionDbKeyHex = null;
+    await Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
+    await closeEncryptedDatabase();
+    await resetOrphanedDatabase();
+    await clearBiometricDatabaseKey();
+    await clearPasswordEnvelope();
+    return ok();
+  } catch {
+    return fail('Could not reset app data. Try again.');
+  }
 }

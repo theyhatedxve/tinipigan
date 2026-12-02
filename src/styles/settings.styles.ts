@@ -147,6 +147,22 @@ export function getSettingsStyles(palette: ThemeColors, largeText: boolean) {
       fontWeight: '700',
       color: palette.primary,
     },
+    dangerButton: {
+      marginTop: spacing.md,
+      minHeight: 48,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: palette.danger,
+      backgroundColor: palette.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: spacing.lg,
+    },
+    dangerButtonLabel: {
+      fontSize: scaleFontSize(typography.body, largeText),
+      fontWeight: '700',
+      color: palette.danger,
+    },
     infoBanner: {
       backgroundColor: palette.primaryLight,
       borderRadius: radius.md,

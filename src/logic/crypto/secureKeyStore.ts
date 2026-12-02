@@ -56,6 +56,10 @@ export async function clearBiometricDatabaseKey(): Promise<void> {
   await SecureStore.deleteItemAsync(BIOMETRIC_FLAG_KEY, BASE_STORE_OPTIONS);
 }
 
+export async function clearPasswordEnvelope(): Promise<void> {
+  await SecureStore.deleteItemAsync(PASSWORD_ENVELOPE_KEY, BASE_STORE_OPTIONS);
+}
+
 export async function isBiometricUnlockEnabled(): Promise<boolean> {
   const flag = await SecureStore.getItemAsync(
     BIOMETRIC_FLAG_KEY,
