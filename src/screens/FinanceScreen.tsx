@@ -86,6 +86,12 @@ function Overview({ styles, finance }: { styles: Styles; finance: Finance }) {
         onPress={() => router.push('/finance/budget')}
       />
 
+      <Action
+        styles={styles}
+        label="Recurring bills"
+        onPress={() => router.push('/finance/recurring')}
+      />
+
       <View style={styles.section}>
         <View style={styles.sectionBar}>
           <Text accessibilityRole="header" style={styles.sectionHeading}>Wallets</Text>
