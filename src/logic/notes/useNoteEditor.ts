@@ -2,10 +2,15 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 
+import { toggleFavorite } from '../favorites/favoritesRepository';
+import type { FolderSummary } from '../folders/folderLogic';
+import { listFolders } from '../folders/folderRepository';
 import { createRecordId } from '../utils/id';
 import {
   confirmNoteDelete,
+  duplicateNote,
   getNoteById,
+  moveNoteToFolder,
   saveNote,
   softDeleteNote,
 } from './noteRepository';
@@ -40,6 +45,20 @@ export function formatEditedLabel(timestampMs: number): string {
   return `Edited ${shortDate}`;
 }
 
+export function formatNoteTimestamp(timestampMs: number): string {
+  const d = new Date(timestampMs);
+  const datePart = d.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+  });
+  const timePart = d.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+  return `${datePart}, ${timePart}`;
+}
+
 const AUTOSAVE_DELAY_MS = 600;
 
 function navigateBackToNotes() {
@@ -59,6 +78,11 @@ export function useNoteEditor(routeNoteId?: string) {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [isPinned, setIsPinned] = useState(false);
+  const [isFavorite, setIsFavorite] = useState(false);
+  const [folderId, setFolderId] = useState<string | null>(null);
+  const [folderName, setFolderName] = useState<string | null>(null);
+  const [folders, setFolders] = useState<FolderSummary[]>([]);
+  const [createdAt, setCreatedAt] = useState<number>(() => Date.now());
   const [lastEditedAt, setLastEditedAt] = useState<number>(() => Date.now());
 
   const [isLoading, setIsLoading] = useState(!isCreatingNew);
@@ -75,13 +99,17 @@ export function useNoteEditor(routeNoteId?: string) {
     isPinned: false,
   });
 
-  // Load existing note from SQLite when editing a saved note.
   useEffect(() => {
-    if (isCreatingNew) return;
-
     let isMounted = true;
 
-    async function loadExistingNote() {
+    async function loadData() {
+      const foldersRes = await listFolders();
+      if (isMounted && foldersRes.ok) {
+        setFolders(foldersRes.data);
+      }
+
+      if (isCreatingNew) return;
+
       const result = await getNoteById(noteId);
       if (!isMounted) return;
 
@@ -100,6 +128,10 @@ export function useNoteEditor(routeNoteId?: string) {
       setTitle(result.data.title);
       setBody(result.data.body);
       setIsPinned(result.data.isPinned);
+      setIsFavorite(result.data.isFavorite);
+      setFolderId(result.data.folderId);
+      setFolderName(result.data.folderName);
+      setCreatedAt(result.data.createdAt);
       setLastEditedAt(result.data.lastEditedAt);
       setLastSavedSnapshot({
         title: result.data.title,
@@ -110,7 +142,7 @@ export function useNoteEditor(routeNoteId?: string) {
       setIsLoading(false);
     }
 
-    loadExistingNote();
+    void loadData();
 
     return () => {
       isMounted = false;
@@ -147,31 +179,29 @@ export function useNoteEditor(routeNoteId?: string) {
 
     setErrorMessage(null);
     setHasSavedOnce(true);
-    setLastEditedAt(Date.now());
+    setLastEditedAt(result.data.lastEditedAt);
     setLastSavedSnapshot({ title, body, isPinned });
     setSaveStatus('saved');
     return true;
   }
 
-  // Debounced autosave while typing.
   useEffect(() => {
     if (!hasUnsavedChanges) return;
 
     setSaveStatus('saving');
     const timer = setTimeout(() => {
-      persistCurrentDraft();
+      void persistCurrentDraft();
     }, AUTOSAVE_DELAY_MS);
 
     return () => clearTimeout(timer);
   }, [title, body, isPinned, hasUnsavedChanges]);
 
-  // Flush unsaved edits immediately if the app moves to background or recents.
   useEffect(() => {
     if (!hasUnsavedChanges) return;
 
     const handleAppState = (nextState: AppStateStatus) => {
       if (nextState === 'background' || nextState === 'inactive') {
-        persistCurrentDraft();
+        void persistCurrentDraft();
       }
     };
 
@@ -188,6 +218,50 @@ export function useNoteEditor(routeNoteId?: string) {
 
   function handleTogglePin() {
     setIsPinned((current) => !current);
+  }
+
+  async function handleToggleFavorite() {
+    if (!hasSavedOnce) {
+      const okSave = await persistCurrentDraft();
+      if (!okSave) return;
+    }
+    const res = await toggleFavorite('note', noteId);
+    if (!res.ok) {
+      setErrorMessage(res.error);
+      return;
+    }
+    setIsFavorite(res.data);
+  }
+
+  async function handleMoveToFolder(nextFolderId: string | null) {
+    if (!hasSavedOnce) {
+      const okSave = await persistCurrentDraft();
+      if (!okSave) return;
+    }
+    const res = await moveNoteToFolder(noteId, nextFolderId);
+    if (!res.ok) {
+      setErrorMessage(res.error);
+      return;
+    }
+    setFolderId(nextFolderId);
+    setFolderName(
+      nextFolderId
+        ? folders.find((f) => f.id === nextFolderId)?.name ?? null
+        : null
+    );
+  }
+
+  async function handleDuplicate() {
+    if (!hasSavedOnce || hasUnsavedChanges) {
+      const okSave = await persistCurrentDraft();
+      if (!okSave) return;
+    }
+    const res = await duplicateNote(noteId);
+    if (!res.ok) {
+      setErrorMessage(res.error);
+      return;
+    }
+    router.replace(`/notes/${res.data.id}`);
   }
 
   function handleDelete() {
@@ -208,7 +282,7 @@ export function useNoteEditor(routeNoteId?: string) {
 
   const saveStatusLabel =
     saveStatus === 'saving'
-      ? 'Saving...'
+      ? 'Saving…'
       : saveStatus === 'saved'
         ? 'Saved'
         : saveStatus === 'error'
@@ -223,6 +297,11 @@ export function useNoteEditor(routeNoteId?: string) {
     body,
     setBody,
     isPinned,
+    isFavorite,
+    folderId,
+    folderName,
+    folders,
+    createdAt,
     lastEditedAt,
     isLoading,
     notFound,
@@ -231,6 +310,9 @@ export function useNoteEditor(routeNoteId?: string) {
     errorMessage,
     handleBack,
     handleTogglePin,
+    handleToggleFavorite,
+    handleMoveToFolder,
+    handleDuplicate,
     handleDelete,
     goBackToList: navigateBackToNotes,
   };

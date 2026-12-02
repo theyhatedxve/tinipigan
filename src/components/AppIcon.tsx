@@ -1,11 +1,13 @@
 import {
   ArrowLeft,
+  Bold,
   Calendar,
   Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   Clock,
+  Code,
   Copy,
   Download,
   Eye,
@@ -13,10 +15,15 @@ import {
   FileText,
   Folder,
   FolderInput,
+  Heading1,
+  Heading2,
   Home,
+  Italic,
   KeyRound,
   LayoutGrid,
+  Link,
   List,
+  ListOrdered,
   Lock,
   Menu,
   Minus,
@@ -33,9 +40,11 @@ import {
   ShieldCheck,
   SquareCheck,
   Star,
+  Strikethrough,
   Sun,
   Trash2,
   TrendingUp,
+  Underline,
   Wallet,
   WandSparkles,
   X,
@@ -82,7 +91,16 @@ export type AppIconName =
   | 'copy'
   | 'wand'
   | 'folder-input'
-  | 'more-vertical';
+  | 'more-vertical'
+  | 'bold'
+  | 'italic'
+  | 'underline'
+  | 'strikethrough'
+  | 'code'
+  | 'link'
+  | 'h1'
+  | 'h2'
+  | 'list-ordered';
 
 const ICON_MAP: Record<AppIconName, LucideIcon> = {
   home: Home,
@@ -125,6 +143,15 @@ const ICON_MAP: Record<AppIconName, LucideIcon> = {
   wand: WandSparkles,
   'folder-input': FolderInput,
   'more-vertical': MoreVertical,
+  bold: Bold,
+  italic: Italic,
+  underline: Underline,
+  strikethrough: Strikethrough,
+  code: Code,
+  link: Link,
+  h1: Heading1,
+  h2: Heading2,
+  'list-ordered': ListOrdered,
 };
 
 export type AppIconProps = {

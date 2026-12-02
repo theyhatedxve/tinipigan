@@ -1,31 +1,44 @@
 import { router, useIsFocused } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
+import { toggleFavorite } from '../favorites/favoritesRepository';
+import type { FolderSummary } from '../folders/folderLogic';
+import { listFolders } from '../folders/folderRepository';
 import {
   confirmNoteDelete,
+  duplicateNote,
   listNotes,
+  moveNoteToFolder,
   softDeleteNote,
   toggleNotePin,
   type NoteRecord,
 } from './noteRepository';
 
+export type NotesFolderFilter = 'all' | 'favorites' | string;
+
 export function useNotesList() {
   const isFocused = useIsFocused();
   const [notes, setNotes] = useState<NoteRecord[]>([]);
+  const [folders, setFolders] = useState<FolderSummary[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [folderFilter, setFolderFilter] = useState<NotesFolderFilter>('all');
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   async function refreshNotes(query: string = searchQuery) {
-    const result = await listNotes(query);
-    if (!result.ok) {
-      setErrorMessage(result.error);
+    const [notesRes, foldersRes] = await Promise.all([
+      listNotes(query),
+      listFolders(),
+    ]);
+    if (!notesRes.ok) {
+      setErrorMessage(notesRes.error);
       setIsLoading(false);
       return;
     }
 
     setErrorMessage(null);
-    setNotes(result.data);
+    setNotes(notesRes.data);
+    if (foldersRes.ok) setFolders(foldersRes.data);
     setIsLoading(false);
   }
 
@@ -35,24 +48,36 @@ export function useNotesList() {
     let isMounted = true;
 
     async function load() {
-      const result = await listNotes(searchQuery);
+      const [notesRes, foldersRes] = await Promise.all([
+        listNotes(searchQuery),
+        listFolders(),
+      ]);
       if (!isMounted) return;
 
-      if (!result.ok) {
-        setErrorMessage(result.error);
+      if (!notesRes.ok) {
+        setErrorMessage(notesRes.error);
       } else {
         setErrorMessage(null);
-        setNotes(result.data);
+        setNotes(notesRes.data);
+        if (foldersRes.ok) setFolders(foldersRes.data);
       }
       setIsLoading(false);
     }
 
-    load();
+    void load();
 
     return () => {
       isMounted = false;
     };
   }, [isFocused, searchQuery]);
+
+  const filteredNotes = useMemo(() => {
+    if (folderFilter === 'all') return notes;
+    if (folderFilter === 'favorites') {
+      return notes.filter((note) => note.isFavorite);
+    }
+    return notes.filter((note) => note.folderId === folderFilter);
+  }, [notes, folderFilter]);
 
   function openNewNote() {
     router.push('/notes/new');
@@ -64,6 +89,33 @@ export function useNotesList() {
 
   async function handleTogglePin(note: NoteRecord) {
     const result = await toggleNotePin(note.id, !note.isPinned);
+    if (!result.ok) {
+      setErrorMessage(result.error);
+      return;
+    }
+    await refreshNotes();
+  }
+
+  async function handleToggleFavorite(note: NoteRecord) {
+    const result = await toggleFavorite('note', note.id);
+    if (!result.ok) {
+      setErrorMessage(result.error);
+      return;
+    }
+    await refreshNotes();
+  }
+
+  async function handleDuplicateNote(note: NoteRecord) {
+    const result = await duplicateNote(note.id);
+    if (!result.ok) {
+      setErrorMessage(result.error);
+      return;
+    }
+    await refreshNotes();
+  }
+
+  async function handleMoveToFolder(noteId: string, folderId: string | null) {
+    const result = await moveNoteToFolder(noteId, folderId);
     if (!result.ok) {
       setErrorMessage(result.error);
       return;
@@ -83,7 +135,11 @@ export function useNotesList() {
   }
 
   return {
-    notes,
+    notes: filteredNotes,
+    totalNotesCount: notes.length,
+    folders,
+    folderFilter,
+    setFolderFilter,
     searchQuery,
     setSearchQuery,
     clearSearch: () => setSearchQuery(''),
@@ -92,6 +148,9 @@ export function useNotesList() {
     openNewNote,
     openNote,
     handleTogglePin,
+    handleToggleFavorite,
+    handleDuplicateNote,
+    handleMoveToFolder,
     handleRequestDelete,
   };
 }
