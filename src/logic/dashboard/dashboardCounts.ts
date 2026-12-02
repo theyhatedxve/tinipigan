@@ -8,7 +8,9 @@ export type DashboardCounts = {
   activeWallets: number;
   pendingBills: number;
   activeMedications: number;
+  dosesDueToday: number;
   vaultItems: number;
+  favoriteCount: number;
 };
 
 export const EMPTY_DASHBOARD_COUNTS: DashboardCounts = {
@@ -19,7 +21,9 @@ export const EMPTY_DASHBOARD_COUNTS: DashboardCounts = {
   activeWallets: 0,
   pendingBills: 0,
   activeMedications: 0,
+  dosesDueToday: 0,
   vaultItems: 0,
+  favoriteCount: 0,
 };
 
 const DASHBOARD_COUNTS_SQL = `
@@ -33,17 +37,29 @@ const DASHBOARD_COUNTS_SQL = `
       JOIN recurring_rules r ON r.id = o.recurring_rule_id
       WHERE o.status = 'pending' AND o.deleted_at IS NULL AND r.deleted_at IS NULL) AS pendingBills,
     (SELECT COUNT(*) FROM medications WHERE deleted_at IS NULL AND is_active = 1) AS activeMedications,
-    (SELECT COUNT(*) FROM vault_items WHERE deleted_at IS NULL) AS vaultItems;
+    (SELECT COUNT(*) FROM dose_occurrences
+      WHERE deleted_at IS NULL AND status = 'scheduled'
+        AND scheduled_at >= ? AND scheduled_at <= ?) AS dosesDueToday,
+    (SELECT COUNT(*) FROM vault_items WHERE deleted_at IS NULL) AS vaultItems,
+    (SELECT COUNT(*) FROM favorites WHERE deleted_at IS NULL) AS favoriteCount;
 `;
 
 export async function loadDashboardCounts(): Promise<DashboardCounts> {
   const db = getActiveDatabase();
   if (!db) return EMPTY_DASHBOARD_COUNTS;
 
+  const now = Date.now();
+  const startOfToday = new Date(now);
+  startOfToday.setHours(0, 0, 0, 0);
+  const startMs = startOfToday.getTime();
+  const endMs = startMs + 24 * 60 * 60 * 1000 - 1;
+
   try {
     const row = await db.getFirstAsync<DashboardCounts>(
       DASHBOARD_COUNTS_SQL,
-      Date.now()
+      now,
+      startMs,
+      endMs
     );
     if (!row) return EMPTY_DASHBOARD_COUNTS;
 
@@ -55,7 +71,9 @@ export async function loadDashboardCounts(): Promise<DashboardCounts> {
       activeWallets: Number(row.activeWallets) || 0,
       pendingBills: Number(row.pendingBills) || 0,
       activeMedications: Number(row.activeMedications) || 0,
+      dosesDueToday: Number(row.dosesDueToday) || 0,
       vaultItems: Number(row.vaultItems) || 0,
+      favoriteCount: Number(row.favoriteCount) || 0,
     };
   } catch {
     return EMPTY_DASHBOARD_COUNTS;

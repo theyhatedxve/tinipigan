@@ -1,7 +1,7 @@
 # Project Progress — Tinipigan (Personal OS)
 
 **Last Updated:** 2026-12-02  
-**Current Stage:** Phase 4 in progress (`P4-03` implemented, ready for user test; `P4-04` next)  
+**Current Stage:** Phase 4 (`P4-05` implemented, ready for user test); Phase 5 (Stabilization & Private Release Hardening) next  
 **Testing Note:** Runtime/device verification is deferred until core app build milestones are ready, using Android Studio emulator first and physical Android phone for phase sign-off.
 
 ---
@@ -93,9 +93,9 @@
 |---|---|---|---|
 | `P4-01` | Vault encrypted CRUD, re-auth reveal gate & SQLite migration (`0004`) | Completed | `src/logic/database/vaultSchema.ts`, `src/logic/database/migrations.ts`, `src/logic/auth/authService.ts`, `src/logic/vault/vaultCrypto.ts`, `src/logic/vault/vaultRepository.ts`, `src/logic/vault/useVault.ts`, `src/styles/vault.styles.ts`, `src/screens/VaultScreen.tsx`, `src/app/vault/index.tsx` |
 | `P4-02` | Cryptographic password generator with save-to-Vault | Completed | `src/logic/vault/passwordGenerator.ts`, `src/logic/vault/useVault.ts`, `src/screens/VaultScreen.tsx` |
-| `P4-03` | Favorites across modules with orphan cleanup | Implemented (ready for user test) | `src/logic/favorites/favoritesRepository.ts`, `src/logic/favorites/useFavorites.ts`, `src/screens/FavoritesScreen.tsx`, `src/app/favorites/index.tsx`, `src/screens/VaultScreen.tsx`, `src/screens/DashboardScreen.tsx` |
-| `P4-04` | Backup schema v4 Vault & Favorites coverage | Next | — |
-| `P4-05` | Unified Dashboard polish & Phase 4 verification | Pending | — |
+| `P4-03` | Favorites across modules with orphan cleanup | Completed | `src/logic/favorites/favoritesRepository.ts`, `src/logic/favorites/useFavorites.ts`, `src/screens/FavoritesScreen.tsx`, `src/app/favorites/index.tsx`, `src/screens/VaultScreen.tsx`, `src/screens/DashboardScreen.tsx` |
+| `P4-04` | Backup schema v4 Vault & Favorites coverage | Completed | `src/logic/backup/vaultBackupRestore.ts`, `src/logic/backup/backupRepository.ts`, `docs/backup-format.md` |
+| `P4-05` | Unified Dashboard polish & Phase 4 verification | Implemented (ready for user test) | `src/logic/dashboard/dashboardCounts.ts`, `src/screens/DashboardScreen.tsx`, `docs/phase4-verification-checklist.md` |
 
 ### P2-03 Implementation (2026-12-02)
 

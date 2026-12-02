@@ -81,6 +81,16 @@ export function DashboardScreen() {
             {counts.openTasks} open tasks · {counts.upcomingEvents} upcoming
             events · {counts.savedNotes} notes
           </Text>
+          <Text style={styles.summaryLine}>
+            {counts.pendingBills > 0
+              ? `${counts.pendingBills} bills due`
+              : `${counts.activeWallets} wallets`}{' '}
+            ·{' '}
+            {counts.dosesDueToday > 0
+              ? `${counts.dosesDueToday} doses today`
+              : `${counts.activeMedications} meds`}{' '}
+            · {counts.vaultItems} vault · {counts.favoriteCount} ★
+          </Text>
         </View>
 
         <Text accessibilityRole="header" style={styles.sectionTitle}>

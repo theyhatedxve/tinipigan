@@ -5,6 +5,7 @@ import * as Notifications from 'expo-notifications';
 import { getActiveDatabase } from '../database/connection';
 import { verifyDatabaseIntegrity } from '../database/integrity';
 import { runInTransaction } from '../database/transactions';
+import { cleanupOrphanFavorites } from '../favorites/favoritesRepository';
 import { verifyFinanceIntegrity } from '../finance/financeIntegrity';
 import { verifyMedicineIntegrity } from '../medicine/medicineIntegrity';
 import { reconcileRemindersOnUnlock } from '../notifications/reconcileOnUnlock';
@@ -30,6 +31,11 @@ import {
   MEDICINE_EXPORT_TABLES,
   restoreMedicineTablesInTxn,
 } from './medicineBackupRestore';
+import {
+  clearVaultAndFavoritesInTxn,
+  exportVaultAndFavoritesForBackup,
+  restoreVaultAndFavoritesInTxn,
+} from './vaultBackupRestore';
 
 export const CURRENT_BACKUP_SCHEMA_VERSION = 4;
 
@@ -152,6 +158,10 @@ export async function exportEncryptedBackupArchive(
         `SELECT * FROM ${tableName};`
       );
     }
+
+    const vaultAndFavorites = await exportVaultAndFavoritesForBackup(db);
+    tables.vault_items = vaultAndFavorites.vault_items;
+    tables.favorites = vaultAndFavorites.favorites;
 
     const payload: BackupPayload = {
       schemaVersion: CURRENT_BACKUP_SCHEMA_VERSION,
@@ -301,7 +311,8 @@ export async function applyVerifiedRestore(
   const now = Date.now();
 
   const txResult = await runInTransaction(db, async (txn) => {
-    // 1. Clear Phase 3 medicine, Phase 2 finance, then Phase 1 child tables in FK-safe order.
+    // 1. Clear Phase 4 vault/favorites, Phase 3 medicine, Phase 2 finance, then Phase 1 child tables.
+    await clearVaultAndFavoritesInTxn(txn);
     await clearMedicineTablesInTxn(txn);
     await clearFinanceTablesInTxn(txn);
     await txn.execAsync(`
@@ -547,9 +558,10 @@ export async function applyVerifiedRestore(
       );
     }
 
-    // 9. Restore Phase 2 finance & Phase 3 medicine tables in FK-safe order.
+    // 9. Restore Phase 2 finance, Phase 3 medicine, and Phase 4 vault/favorites in FK-safe order.
     await restoreFinanceTablesInTxn(txn, tables, now);
     await restoreMedicineTablesInTxn(txn, tables, now);
+    await restoreVaultAndFavoritesInTxn(txn, tables, now);
 
     // 10. Record succeeded restore in restore_history.
     await txn.runAsync(
@@ -587,6 +599,7 @@ export async function applyVerifiedRestore(
   }
 
   await Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
+  await cleanupOrphanFavorites().catch(() => {});
   await reconcileRemindersOnUnlock().catch(() => {});
   return ok();
 }

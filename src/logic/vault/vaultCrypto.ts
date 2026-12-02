@@ -1,5 +1,5 @@
 import { gcm } from '@noble/ciphers/aes.js';
-import { bytesToUtf8, utf8ToBytes } from '@noble/hashes/utils.js';
+import { utf8ToBytes } from '@noble/hashes/utils.js';
 import * as Crypto from 'expo-crypto';
 
 import { deriveSessionVaultKey } from '../auth/authService';
@@ -85,7 +85,7 @@ export function decryptVaultTitle(params: {
       titleNonce,
       buildAad(params.id, params.itemType, 'title')
     ).decrypt(params.titleCiphertext);
-    return ok(bytesToUtf8(plaintext));
+    return ok(new TextDecoder().decode(plaintext));
   } catch {
     return fail('Could not decrypt vault title.');
   } finally {
@@ -114,7 +114,7 @@ export function decryptVaultPayload(params: {
       payloadNonce,
       buildAad(params.id, params.itemType, 'payload')
     ).decrypt(params.payloadCiphertext);
-    const parsed = JSON.parse(bytesToUtf8(plaintext)) as VaultSecretPayload;
+    const parsed = JSON.parse(new TextDecoder().decode(plaintext)) as VaultSecretPayload;
     if (!parsed || typeof parsed.secret !== 'string') {
       return fail('Corrupted vault payload.');
     }
