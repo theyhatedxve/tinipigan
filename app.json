@@ -21,6 +21,9 @@
       "package": "com.devdb01.tinipigan",
       "versionCode": 1,
       "allowBackup": false,
+      "permissions": [
+        "REQUEST_INSTALL_PACKAGES"
+      ],
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"

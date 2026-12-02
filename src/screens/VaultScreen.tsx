@@ -679,7 +679,7 @@ function UnlockedVaultScreen() {
                   vault.busy || !vault.title.trim() || !vault.secret.trim()
                 }
                 onPress={() => {
-                  void vault.saveItem();
+                  void vault.saveNewItem();
                 }}
               />
             </View>

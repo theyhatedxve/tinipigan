@@ -17,6 +17,10 @@ export function getSettingsStyles(
   const chipIdleBg = isDark ? '#211932' : '#F3EEF9';
   const chipActiveBg = isDark ? '#332154' : '#EADCFB';
   const dangerTileBg = isDark ? '#3B1822' : '#FDECEC';
+  const trackBg = isDark ? '#2D2246' : '#EBE3F8';
+  const mintBg = isDark ? '#143322' : '#D9FBE2';
+  const mintText = isDark ? '#6EE7B7' : '#1B6E36';
+  const insetBg = isDark ? '#201733' : '#F5F0FC';
 
   return StyleSheet.create({
     safeArea: {
@@ -238,6 +242,119 @@ export function getSettingsStyles(
       fontSize: size(typography.small),
       fontWeight: '600',
       color: palette.danger,
+    },
+    updateCard: {
+      backgroundColor: palette.surface,
+      borderRadius: 24,
+      borderWidth: 1,
+      borderColor: palette.border,
+      padding: 18,
+      gap: 14,
+    },
+    updateTopRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 14,
+    },
+    updateIconTileSuccess: {
+      width: 44,
+      height: 44,
+      borderRadius: 14,
+      backgroundColor: mintBg,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    updatePill: {
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: 10,
+      backgroundColor: chipActiveBg,
+    },
+    updatePillText: {
+      fontSize: size(12),
+      fontWeight: '700',
+      color: palette.primary,
+    },
+    updatePillSuccess: {
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: 10,
+      backgroundColor: mintBg,
+    },
+    updatePillSuccessText: {
+      fontSize: size(12),
+      fontWeight: '700',
+      color: mintText,
+    },
+    updateInsetBox: {
+      backgroundColor: insetBg,
+      borderRadius: 16,
+      padding: 14,
+      gap: 6,
+    },
+    updateReleaseTitle: {
+      fontSize: size(14),
+      fontWeight: '700',
+      color: palette.text,
+    },
+    updateReleaseNotes: {
+      fontSize: size(13),
+      color: palette.muted,
+      lineHeight: size(19),
+    },
+    updateProgressWrap: {
+      gap: 8,
+    },
+    updateProgressHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    updateProgressLabel: {
+      fontSize: size(13),
+      fontWeight: '600',
+      color: palette.muted,
+      fontVariant: ['tabular-nums'],
+    },
+    updateProgressPct: {
+      fontSize: size(13),
+      fontWeight: '800',
+      color: palette.primary,
+      fontVariant: ['tabular-nums'],
+    },
+    updateProgressTrack: {
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: trackBg,
+      overflow: 'hidden',
+    },
+    updateProgressFill: {
+      height: '100%',
+      borderRadius: 4,
+      backgroundColor: ctaPurple,
+    },
+    updateCtaButton: {
+      minHeight: 50,
+      borderRadius: 16,
+      backgroundColor: ctaPurple,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      paddingHorizontal: 18,
+    },
+    updateCtaDisabled: {
+      opacity: 0.65,
+    },
+    updateCtaLabel: {
+      color: '#FFFFFF',
+      fontSize: size(15),
+      fontWeight: '700',
+    },
+    updateSourceCaption: {
+      fontSize: size(12),
+      color: palette.muted,
+      textAlign: 'center',
     },
   });
 }

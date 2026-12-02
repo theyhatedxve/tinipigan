@@ -30,6 +30,7 @@ export type MedicationView = {
   notes: string | null;
   isActive: 0 | 1;
   stockUnits: number;
+  refillThreshold: number | null;
   schedules: MedicationScheduleView[];
 };
 
@@ -56,8 +57,11 @@ export async function listMedicationsWithSchedules(): Promise<
                  SELECT SUM(s.change_units)
                  FROM medication_stock_movements s
                  WHERE s.medication_id = m.id
-               ), 0) AS stockUnits
+               ), 0) AS stockUnits,
+               r.threshold_units AS refillThreshold
         FROM medications m
+        LEFT JOIN refill_rules r
+          ON r.medication_id = m.id AND r.deleted_at IS NULL
         WHERE m.deleted_at IS NULL
         ORDER BY m.is_active DESC, m.display_name COLLATE NOCASE, m.id;
       `),

@@ -1,10 +1,24 @@
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  Switch,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon } from '../components/AppIcon';
 import { usePreferences } from '../context/PreferencesContext';
 import { useSettings } from '../logic/settings/useSettings';
+import {
+  formatMegabytes,
+  GITHUB_REPO_NAME,
+  GITHUB_REPO_OWNER,
+} from '../logic/updates/githubUpdater';
+import { useAppUpdater } from '../logic/updates/useAppUpdater';
 import { getSettingsStyles } from '../styles/settings.styles';
 
 export function SettingsScreen() {
@@ -36,6 +50,7 @@ export function SettingsScreen() {
   } = useSettings();
 
   const styles = getSettingsStyles(palette, preferences.largeText, isDark);
+  const updater = useAppUpdater();
 
   const [showAutoLock, setShowAutoLock] = useState(false);
   const [showAppearance, setShowAppearance] = useState(false);
@@ -355,6 +370,173 @@ export function SettingsScreen() {
               </View>
               <AppIcon name="chevron-right" color={palette.muted} size={18} />
             </Pressable>
+          </View>
+        </View>
+
+        <View style={styles.sectionBlock}>
+          <Text accessibilityRole="header" style={styles.sectionHeading}>
+            App updates
+          </Text>
+
+          <View style={styles.updateCard}>
+            <View style={styles.updateTopRow}>
+              <View
+                style={
+                  updater.phase === 'up_to_date'
+                    ? styles.updateIconTileSuccess
+                    : styles.menuIconTile
+                }
+              >
+                <AppIcon
+                  name={
+                    updater.phase === 'up_to_date'
+                      ? 'check-circle'
+                      : updater.phase === 'checking'
+                        ? 'refresh-cw'
+                        : 'download'
+                  }
+                  color={
+                    updater.phase === 'up_to_date'
+                      ? palette.success
+                      : palette.primary
+                  }
+                  size={20}
+                />
+              </View>
+
+              <View style={styles.menuTextWrap}>
+                <Text style={styles.menuTitle}>Auto update</Text>
+                <Text style={styles.menuSubtitle}>
+                  {updater.phase === 'checking'
+                    ? 'Checking GitHub Releases…'
+                    : updater.phase === 'downloading'
+                      ? `Downloading v${updater.release?.latestVersion ?? ''}…`
+                      : updater.phase === 'ready_to_install'
+                        ? `v${updater.release?.latestVersion ?? ''} ready to install`
+                        : updater.phase === 'up_to_date'
+                          ? 'You are on the latest version'
+                          : 'Download latest APK in-app'}
+                </Text>
+              </View>
+
+              <View
+                style={
+                  updater.phase === 'up_to_date'
+                    ? styles.updatePillSuccess
+                    : styles.updatePill
+                }
+              >
+                <Text
+                  style={
+                    updater.phase === 'up_to_date'
+                      ? styles.updatePillSuccessText
+                      : styles.updatePillText
+                  }
+                >
+                  {updater.phase === 'up_to_date'
+                    ? 'Latest'
+                    : updater.release?.hasUpdate
+                      ? `v${updater.release.latestVersion}`
+                      : `v${updater.currentVersion}`}
+                </Text>
+              </View>
+            </View>
+
+            {updater.phase === 'downloading' ? (
+              <View style={styles.updateProgressWrap}>
+                <View style={styles.updateProgressHeader}>
+                  <Text style={styles.updateProgressLabel}>
+                    {formatMegabytes(updater.progress.writtenBytes)} /{' '}
+                    {formatMegabytes(updater.progress.totalBytes)}
+                  </Text>
+                  <Text style={styles.updateProgressPct}>
+                    {Math.round(updater.progress.fraction * 100)}%
+                  </Text>
+                </View>
+                <View style={styles.updateProgressTrack}>
+                  <View
+                    style={[
+                      styles.updateProgressFill,
+                      {
+                        width: `${Math.round(updater.progress.fraction * 100)}%`,
+                      },
+                    ]}
+                  />
+                </View>
+              </View>
+            ) : null}
+
+            {updater.release?.hasUpdate && updater.phase !== 'downloading' ? (
+              <View style={styles.updateInsetBox}>
+                <Text style={styles.updateReleaseTitle}>
+                  {updater.release.releaseName} ·{' '}
+                  {formatMegabytes(updater.release.apkSizeBytes)}
+                </Text>
+                {updater.release.releaseNotes ? (
+                  <Text style={styles.updateReleaseNotes} numberOfLines={4}>
+                    {updater.release.releaseNotes}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+
+            {updater.errorMessage ? (
+              <View style={styles.errorBanner} accessibilityRole="alert">
+                <Text style={styles.errorBannerText}>
+                  {updater.errorMessage}
+                </Text>
+              </View>
+            ) : null}
+
+            {updater.phase === 'ready_to_install' && updater.downloadedUri ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Install downloaded APK"
+                onPress={() => {
+                  void updater.installDownloadedApk();
+                }}
+                style={({ pressed }) => [
+                  styles.updateCtaButton,
+                  pressed && styles.actionButtonPressed,
+                ]}
+              >
+                <AppIcon name="download" color="#FFFFFF" size={18} />
+                <Text style={styles.updateCtaLabel}>
+                  Install downloaded APK
+                </Text>
+              </Pressable>
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Auto update from GitHub"
+                disabled={updater.isBusy}
+                onPress={() => {
+                  void updater.startAutoUpdate();
+                }}
+                style={({ pressed }) => [
+                  styles.updateCtaButton,
+                  pressed && styles.actionButtonPressed,
+                  updater.isBusy && styles.updateCtaDisabled,
+                ]}
+              >
+                {updater.isBusy ? (
+                  <ActivityIndicator color="#FFFFFF" size="small" />
+                ) : (
+                  <AppIcon name="download" color="#FFFFFF" size={18} />
+                )}
+                <Text style={styles.updateCtaLabel}>
+                  {updater.phase === 'checking'
+                    ? 'Checking GitHub…'
+                    : updater.phase === 'downloading'
+                      ? `Downloading… ${Math.round(updater.progress.fraction * 100)}%`
+                      : 'Auto update from GitHub'}
+                </Text>
+              </Pressable>
+            )}
+
+            <Text style={styles.updateSourceCaption}>
+              Official APK · github.com/{GITHUB_REPO_OWNER}/{GITHUB_REPO_NAME}
+            </Text>
           </View>
         </View>
 

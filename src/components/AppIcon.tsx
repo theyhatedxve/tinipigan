@@ -2,8 +2,10 @@ import {
   ArrowLeft,
   Calendar,
   Check,
+  CheckCircle2,
   ChevronDown,
   ChevronRight,
+  Download,
   Eye,
   EyeOff,
   FileText,
@@ -15,6 +17,7 @@ import {
   Pill,
   Pin,
   Plus,
+  RefreshCw,
   Search,
   Settings,
   Shield,
@@ -50,7 +53,10 @@ export type AppIconName =
   | 'pencil'
   | 'trash'
   | 'eye'
-  | 'eye-off';
+  | 'eye-off'
+  | 'download'
+  | 'refresh-cw'
+  | 'check-circle';
 
 const ICON_MAP: Record<AppIconName, LucideIcon> = {
   home: Home,
@@ -77,6 +83,9 @@ const ICON_MAP: Record<AppIconName, LucideIcon> = {
   trash: Trash2,
   eye: Eye,
   'eye-off': EyeOff,
+  download: Download,
+  'refresh-cw': RefreshCw,
+  'check-circle': CheckCircle2,
 };
 
 export type AppIconProps = {

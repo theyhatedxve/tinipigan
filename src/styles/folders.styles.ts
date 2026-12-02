@@ -224,6 +224,14 @@ export function getFoldersStyles(
       paddingTop: 8,
       paddingBottom: 24,
     },
+    relatedContainer: {
+      marginTop: spacing.md,
+    },
+    deleteText: {
+      color: palette.danger,
+      fontSize: scaleFontSize(16, largeText),
+      fontWeight: '700',
+    },
     sectionCard: {
       backgroundColor: palette.surface,
       borderRadius: 20,
