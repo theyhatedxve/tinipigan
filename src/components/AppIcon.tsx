@@ -4,6 +4,8 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  Eye,
+  EyeOff,
   FileText,
   Folder,
   Home,
@@ -46,7 +48,9 @@ export type AppIconName =
   | 'pin'
   | 'search'
   | 'pencil'
-  | 'trash';
+  | 'trash'
+  | 'eye'
+  | 'eye-off';
 
 const ICON_MAP: Record<AppIconName, LucideIcon> = {
   home: Home,
@@ -71,6 +75,8 @@ const ICON_MAP: Record<AppIconName, LucideIcon> = {
   search: Search,
   pencil: Pencil,
   trash: Trash2,
+  eye: Eye,
+  'eye-off': EyeOff,
 };
 
 export type AppIconProps = {
