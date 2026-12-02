@@ -2,6 +2,7 @@ import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { verifyMasterPasswordForReauth } from '../auth/authService';
+import { toggleFavorite } from '../favorites/favoritesRepository';
 import { generateSecurePassword } from './passwordGenerator';
 import type { VaultItemType } from './vaultCrypto';
 import {
@@ -169,6 +170,27 @@ export function useVault() {
     }
   }
 
+  async function toggleVaultFavorite(id: string) {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await toggleFavorite('vault_item', id);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setMessage(result.data ? 'Added to Favorites.' : 'Removed from Favorites.');
+      await loadAll();
+    } catch {
+      setError('Could not update favorite.');
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
+
   async function removeItem(id: string) {
     if (inFlight.current) return;
     inFlight.current = true;
@@ -254,6 +276,7 @@ export function useVault() {
     cancelReveal,
     confirmReveal,
     saveNewItem,
+    toggleVaultFavorite,
     removeItem,
   };
 }

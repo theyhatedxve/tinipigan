@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -27,6 +28,18 @@ export function DashboardScreen() {
             </View>
 
             <View style={styles.headerActionRow}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Open Favorites"
+                onPress={() => router.push('/favorites')}
+                style={({ pressed }) => [
+                  styles.headerActionBtn,
+                  pressed && styles.headerActionBtnPressed,
+                ]}
+              >
+                <Text style={styles.headerActionLabel}>★</Text>
+              </Pressable>
+
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Open Settings"

@@ -212,6 +212,14 @@ function UnlockedVaultScreen() {
                     />
                     <Button
                       styles={styles}
+                      title={item.isFavorite ? 'Unfavorite' : 'Favorite'}
+                      disabled={vault.busy}
+                      onPress={() => {
+                        void vault.toggleVaultFavorite(item.id);
+                      }}
+                    />
+                    <Button
+                      styles={styles}
                       title="Delete"
                       disabled={vault.busy}
                       onPress={() => {
