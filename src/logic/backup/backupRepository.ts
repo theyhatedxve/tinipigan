@@ -6,6 +6,8 @@ import { getActiveDatabase } from '../database/connection';
 import { verifyDatabaseIntegrity } from '../database/integrity';
 import { runInTransaction } from '../database/transactions';
 import { verifyFinanceIntegrity } from '../finance/financeIntegrity';
+import { verifyMedicineIntegrity } from '../medicine/medicineIntegrity';
+import { reconcileRemindersOnUnlock } from '../notifications/reconcileOnUnlock';
 import { createRecordId } from '../utils/id';
 import { fail, ok, type ActionResult } from '../utils/result';
 import {
@@ -23,8 +25,13 @@ import {
   FINANCE_EXPORT_TABLES,
   restoreFinanceTablesInTxn,
 } from './financeBackupRestore';
+import {
+  clearMedicineTablesInTxn,
+  MEDICINE_EXPORT_TABLES,
+  restoreMedicineTablesInTxn,
+} from './medicineBackupRestore';
 
-export const CURRENT_BACKUP_SCHEMA_VERSION = 3;
+export const CURRENT_BACKUP_SCHEMA_VERSION = 4;
 
 const PHASE1_EXPORT_TABLES = [
   'app_settings',
@@ -42,6 +49,7 @@ const PHASE1_EXPORT_TABLES = [
 const ALL_EXPORT_TABLES = [
   ...PHASE1_EXPORT_TABLES,
   ...FINANCE_EXPORT_TABLES,
+  ...MEDICINE_EXPORT_TABLES,
 ] as const;
 
 export type BackupHistoryEntry = {
@@ -293,7 +301,8 @@ export async function applyVerifiedRestore(
   const now = Date.now();
 
   const txResult = await runInTransaction(db, async (txn) => {
-    // 1. Clear Phase 2 finance tables, then Phase 1 child tables so foreign keys stay satisfied.
+    // 1. Clear Phase 3 medicine, Phase 2 finance, then Phase 1 child tables in FK-safe order.
+    await clearMedicineTablesInTxn(txn);
     await clearFinanceTablesInTxn(txn);
     await txn.execAsync(`
       DELETE FROM record_links;
@@ -538,8 +547,9 @@ export async function applyVerifiedRestore(
       );
     }
 
-    // 9. Restore Phase 2 finance tables in FK-safe order (no-op for v1 backups without finance keys).
+    // 9. Restore Phase 2 finance & Phase 3 medicine tables in FK-safe order.
     await restoreFinanceTablesInTxn(txn, tables, now);
+    await restoreMedicineTablesInTxn(txn, tables, now);
 
     // 10. Record succeeded restore in restore_history.
     await txn.runAsync(
@@ -571,7 +581,13 @@ export async function applyVerifiedRestore(
     return financeIntegrity;
   }
 
+  const medicineIntegrity = await verifyMedicineIntegrity(db);
+  if (!medicineIntegrity.ok) {
+    return medicineIntegrity;
+  }
+
   await Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
+  await reconcileRemindersOnUnlock().catch(() => {});
   return ok();
 }
 

@@ -8,6 +8,7 @@ export type DashboardCounts = {
   activeWallets: number;
   pendingBills: number;
   activeMedications: number;
+  vaultItems: number;
 };
 
 export const EMPTY_DASHBOARD_COUNTS: DashboardCounts = {
@@ -18,6 +19,7 @@ export const EMPTY_DASHBOARD_COUNTS: DashboardCounts = {
   activeWallets: 0,
   pendingBills: 0,
   activeMedications: 0,
+  vaultItems: 0,
 };
 
 const DASHBOARD_COUNTS_SQL = `
@@ -30,7 +32,8 @@ const DASHBOARD_COUNTS_SQL = `
     (SELECT COUNT(*) FROM recurring_occurrences o
       JOIN recurring_rules r ON r.id = o.recurring_rule_id
       WHERE o.status = 'pending' AND o.deleted_at IS NULL AND r.deleted_at IS NULL) AS pendingBills,
-    (SELECT COUNT(*) FROM medications WHERE deleted_at IS NULL AND is_active = 1) AS activeMedications;
+    (SELECT COUNT(*) FROM medications WHERE deleted_at IS NULL AND is_active = 1) AS activeMedications,
+    (SELECT COUNT(*) FROM vault_items WHERE deleted_at IS NULL) AS vaultItems;
 `;
 
 export async function loadDashboardCounts(): Promise<DashboardCounts> {
@@ -52,6 +55,7 @@ export async function loadDashboardCounts(): Promise<DashboardCounts> {
       activeWallets: Number(row.activeWallets) || 0,
       pendingBills: Number(row.pendingBills) || 0,
       activeMedications: Number(row.activeMedications) || 0,
+      vaultItems: Number(row.vaultItems) || 0,
     };
   } catch {
     return EMPTY_DASHBOARD_COUNTS;

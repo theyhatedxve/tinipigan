@@ -7,11 +7,13 @@ import { financeTablesMigration } from './financeSchema';
 import { medicineTablesMigration } from './medicineSchema';
 import { initialCoreTablesMigration, type Migration } from './schema';
 import { runInTransaction } from './transactions';
+import { vaultAndFavoritesMigration } from './vaultSchema';
 
 const ALL_MIGRATIONS: Migration[] = [
   initialCoreTablesMigration,
   financeTablesMigration,
   medicineTablesMigration,
+  vaultAndFavoritesMigration,
 ];
 
 type AppliedMigrationRow = {

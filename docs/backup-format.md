@@ -16,3 +16,4 @@
 2. Always decrypt, verify AAD + GCM tag + `payloadSha256`, and check `schemaVersion <= currentSchemaVersion` before showing a restore preview.
 3. Never overwrite the live database until the user confirms the preview; apply restore atomically inside a transaction followed by `verifyDatabaseIntegrity` and `verifyFinanceIntegrity`.
 4. **Schema v2 (`P2-09`):** Exports and restores all 10 Phase 1 tables plus all 13 Phase 2 Finance tables in foreign-key-safe order. Schema v1 archives remain restorable (Phase 2 tables restore empty).
+5. **Schema v3 (`P3-06`):** Adds all 6 Phase 3 Medication tables (`medications`, `medication_schedules`, `dose_occurrences`, `dose_events`, `medication_stock_movements`, `refill_rules`), runs `verifyMedicineIntegrity` post-restore, and reconciles masked local reminders without exposing medication names in unencrypted headers or default lockscreen alerts.

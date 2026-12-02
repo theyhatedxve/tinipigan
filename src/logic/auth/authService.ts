@@ -1,3 +1,5 @@
+import { sha256 } from '@noble/hashes/sha2.js';
+import { utf8ToBytes } from '@noble/hashes/utils.js';
 import * as LocalAuthentication from 'expo-local-authentication';
 
 import {
@@ -141,6 +143,25 @@ export function runSessionWrite<T>(
   return key
     ? runEncryptedWrite(key, work)
     : Promise.resolve(fail('Unlock Tinipigan first.'));
+}
+
+export function deriveSessionVaultKey(): Uint8Array | null {
+  if (!sessionDbKeyHex) return null;
+  return sha256(utf8ToBytes(`tinipigan-vault-aead-v1:${sessionDbKeyHex}`));
+}
+
+export async function verifyMasterPasswordForReauth(
+  password: string
+): Promise<ActionResult<void>> {
+  const envelope = await loadPasswordEnvelope();
+  if (!envelope) return fail('Password is not set up.');
+
+  try {
+    await unwrapDatabaseKey(envelope, password);
+    return ok();
+  } catch {
+    return fail('Incorrect master password.');
+  }
 }
 
 export async function lockSession(): Promise<void> {

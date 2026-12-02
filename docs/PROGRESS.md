@@ -1,7 +1,7 @@
 # Project Progress — Tinipigan (Personal OS)
 
 **Last Updated:** 2026-12-02  
-**Current Stage:** Phase 3 in progress (`P3-05` implemented, ready for user test; `P3-06` next)  
+**Current Stage:** Phase 3 completed; Phase 4 in progress (`P4-01` implemented, ready for user test; `P4-02` next)  
 **Testing Note:** Runtime/device verification is deferred until core app build milestones are ready, using Android Studio emulator first and physical Android phone for phase sign-off.
 
 ---
@@ -72,7 +72,7 @@
 
 ## Phase 3 — Medication Tracking, Reminders & Inventory (`P3-01`–`P3-06`)
 
-**Status:** In Progress
+**Status:** Completed (`typecheck` passed)
 
 | ID | Deliverable | Status | Key Artifacts |
 |---|---|---|---|
@@ -80,8 +80,22 @@
 | `P3-02` | Local reminders & idempotent Taken / Skipped / Snoozed actions | Completed | `src/logic/notifications/reminderJobs.ts`, `src/logic/medicine/doseRepository.ts`, `src/logic/medicine/useMedicine.ts`, `src/screens/MedicineScreen.tsx` |
 | `P3-03` | Dose timeline/history & missed-dose policy | Completed | `src/logic/medicine/medicineRules.ts`, `src/logic/medicine/doseRepository.ts`, `src/logic/medicine/useDoseHistory.ts`, `src/screens/DoseHistoryScreen.tsx`, `src/app/medicine/history.tsx`, `src/screens/MedicineScreen.tsx` |
 | `P3-04` | Inventory restock, consumption on Taken & refill thresholds | Completed | `src/logic/medicine/doseRepository.ts`, `src/logic/medicine/inventoryRepository.ts`, `src/logic/medicine/useInventory.ts`, `src/styles/medicine.styles.ts`, `src/screens/MedicineInventoryScreen.tsx`, `src/app/medicine/inventory.tsx`, `src/screens/MedicineScreen.tsx` |
-| `P3-05` | Permission-degraded UX & restart notification reconciliation | Implemented (ready for user test) | `src/logic/notifications/reconcileOnUnlock.ts`, `src/context/AuthContext.tsx`, `src/logic/medicine/useMedicine.ts`, `src/styles/medicine.styles.ts`, `src/screens/MedicineScreen.tsx` |
-| `P3-06` | Privacy audit & backup schema v3 medication coverage | Next | — |
+| `P3-05` | Permission-degraded UX & restart notification reconciliation | Completed | `src/logic/notifications/reconcileOnUnlock.ts`, `src/context/AuthContext.tsx`, `src/logic/medicine/useMedicine.ts`, `src/styles/medicine.styles.ts`, `src/screens/MedicineScreen.tsx` |
+| `P3-06` | Privacy audit & backup schema v3 medication coverage | Completed | `src/logic/backup/medicineBackupRestore.ts`, `src/logic/medicine/medicineIntegrity.ts`, `src/logic/backup/backupRepository.ts`, `docs/backup-format.md` |
+
+---
+
+## Phase 4 — Secure Vault, Password Generator & Favorites (`P4-01`–`P4-05`)
+
+**Status:** In Progress
+
+| ID | Deliverable | Status | Key Artifacts |
+|---|---|---|---|
+| `P4-01` | Vault encrypted CRUD, re-auth reveal gate & SQLite migration (`0004`) | Implemented (ready for user test) | `src/logic/database/vaultSchema.ts`, `src/logic/database/migrations.ts`, `src/logic/auth/authService.ts`, `src/logic/vault/vaultCrypto.ts`, `src/logic/vault/vaultRepository.ts`, `src/logic/vault/useVault.ts`, `src/styles/vault.styles.ts`, `src/screens/VaultScreen.tsx`, `src/app/vault/index.tsx` |
+| `P4-02` | Cryptographic password generator with save-to-Vault | Next | — |
+| `P4-03` | Favorites across modules with orphan cleanup | Pending | — |
+| `P4-04` | Backup schema v4 Vault & Favorites coverage | Pending | — |
+| `P4-05` | Unified Dashboard polish & Phase 4 verification | Pending | — |
 
 ### P2-03 Implementation (2026-12-02)
 

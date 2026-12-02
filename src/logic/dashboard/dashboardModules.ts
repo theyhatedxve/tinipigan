@@ -66,6 +66,7 @@ export const dashboardModules: DashboardModule[] = [
     icon: '◆',
     title: 'Vault',
     description: 'Private records',
+    route: '/vault',
   },
 ];
 
@@ -107,6 +108,14 @@ export function formatModuleStatus(
         : `${counts.activeMedications} active meds`;
     }
     return 'Open Medicine';
+  }
+  if (key === 'vault') {
+    if (counts.vaultItems > 0) {
+      return counts.vaultItems === 1
+        ? '1 record'
+        : `${counts.vaultItems} records`;
+    }
+    return 'Open Vault';
   }
   return 'Coming soon';
 }
