@@ -1,13 +1,16 @@
 import { Tabs } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppIcon } from '../../components/AppIcon';
 import { usePreferences } from '../../context/PreferencesContext';
 import { getTabIcon, TAB_SCREENS } from '../../logic/navigation/tabItems';
 import { getTabsStyles } from '../../styles/tabs.styles';
 
 export default function TabsLayout() {
   const { palette, preferences } = usePreferences();
-  const styles = getTabsStyles(palette, preferences.largeText);
+  const insets = useSafeAreaInsets();
+  const styles = getTabsStyles(palette, preferences.largeText, insets.bottom);
 
   return (
     <Tabs
@@ -17,6 +20,8 @@ export default function TabsLayout() {
         tabBarActiveTintColor: palette.primary,
         tabBarInactiveTintColor: palette.muted,
         tabBarStyle: styles.tabBar,
+        tabBarItemStyle: styles.tabItem,
+        tabBarIconStyle: styles.tabIconWrap,
         tabBarLabelStyle: styles.tabBarLabel,
         tabBarIcon: ({ color, focused }) => (
           <View
@@ -25,9 +30,18 @@ export default function TabsLayout() {
               focused && styles.tabIconPillFocused,
             ]}
           >
-            <Text style={[styles.tabIcon, { color }]}>
-              {getTabIcon(route.name)}
-            </Text>
+            <AppIcon
+              name={getTabIcon(route.name)}
+              color={
+                typeof color === 'string'
+                  ? color
+                  : focused
+                    ? palette.primary
+                    : palette.muted
+              }
+              size={preferences.largeText ? 22 : 20}
+              strokeWidth={focused ? 2.1 : 1.8}
+            />
           </View>
         ),
       })}

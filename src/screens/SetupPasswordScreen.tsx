@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppIcon } from '../components/AppIcon';
 import { usePreferences } from '../context/PreferencesContext';
 import { useSetupPasswordForm } from '../logic/auth/useAuthForms';
 import { getSetupAuthStyles } from '../styles/auth.styles';
@@ -174,9 +175,9 @@ export function SetupPasswordScreen() {
           </Pressable>
 
           <View style={styles.footerNotice}>
-            <Text style={styles.footerLockIcon} accessible={false}>
-              🔒
-            </Text>
+            <View style={styles.footerLockIcon} accessible={false}>
+              <AppIcon name="lock" color={palette.muted} size={15} />
+            </View>
             <Text style={styles.footerNoticeText}>
               Keep your password somewhere safe. There’s no cloud reset.
             </Text>

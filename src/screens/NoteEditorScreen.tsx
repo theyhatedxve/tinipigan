@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -11,23 +12,32 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppButton } from '../components/AppButton';
+import { AppIcon } from '../components/AppIcon';
 import { RelatedRecordsSection } from '../components/RelatedRecordsSection';
-import { useNoteEditor } from '../logic/notes/useNoteEditor';
-import { notesStyles as styles } from '../styles/notes.styles';
-import { colors } from '../styles/theme';
+import { usePreferences } from '../context/PreferencesContext';
+import {
+  formatEditedLabel,
+  useNoteEditor,
+} from '../logic/notes/useNoteEditor';
+import { getNotesStyles } from '../styles/notes.styles';
 
 export type NoteEditorScreenProps = {
   noteId?: string;
 };
 
 export function NoteEditorScreen({ noteId }: NoteEditorScreenProps) {
+  const { palette, isDark, preferences } = usePreferences();
+  const styles = getNotesStyles(palette, isDark, preferences.largeText);
+
   const {
     noteId: activeNoteId,
+    isCreatingNew,
     title,
     setTitle,
     body,
     setBody,
     isPinned,
+    lastEditedAt,
     isLoading,
     notFound,
     hasSavedOnce,
@@ -39,11 +49,13 @@ export function NoteEditorScreen({ noteId }: NoteEditorScreenProps) {
     goBackToList,
   } = useNoteEditor(noteId);
 
+  const [isEditing, setIsEditing] = useState(isCreatingNew);
+
   if (isLoading) {
     return (
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.centerState}>
-          <ActivityIndicator color={colors.primary} size="large" />
+          <ActivityIndicator color={palette.primary} size="large" />
         </View>
       </SafeAreaView>
     );
@@ -65,6 +77,18 @@ export function NoteEditorScreen({ noteId }: NoteEditorScreenProps) {
     );
   }
 
+  const breadcrumbLabel = isCreatingNew
+    ? 'New note'
+    : isPinned
+      ? 'Pinned note'
+      : 'Note';
+
+  const editedText = formatEditedLabel(lastEditedAt);
+  const paragraphs = body
+    .split(/\n\s*\n/)
+    .map((block) => block.trim())
+    .filter(Boolean);
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView
@@ -72,18 +96,24 @@ export function NoteEditorScreen({ noteId }: NoteEditorScreenProps) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={styles.editorTopBar}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Save and go back"
-            onPress={handleBack}
-            style={styles.topBarButton}
-          >
-            <Text style={styles.topBarBackLabel}>← Back</Text>
-          </Pressable>
+          <View style={styles.editorHeaderLeft}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Back to Notes"
+              onPress={handleBack}
+              style={styles.backIconButton}
+            >
+              <AppIcon name="arrow-left" color={palette.primary} size={20} />
+            </Pressable>
 
-          <Text accessibilityLiveRegion="polite" style={styles.saveStatusText}>
-            {saveStatusLabel}
-          </Text>
+            <View style={styles.breadcrumbRow}>
+              <Text style={styles.breadcrumbParent}>Notes</Text>
+              <AppIcon name="chevron-right" color={palette.muted} size={14} />
+              <Text style={styles.breadcrumbCurrent} numberOfLines={1}>
+                {breadcrumbLabel}
+              </Text>
+            </View>
+          </View>
 
           <View style={styles.topBarActionGroup}>
             <Pressable
@@ -91,23 +121,45 @@ export function NoteEditorScreen({ noteId }: NoteEditorScreenProps) {
               accessibilityLabel={isPinned ? 'Unpin note' : 'Pin note'}
               onPress={handleTogglePin}
               style={[
-                styles.topBarButton,
-                isPinned && styles.topBarButtonActive,
+                styles.topBarIconBtn,
+                isPinned && styles.topBarIconBtnActive,
               ]}
             >
-              <Text style={styles.pinActionText}>
-                {isPinned ? 'Pinned' : 'Pin'}
-              </Text>
+              <AppIcon
+                name="pin"
+                color={isPinned ? palette.primary : palette.muted}
+                size={18}
+              />
             </Pressable>
+
+            {isEditing ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Finish editing note"
+                onPress={() => setIsEditing(false)}
+                style={styles.donePillButton}
+              >
+                <Text style={styles.donePillLabel}>Done</Text>
+              </Pressable>
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Edit note"
+                onPress={() => setIsEditing(true)}
+                style={styles.topBarIconBtn}
+              >
+                <AppIcon name="pencil" color={palette.primary} size={18} />
+              </Pressable>
+            )}
 
             {hasSavedOnce ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Delete note"
                 onPress={handleDelete}
-                style={styles.topBarButton}
+                style={styles.topBarIconBtn}
               >
-                <Text style={styles.deleteActionText}>Delete</Text>
+                <AppIcon name="trash" color={palette.danger} size={18} />
               </Pressable>
             ) : null}
           </View>
@@ -116,6 +168,7 @@ export function NoteEditorScreen({ noteId }: NoteEditorScreenProps) {
         <ScrollView
           contentContainerStyle={styles.editorScrollContent}
           keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
           {errorMessage ? (
             <View style={styles.errorBanner} accessibilityRole="alert">
@@ -123,25 +176,82 @@ export function NoteEditorScreen({ noteId }: NoteEditorScreenProps) {
             </View>
           ) : null}
 
-          <TextInput
-            accessibilityLabel="Note title"
-            onChangeText={setTitle}
-            placeholder="Note title"
-            placeholderTextColor={colors.muted}
-            returnKeyType="next"
-            style={styles.editorTitleInput}
-            value={title}
-          />
+          <View style={styles.readingCard}>
+            {isEditing ? (
+              <>
+                <TextInput
+                  accessibilityLabel="Note title"
+                  onChangeText={setTitle}
+                  placeholder="Note title"
+                  placeholderTextColor={palette.muted}
+                  returnKeyType="next"
+                  style={styles.editorTitleInput}
+                  value={title}
+                />
 
-          <TextInput
-            accessibilityLabel="Note body"
-            multiline
-            onChangeText={setBody}
-            placeholder="Write your note in plain text or Markdown..."
-            placeholderTextColor={colors.muted}
-            style={styles.editorBodyInput}
-            value={body}
-          />
+                <View style={styles.readingMetaRow}>
+                  <Text style={styles.readingMetaText}>
+                    {isPinned ? `Pinned · ${editedText}` : editedText}
+                  </Text>
+                  <Text
+                    accessibilityLiveRegion="polite"
+                    style={styles.readingMetaText}
+                  >
+                    {saveStatusLabel}
+                  </Text>
+                </View>
+
+                <View style={styles.readingDivider} />
+
+                <TextInput
+                  accessibilityLabel="Note body"
+                  multiline
+                  onChangeText={setBody}
+                  placeholder="Write your note..."
+                  placeholderTextColor={palette.muted}
+                  style={styles.editorBodyInput}
+                  value={body}
+                />
+              </>
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Tap to edit note"
+                onPress={() => setIsEditing(true)}
+              >
+                <Text style={styles.readingTitle}>
+                  {title.trim() || 'Untitled note'}
+                </Text>
+
+                <View style={styles.readingMetaRow}>
+                  <Text style={styles.readingMetaText}>
+                    {isPinned ? `Pinned · ${editedText}` : editedText}
+                  </Text>
+                </View>
+
+                <View style={styles.readingDivider} />
+
+                {paragraphs.length === 0 ? (
+                  <Text style={styles.readingEmptyBody}>
+                    Tap here to start writing...
+                  </Text>
+                ) : (
+                  paragraphs.map((paragraph, index) => (
+                    <Text
+                      key={`${index}-${paragraph.slice(0, 12)}`}
+                      style={
+                        index === 0
+                          ? styles.readingLeadParagraph
+                          : styles.readingBodyParagraph
+                      }
+                    >
+                      {paragraph}
+                    </Text>
+                  ))
+                )}
+              </Pressable>
+            )}
+          </View>
 
           <RelatedRecordsSection
             recordType="note"

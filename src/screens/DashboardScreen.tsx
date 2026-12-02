@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppIcon } from '../components/AppIcon';
 import { ModuleCard } from '../components/ModuleCard';
 import { usePreferences } from '../context/PreferencesContext';
 import { useDashboard } from '../logic/dashboard/useDashboard';
@@ -41,7 +42,7 @@ export function DashboardScreen() {
                 pressed && styles.headerIconBtnPressed,
               ]}
             >
-              <Text style={styles.headerIconText}>⚙</Text>
+              <AppIcon name="settings" color={palette.primary} size={20} />
             </Pressable>
 
             <Pressable
@@ -53,7 +54,7 @@ export function DashboardScreen() {
                 pressed && styles.headerIconBtnPressed,
               ]}
             >
-              <Text style={styles.headerIconText}>🔒</Text>
+              <AppIcon name="lock" color={palette.primary} size={19} />
             </Pressable>
           </View>
         </View>
@@ -78,7 +79,7 @@ export function DashboardScreen() {
             ]}
           >
             <Text style={styles.heroCtaLabel}>View today’s tasks</Text>
-            <Text style={styles.heroCtaChevron}>›</Text>
+            <AppIcon name="chevron-right" color="#7525D8" size={18} />
           </Pressable>
         </View>
 
@@ -106,7 +107,7 @@ export function DashboardScreen() {
                 ]}
               >
                 <View style={styles.upNextIconTile}>
-                  <Text style={styles.upNextIconText}>{item.icon}</Text>
+                  <AppIcon name={item.icon} color={palette.primary} size={20} />
                 </View>
                 <View style={styles.upNextTextWrap}>
                   <Text style={styles.upNextTitle} numberOfLines={1}>
@@ -116,7 +117,7 @@ export function DashboardScreen() {
                     {item.subtitle}
                   </Text>
                 </View>
-                <Text style={styles.upNextChevron}>›</Text>
+                <AppIcon name="chevron-right" color={palette.muted} size={18} />
               </Pressable>
             ))}
           </View>

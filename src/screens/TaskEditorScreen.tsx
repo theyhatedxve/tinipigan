@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppButton } from '../components/AppButton';
+import { AppIcon } from '../components/AppIcon';
 import { RelatedRecordsSection } from '../components/RelatedRecordsSection';
 import { usePreferences } from '../context/PreferencesContext';
 import { getStatusLabel, type TaskStatus } from '../logic/tasks/taskLogic';
@@ -124,7 +125,7 @@ export function TaskEditorScreen({ taskId }: TaskEditorScreenProps) {
               onPress={goBackToList}
               style={styles.backIconButton}
             >
-              <Text style={styles.backIconText}>←</Text>
+              <AppIcon name="arrow-left" color={palette.text} size={20} />
             </Pressable>
             <Text accessibilityRole="header" style={styles.editorTitle}>
               {isCreatingNew ? 'New task' : 'Edit task'}
@@ -219,7 +220,7 @@ export function TaskEditorScreen({ taskId }: TaskEditorScreenProps) {
               style={styles.expandCardHeader}
             >
               <View style={styles.expandIconTile}>
-                <Text style={styles.expandIconText}>▦</Text>
+                <AppIcon name="calendar" color={palette.primary} size={20} />
               </View>
               <View style={styles.expandHeaderTextWrap}>
                 <Text style={styles.expandTitle}>Due date</Text>
@@ -227,9 +228,11 @@ export function TaskEditorScreen({ taskId }: TaskEditorScreenProps) {
                   {formatDueSummary(dueDateText, dueTimeText)}
                 </Text>
               </View>
-              <Text style={styles.expandSymbol}>
-                {showDueSection ? '⌄' : '›'}
-              </Text>
+              <AppIcon
+                name={showDueSection ? 'chevron-down' : 'chevron-right'}
+                color={palette.muted}
+                size={18}
+              />
             </Pressable>
 
             {showDueSection ? (
@@ -329,7 +332,7 @@ export function TaskEditorScreen({ taskId }: TaskEditorScreenProps) {
               style={styles.expandCardHeader}
             >
               <View style={styles.expandIconTile}>
-                <Text style={styles.expandIconText}>✓</Text>
+                <AppIcon name="tasks" color={palette.primary} size={20} />
               </View>
               <View style={styles.expandHeaderTextWrap}>
                 <Text style={styles.expandTitle}>Checklist</Text>
@@ -339,9 +342,11 @@ export function TaskEditorScreen({ taskId }: TaskEditorScreenProps) {
                     : 'Add steps (optional)'}
                 </Text>
               </View>
-              <Text style={styles.expandSymbol}>
-                {showChecklistSection ? '−' : '+'}
-              </Text>
+              <AppIcon
+                name={showChecklistSection ? 'minus' : 'plus'}
+                color={palette.muted}
+                size={18}
+              />
             </Pressable>
 
             {showChecklistSection || checklist.length > 0 ? (
@@ -386,7 +391,12 @@ export function TaskEditorScreen({ taskId }: TaskEditorScreenProps) {
                         ]}
                       >
                         {step.isDone ? (
-                          <Text style={styles.checkmark}>✓</Text>
+                          <AppIcon
+                            name="check"
+                            color={palette.success}
+                            size={14}
+                            strokeWidth={2.5}
+                          />
                         ) : null}
                       </View>
                       <Text
@@ -405,7 +415,7 @@ export function TaskEditorScreen({ taskId }: TaskEditorScreenProps) {
                       onPress={() => handleRemoveChecklistStep(step.id)}
                       style={styles.checklistRemoveBtn}
                     >
-                      <Text style={styles.deleteText}>✕</Text>
+                      <AppIcon name="x" color={palette.danger} size={16} />
                     </Pressable>
                   </View>
                 ))}

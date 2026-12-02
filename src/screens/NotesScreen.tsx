@@ -1,19 +1,56 @@
 import {
   ActivityIndicator,
-  FlatList,
   Pressable,
+  ScrollView,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppIcon } from '../components/AppIcon';
 import { NoteCard } from '../components/NoteCard';
+import { usePreferences } from '../context/PreferencesContext';
+import type { NoteRecord } from '../logic/notes/noteRepository';
 import { useNotesList } from '../logic/notes/useNotesList';
-import { notesStyles as styles } from '../styles/notes.styles';
-import { colors } from '../styles/theme';
+import { getNotesStyles } from '../styles/notes.styles';
+
+function formatNoteCount(count: number): string {
+  return count === 1 ? '1 note' : `${count} notes`;
+}
+
+function NotesSection({
+  title,
+  items,
+  styles,
+  onOpen,
+}: {
+  title: string;
+  items: NoteRecord[];
+  styles: ReturnType<typeof getNotesStyles>;
+  onOpen: (id: string) => void;
+}) {
+  if (items.length === 0) return null;
+
+  return (
+    <View style={styles.sectionBlock}>
+      <View style={styles.sectionHeaderRow}>
+        <Text accessibilityRole="header" style={styles.sectionHeading}>
+          {title}
+        </Text>
+        <Text style={styles.sectionCount}>{formatNoteCount(items.length)}</Text>
+      </View>
+      {items.map((item) => (
+        <NoteCard key={item.id} note={item} onOpen={onOpen} />
+      ))}
+    </View>
+  );
+}
 
 export function NotesScreen() {
+  const { palette, isDark, preferences } = usePreferences();
+  const styles = getNotesStyles(palette, isDark, preferences.largeText);
+
   const {
     notes,
     searchQuery,
@@ -23,9 +60,11 @@ export function NotesScreen() {
     errorMessage,
     openNewNote,
     openNote,
-    handleTogglePin,
-    handleRequestDelete,
   } = useNotesList();
+
+  const pinnedNotes = notes.filter((note) => note.isPinned);
+  const recentNotes = notes.filter((note) => !note.isPinned);
+  const isSearching = searchQuery.trim().length > 0;
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -36,7 +75,7 @@ export function NotesScreen() {
               Notes
             </Text>
             <Text style={styles.headerSubtitle}>
-              Keep your thoughts together.
+              {formatNoteCount(notes.length)}
             </Text>
           </View>
 
@@ -49,18 +88,19 @@ export function NotesScreen() {
               pressed && styles.primaryActionPressed,
             ]}
           >
-            <Text style={styles.primaryActionLabel}>+ New</Text>
+            <Text style={styles.primaryActionLabel}>+ New note</Text>
           </Pressable>
         </View>
 
         <View style={styles.searchRow}>
+          <AppIcon name="search" color={palette.muted} size={18} />
           <TextInput
             accessibilityLabel="Search notes"
             autoCapitalize="none"
             autoCorrect={false}
             onChangeText={setSearchQuery}
-            placeholder="Search title or body..."
-            placeholderTextColor={colors.muted}
+            placeholder="Search notes"
+            placeholderTextColor={palette.muted}
             style={styles.searchInput}
             value={searchQuery}
           />
@@ -71,7 +111,7 @@ export function NotesScreen() {
               onPress={clearSearch}
               style={styles.clearButton}
             >
-              <Text style={styles.clearButtonLabel}>Clear</Text>
+              <AppIcon name="x" color={palette.muted} size={18} />
             </Pressable>
           ) : null}
         </View>
@@ -84,36 +124,53 @@ export function NotesScreen() {
 
         {isLoading ? (
           <View style={styles.centerState}>
-            <ActivityIndicator color={colors.primary} size="large" />
+            <ActivityIndicator color={palette.primary} size="large" />
           </View>
         ) : notes.length === 0 ? (
-          <View style={styles.centerState}>
-            <Text style={styles.emptyEmoji}>✎</Text>
+          <View style={styles.emptyCard}>
+            <View style={styles.emptyIconTile}>
+              <AppIcon name="notes" color={palette.primary} size={24} />
+            </View>
             <Text style={styles.emptyTitle}>
-              {searchQuery.trim() ? 'No matching notes' : 'No notes yet'}
+              {isSearching ? 'No matching notes' : 'No notes yet'}
             </Text>
             <Text style={styles.emptyMessage}>
-              {searchQuery.trim()
-                ? 'Try another keyword or clear the search box.'
-                : 'Tap "+ New" to write your first private note.'}
+              {isSearching
+                ? 'Try another keyword or clear your search.'
+                : 'Add a note to keep your ideas and reminders private.'}
             </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={isSearching ? clearSearch : openNewNote}
+              style={({ pressed }) => [
+                styles.emptyCtaButton,
+                pressed && styles.primaryActionPressed,
+              ]}
+            >
+              <Text style={styles.primaryActionLabel}>
+                {isSearching ? 'Clear search' : 'Create note'}
+              </Text>
+            </Pressable>
           </View>
         ) : (
-          <FlatList
-            data={notes}
-            keyExtractor={(item) => item.id}
+          <ScrollView
             contentContainerStyle={styles.listContent}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
-            renderItem={({ item }) => (
-              <NoteCard
-                note={item}
-                onOpen={openNote}
-                onTogglePin={handleTogglePin}
-                onDelete={handleRequestDelete}
-              />
-            )}
-          />
+          >
+            <NotesSection
+              title="Pinned"
+              items={pinnedNotes}
+              styles={styles}
+              onOpen={openNote}
+            />
+            <NotesSection
+              title="Recent"
+              items={recentNotes}
+              styles={styles}
+              onOpen={openNote}
+            />
+          </ScrollView>
         )}
       </View>
     </SafeAreaView>

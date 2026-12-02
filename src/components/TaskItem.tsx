@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 
+import { AppIcon } from './AppIcon';
 import { usePreferences } from '../context/PreferencesContext';
 import {
   formatDueBadge,
@@ -35,7 +36,14 @@ export function TaskItem({ task, onOpen, onToggle }: TaskItemProps) {
         style={styles.checkboxButton}
       >
         <View style={[styles.checkbox, completed && styles.checkboxDone]}>
-          {completed ? <Text style={styles.checkmark}>✓</Text> : null}
+          {completed ? (
+            <AppIcon
+              name="check"
+              color={palette.success}
+              size={14}
+              strokeWidth={2.5}
+            />
+          ) : null}
         </View>
       </Pressable>
 

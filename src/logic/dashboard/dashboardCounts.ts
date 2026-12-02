@@ -1,10 +1,11 @@
 import type { Href } from 'expo-router';
+import type { AppIconName } from '../../components/AppIcon';
 import { getActiveDatabase } from '../database/connection';
 
 export type DashboardUpNextItem = {
   id: string;
   kind: 'task' | 'event';
-  icon: string;
+  icon: AppIconName;
   title: string;
   subtitle: string;
   route: Href;
@@ -155,7 +156,7 @@ export async function loadDashboardUpNext(): Promise<DashboardUpNextItem[]> {
       items.push({
         id: `task-${nextTask.id}`,
         kind: 'task',
-        icon: '✓',
+        icon: 'tasks',
         title: nextTask.title,
         subtitle: `Task · ${dueLabel}`,
         route: `/tasks/${nextTask.id}` as Href,
@@ -173,7 +174,7 @@ export async function loadDashboardUpNext(): Promise<DashboardUpNextItem[]> {
       items.push({
         id: `event-${nextEvent.id}`,
         kind: 'event',
-        icon: '▦',
+        icon: 'calendar',
         title: nextEvent.title,
         subtitle: `Event · ${timeText}`,
         route: `/calendar/${nextEvent.id}` as Href,

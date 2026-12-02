@@ -12,6 +12,34 @@ import {
 
 export type NoteSaveStatus = 'new' | 'saving' | 'saved' | 'error';
 
+export function formatEditedLabel(timestampMs: number): string {
+  const edited = new Date(timestampMs);
+  const now = new Date();
+
+  const startOfToday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate()
+  ).getTime();
+  const startOfEdited = new Date(
+    edited.getFullYear(),
+    edited.getMonth(),
+    edited.getDate()
+  ).getTime();
+
+  const dayDiff = Math.round(
+    (startOfToday - startOfEdited) / (24 * 60 * 60 * 1000)
+  );
+  if (dayDiff === 0) return 'Edited today';
+  if (dayDiff === 1) return 'Edited yesterday';
+
+  const shortDate = edited.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+  });
+  return `Edited ${shortDate}`;
+}
+
 const AUTOSAVE_DELAY_MS = 600;
 
 function navigateBackToNotes() {
@@ -31,6 +59,7 @@ export function useNoteEditor(routeNoteId?: string) {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [isPinned, setIsPinned] = useState(false);
+  const [lastEditedAt, setLastEditedAt] = useState<number>(() => Date.now());
 
   const [isLoading, setIsLoading] = useState(!isCreatingNew);
   const [notFound, setNotFound] = useState(false);
@@ -71,6 +100,7 @@ export function useNoteEditor(routeNoteId?: string) {
       setTitle(result.data.title);
       setBody(result.data.body);
       setIsPinned(result.data.isPinned);
+      setLastEditedAt(result.data.lastEditedAt);
       setLastSavedSnapshot({
         title: result.data.title,
         body: result.data.body,
@@ -117,6 +147,7 @@ export function useNoteEditor(routeNoteId?: string) {
 
     setErrorMessage(null);
     setHasSavedOnce(true);
+    setLastEditedAt(Date.now());
     setLastSavedSnapshot({ title, body, isPinned });
     setSaveStatus('saved');
     return true;
@@ -186,11 +217,13 @@ export function useNoteEditor(routeNoteId?: string) {
 
   return {
     noteId,
+    isCreatingNew,
     title,
     setTitle,
     body,
     setBody,
     isPinned,
+    lastEditedAt,
     isLoading,
     notFound,
     hasSavedOnce,

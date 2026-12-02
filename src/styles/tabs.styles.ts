@@ -6,30 +6,44 @@ import {
   type ThemeColors,
 } from './theme';
 
-export function getTabsStyles(palette: ThemeColors, largeText: boolean) {
+export function getTabsStyles(
+  palette: ThemeColors,
+  largeText: boolean,
+  bottomInset = 0
+) {
   return StyleSheet.create({
     tabBar: {
       backgroundColor: palette.surface,
       borderTopWidth: 1,
       borderWidth: 1,
       borderColor: palette.border,
-      borderRadius: 28,
+      borderRadius: 30,
       marginHorizontal: 14,
-      marginBottom: 10,
-      height: largeText ? 74 : 68,
-      paddingTop: 8,
-      paddingBottom: 8,
+      marginBottom: Math.max(bottomInset, 12) + 4,
+      height: largeText ? 76 : 68,
+      paddingTop: 6,
+      paddingBottom: 6,
+      paddingHorizontal: 6,
       elevation: 0,
+    },
+    tabItem: {
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    tabIconWrap: {
+      width: 56,
+      height: 32,
+      marginBottom: 2,
     },
     tabBarLabel: {
       fontSize: scaleFontSize(typography.caption, largeText),
       fontWeight: '600',
-      marginTop: 2,
+      marginTop: 1,
     },
     tabIconPill: {
-      paddingHorizontal: 14,
-      paddingVertical: 3,
-      borderRadius: 16,
+      width: 52,
+      height: 30,
+      borderRadius: 15,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -37,10 +51,13 @@ export function getTabsStyles(palette: ThemeColors, largeText: boolean) {
       backgroundColor: palette.primaryLight,
     },
     tabIcon: {
-      fontSize: scaleFontSize(20, largeText),
+      fontSize: scaleFontSize(19, largeText),
+      lineHeight: scaleFontSize(22, largeText),
       fontWeight: '700',
+      textAlign: 'center',
+      includeFontPadding: false,
     },
   });
 }
 
-export const tabsStyles = getTabsStyles(colors, false);
+export const tabsStyles = getTabsStyles(colors, false, 0);

@@ -1,4 +1,5 @@
 import type { Href } from 'expo-router';
+import type { AppIconName } from '../../components/AppIcon';
 import type { DashboardCounts } from './dashboardCounts';
 
 export type DashboardModuleKey =
@@ -13,7 +14,7 @@ export type DashboardModuleKey =
 
 export type DashboardModule = {
   key: DashboardModuleKey;
-  icon: string;
+  icon: AppIconName;
   title: string;
   description: string;
   route?: Href;
@@ -22,56 +23,56 @@ export type DashboardModule = {
 export const dashboardModules: DashboardModule[] = [
   {
     key: 'tasks',
-    icon: '✓',
+    icon: 'tasks',
     title: 'Tasks',
     description: 'Things to do',
     route: '/(tabs)/tasks',
   },
   {
     key: 'notes',
-    icon: '✎',
+    icon: 'notes',
     title: 'Notes',
     description: 'Your thoughts',
     route: '/(tabs)/notes',
   },
   {
     key: 'calendar',
-    icon: '▦',
+    icon: 'calendar',
     title: 'Calendar',
     description: 'Your schedule',
     route: '/(tabs)/calendar',
   },
   {
     key: 'folders',
-    icon: '▤',
+    icon: 'folders',
     title: 'Folders',
     description: 'Organized files',
     route: '/(tabs)/folders',
   },
   {
     key: 'budget',
-    icon: '₱',
+    icon: 'budget',
     title: 'Budget',
     description: 'Wallets and transactions',
     route: '/finance',
   },
   {
     key: 'medicine',
-    icon: '+',
+    icon: 'medicine',
     title: 'Medicine',
     description: 'Health reminders',
     route: '/medicine',
   },
   {
     key: 'vault',
-    icon: '◆',
+    icon: 'vault',
     title: 'Vault',
     description: 'Private records',
     route: '/vault',
   },
   {
     key: 'favorites',
-    icon: '★',
+    icon: 'favorites',
     title: 'Favorites',
     description: 'Pinned items',
     route: '/favorites',

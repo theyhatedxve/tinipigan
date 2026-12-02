@@ -7,6 +7,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppIcon } from '../components/AppIcon';
 import { TaskItem } from '../components/TaskItem';
 import { usePreferences } from '../context/PreferencesContext';
 import type { TaskFilter, TaskSummary } from '../logic/tasks/taskLogic';
@@ -137,7 +138,7 @@ export function TasksScreen() {
         ) : tasks.length === 0 ? (
           <View style={styles.emptyCard}>
             <View style={styles.emptyIconTile}>
-              <Text style={styles.emptyIconText}>✓</Text>
+              <AppIcon name="tasks" color={palette.primary} size={24} />
             </View>
             <Text style={styles.emptyTitle}>
               {filter === 'done'
