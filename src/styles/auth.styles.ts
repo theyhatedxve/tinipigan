@@ -83,15 +83,13 @@ export function getSetupAuthStyles(
       height: 74,
       borderRadius: 18,
       backgroundColor: '#FFFFFF',
-      borderWidth: 2,
-      borderColor: 'rgba(255, 255, 255, 0.45)',
       overflow: 'hidden',
+      alignItems: 'center',
       justifyContent: 'center',
     },
     heroIconImage: {
-      width: 222,
-      height: 62,
-      marginLeft: -2,
+      width: '100%',
+      height: '100%',
     },
     sectionHeading: {
       color: palette.text,

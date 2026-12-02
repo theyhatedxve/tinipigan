@@ -14,7 +14,7 @@ import { usePreferences } from '../context/PreferencesContext';
 import { useSetupPasswordForm } from '../logic/auth/useAuthForms';
 import { getSetupAuthStyles } from '../styles/auth.styles';
 
-const BRAND_LOGO = require('../../assets/tinipigan-logo.png');
+const BRAND_LOGO = require('../../assets/analytics-ribbon-icon.png');
 
 export function SetupPasswordScreen() {
   const { palette, isDark, preferences } = usePreferences();
@@ -62,7 +62,7 @@ export function SetupPasswordScreen() {
               <Image
                 source={BRAND_LOGO}
                 style={styles.heroIconImage}
-                resizeMode="contain"
+                resizeMode="cover"
               />
             </View>
           </View>
