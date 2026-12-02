@@ -40,7 +40,7 @@ export function SplashScreen({
       pointerEvents={asOverlay ? 'none' : 'auto'}
       accessibilityLabel="Tinipigan — Your Personal Life OS"
     >
-      <StatusBar style="light" translucent />
+      <StatusBar style="light" />
       <Animated.View style={[styles.imageWrap, { opacity }]}>
         <Image
           source={SPLASH_IMAGE}
