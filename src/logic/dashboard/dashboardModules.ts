@@ -8,7 +8,8 @@ export type DashboardModuleKey =
   | 'folders'
   | 'budget'
   | 'medicine'
-  | 'vault';
+  | 'vault'
+  | 'favorites';
 
 export type DashboardModule = {
   key: DashboardModuleKey;
@@ -68,6 +69,13 @@ export const dashboardModules: DashboardModule[] = [
     description: 'Private records',
     route: '/vault',
   },
+  {
+    key: 'favorites',
+    icon: '★',
+    title: 'Favorites',
+    description: 'Pinned items',
+    route: '/favorites',
+  },
 ];
 
 export function formatModuleStatus(
@@ -116,6 +124,11 @@ export function formatModuleStatus(
         : `${counts.vaultItems} records`;
     }
     return 'Open Vault';
+  }
+  if (key === 'favorites') {
+    return counts.favoriteCount === 1
+      ? '1 pinned'
+      : `${counts.favoriteCount} pinned`;
   }
   return 'Coming soon';
 }

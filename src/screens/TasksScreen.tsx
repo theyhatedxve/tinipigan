@@ -1,17 +1,17 @@
 import {
   ActivityIndicator,
-  FlatList,
   Pressable,
+  ScrollView,
   Text,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TaskItem } from '../components/TaskItem';
-import type { TaskFilter } from '../logic/tasks/taskLogic';
+import { usePreferences } from '../context/PreferencesContext';
+import type { TaskFilter, TaskSummary } from '../logic/tasks/taskLogic';
 import { useTasks } from '../logic/tasks/useTasks';
-import { tasksStyles as styles } from '../styles/tasks.styles';
-import { colors } from '../styles/theme';
+import { getTasksStyles } from '../styles/tasks.styles';
 
 const FILTER_OPTIONS: { key: TaskFilter; label: string }[] = [
   { key: 'all', label: 'All' },
@@ -20,7 +20,43 @@ const FILTER_OPTIONS: { key: TaskFilter; label: string }[] = [
   { key: 'done', label: 'Done' },
 ];
 
+function SectionBlock({
+  title,
+  items,
+  styles,
+  onOpen,
+  onToggle,
+}: {
+  title: string;
+  items: TaskSummary[];
+  styles: ReturnType<typeof getTasksStyles>;
+  onOpen: (id: string) => void;
+  onToggle: (task: TaskSummary) => void;
+}) {
+  return (
+    <View style={styles.sectionBlock}>
+      <View style={styles.sectionHeaderRow}>
+        <Text accessibilityRole="header" style={styles.sectionHeading}>
+          {title}
+        </Text>
+        <Text style={styles.sectionCount}>{items.length}</Text>
+      </View>
+      {items.map((item) => (
+        <TaskItem
+          key={item.id}
+          task={item}
+          onOpen={onOpen}
+          onToggle={onToggle}
+        />
+      ))}
+    </View>
+  );
+}
+
 export function TasksScreen() {
+  const { palette, isDark, preferences } = usePreferences();
+  const styles = getTasksStyles(palette, isDark, preferences.largeText);
+
   const {
     tasks,
     filter,
@@ -32,8 +68,11 @@ export function TasksScreen() {
     openNewTask,
     openTask,
     handleToggleTask,
-    handleRequestDelete,
   } = useTasks();
+
+  const todoTasks = tasks.filter((item) => item.status === 'open');
+  const inProgressTasks = tasks.filter((item) => item.status === 'in_progress');
+  const completedTasks = tasks.filter((item) => item.status === 'done');
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -53,11 +92,11 @@ export function TasksScreen() {
             accessibilityLabel="Create new task"
             onPress={openNewTask}
             style={({ pressed }) => [
-              styles.primaryAction,
-              pressed && styles.primaryActionPressed,
+              styles.newTaskButton,
+              pressed && styles.newTaskButtonPressed,
             ]}
           >
-            <Text style={styles.primaryActionLabel}>+ New</Text>
+            <Text style={styles.newTaskButtonLabel}>+ New task</Text>
           </Pressable>
         </View>
 
@@ -93,32 +132,81 @@ export function TasksScreen() {
 
         {isLoading ? (
           <View style={styles.centerState}>
-            <ActivityIndicator color={colors.primary} size="large" />
+            <ActivityIndicator color={palette.primary} size="large" />
           </View>
         ) : tasks.length === 0 ? (
-          <View style={styles.centerState}>
-            <Text style={styles.emptyEmoji}>✓</Text>
-            <Text style={styles.emptyTitle}>No tasks in this view</Text>
-            <Text style={styles.emptyMessage}>
-              Tap "+ New" to add a task, due date, or checklist.
+          <View style={styles.emptyCard}>
+            <View style={styles.emptyIconTile}>
+              <Text style={styles.emptyIconText}>✓</Text>
+            </View>
+            <Text style={styles.emptyTitle}>
+              {filter === 'done'
+                ? 'No completed tasks'
+                : filter === 'all'
+                  ? 'No tasks yet'
+                  : 'No tasks in this view'}
             </Text>
+            <Text style={styles.emptyMessage}>
+              {filter === 'done'
+                ? 'Tasks you mark done will appear here.'
+                : filter === 'all'
+                  ? 'Add a task to keep track of what you need to do.'
+                  : 'Switch to all tasks or add a new one.'}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={filter === 'all' ? openNewTask : () => setFilter('all')}
+              style={({ pressed }) => [
+                styles.emptyCtaButton,
+                pressed && styles.newTaskButtonPressed,
+              ]}
+            >
+              <Text style={styles.newTaskButtonLabel}>
+                {filter === 'all' ? 'Create task' : 'Show all tasks'}
+              </Text>
+            </Pressable>
           </View>
         ) : (
-          <FlatList
-            data={tasks}
-            keyExtractor={(item) => item.id}
+          <ScrollView
             contentContainerStyle={styles.listContent}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
-            renderItem={({ item }) => (
-              <TaskItem
-                task={item}
-                onOpen={openTask}
-                onToggle={handleToggleTask}
-                onDelete={handleRequestDelete}
-              />
+          >
+            {filter === 'all' ? (
+              <>
+                <SectionBlock
+                  title="To do"
+                  items={todoTasks}
+                  styles={styles}
+                  onOpen={openTask}
+                  onToggle={handleToggleTask}
+                />
+                <SectionBlock
+                  title="In progress"
+                  items={inProgressTasks}
+                  styles={styles}
+                  onOpen={openTask}
+                  onToggle={handleToggleTask}
+                />
+                <SectionBlock
+                  title="Completed"
+                  items={completedTasks}
+                  styles={styles}
+                  onOpen={openTask}
+                  onToggle={handleToggleTask}
+                />
+              </>
+            ) : (
+              tasks.map((item) => (
+                <TaskItem
+                  key={item.id}
+                  task={item}
+                  onOpen={openTask}
+                  onToggle={handleToggleTask}
+                />
+              ))
             )}
-          />
+          </ScrollView>
         )}
       </View>
     </SafeAreaView>

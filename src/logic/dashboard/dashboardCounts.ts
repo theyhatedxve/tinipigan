@@ -1,4 +1,14 @@
+import type { Href } from 'expo-router';
 import { getActiveDatabase } from '../database/connection';
+
+export type DashboardUpNextItem = {
+  id: string;
+  kind: 'task' | 'event';
+  icon: string;
+  title: string;
+  subtitle: string;
+  route: Href;
+};
 
 export type DashboardCounts = {
   openTasks: number;
@@ -77,5 +87,101 @@ export async function loadDashboardCounts(): Promise<DashboardCounts> {
     };
   } catch {
     return EMPTY_DASHBOARD_COUNTS;
+  }
+}
+
+function isSameLocalDay(aMs: number, bMs: number): boolean {
+  const a = new Date(aMs);
+  const b = new Date(bMs);
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
+}
+
+function formatShortTime(timestampMs: number): string {
+  return new Date(timestampMs).toLocaleTimeString([], {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
+function formatShortDate(timestampMs: number): string {
+  return new Date(timestampMs).toLocaleDateString([], {
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+export async function loadDashboardUpNext(): Promise<DashboardUpNextItem[]> {
+  const db = getActiveDatabase();
+  if (!db) return [];
+
+  const now = Date.now();
+  const items: DashboardUpNextItem[] = [];
+
+  try {
+    const [nextTask, nextEvent] = await Promise.all([
+      db.getFirstAsync<{ id: string; title: string; dueAt: number | null }>(
+        `SELECT id, title, due_at AS dueAt
+         FROM tasks
+         WHERE deleted_at IS NULL AND status IN ('open', 'in_progress')
+         ORDER BY due_at IS NULL, due_at ASC, created_at DESC
+         LIMIT 1;`
+      ),
+      db.getFirstAsync<{
+        id: string;
+        title: string;
+        startAt: number;
+        allDay: number;
+      }>(
+        `SELECT id, title, start_at AS startAt, all_day AS allDay
+         FROM calendar_events
+         WHERE deleted_at IS NULL AND end_at >= ?
+         ORDER BY start_at ASC
+         LIMIT 1;`,
+        now
+      ),
+    ]);
+
+    if (nextTask) {
+      let dueLabel = 'Open';
+      if (nextTask.dueAt !== null) {
+        dueLabel = isSameLocalDay(nextTask.dueAt, now)
+          ? 'Due today'
+          : `Due ${formatShortDate(nextTask.dueAt)}`;
+      }
+      items.push({
+        id: `task-${nextTask.id}`,
+        kind: 'task',
+        icon: '✓',
+        title: nextTask.title,
+        subtitle: `Task · ${dueLabel}`,
+        route: `/tasks/${nextTask.id}` as Href,
+      });
+    }
+
+    if (nextEvent) {
+      const dayText = isSameLocalDay(nextEvent.startAt, now)
+        ? 'Today'
+        : formatShortDate(nextEvent.startAt);
+      const timeText =
+        nextEvent.allDay === 1
+          ? `${dayText} · All day`
+          : `${dayText}, ${formatShortTime(nextEvent.startAt)}`;
+      items.push({
+        id: `event-${nextEvent.id}`,
+        kind: 'event',
+        icon: '▦',
+        title: nextEvent.title,
+        subtitle: `Event · ${timeText}`,
+        route: `/calendar/${nextEvent.id}` as Href,
+      });
+    }
+
+    return items;
+  } catch {
+    return [];
   }
 }

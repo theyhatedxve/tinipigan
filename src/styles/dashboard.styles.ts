@@ -9,117 +9,198 @@ import {
 } from './theme';
 
 export function getDashboardStyles(palette: ThemeColors, largeText: boolean) {
+  const size = (value: number) => scaleFontSize(value, largeText);
+
   return StyleSheet.create({
     safeArea: {
       flex: 1,
       backgroundColor: palette.background,
     },
     container: {
-      padding: spacing.xl,
-      paddingTop: spacing.xxxl,
-      paddingBottom: 40,
+      paddingHorizontal: spacing.xl,
+      paddingTop: spacing.md,
+      paddingBottom: 32,
     },
-    header: {
-      marginBottom: spacing.xxl,
-    },
-    headerTopRow: {
+    headerRow: {
       flexDirection: 'row',
-      alignItems: 'flex-start',
+      alignItems: 'center',
       justifyContent: 'space-between',
-      gap: spacing.md,
+      marginBottom: spacing.xl,
     },
-    headerTextGroup: {
-      flex: 1,
+    title: {
+      fontSize: size(32),
+      fontWeight: '800',
+      letterSpacing: -0.5,
+      color: palette.text,
     },
     headerActionRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: spacing.sm,
+      gap: spacing.sm + 2,
     },
-    headerActionBtn: {
-      minHeight: 48,
-      minWidth: 48,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-      borderRadius: radius.md,
+    headerIconBtn: {
+      width: 48,
+      height: 48,
+      borderRadius: 14,
       borderWidth: 1,
       borderColor: palette.border,
       backgroundColor: palette.surface,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    headerActionBtnPressed: {
-      opacity: 0.8,
+    headerIconBtnPressed: {
+      opacity: 0.78,
     },
-    headerActionLabel: {
-      fontSize: scaleFontSize(typography.small, largeText),
-      fontWeight: '700',
+    headerIconText: {
+      fontSize: size(20),
       color: palette.primary,
+      fontWeight: '600',
     },
-    eyebrow: {
-      fontSize: scaleFontSize(typography.caption, largeText),
+    heroCard: {
+      backgroundColor: '#2B0D4F',
+      borderRadius: 24,
+      padding: 22,
+      marginBottom: spacing.xxl,
+      overflow: 'hidden',
+    },
+    heroWaveOuter: {
+      position: 'absolute',
+      right: -36,
+      top: -16,
+      width: 170,
+      height: 170,
+      borderRadius: 85,
+      borderWidth: 22,
+      borderColor: 'rgba(157, 78, 221, 0.30)',
+    },
+    heroWaveInner: {
+      position: 'absolute',
+      right: -18,
+      bottom: -64,
+      width: 150,
+      height: 150,
+      borderRadius: 75,
+      borderWidth: 16,
+      borderColor: 'rgba(199, 125, 255, 0.22)',
+    },
+    heroEyebrow: {
+      color: '#D8C7F0',
+      fontSize: size(12),
       fontWeight: '700',
-      letterSpacing: 2,
-      color: palette.primary,
-      marginBottom: 10,
+      letterSpacing: 1.2,
     },
-    title: {
-      fontSize: scaleFontSize(typography.title, largeText),
+    heroTitle: {
+      color: '#FFFFFF',
+      fontSize: size(27),
       fontWeight: '800',
-      color: palette.text,
-    },
-    subtitle: {
-      fontSize: scaleFontSize(typography.body, largeText),
-      color: palette.muted,
+      letterSpacing: -0.4,
       marginTop: spacing.sm,
     },
-    welcomeCard: {
-      backgroundColor: palette.primary,
-      padding: spacing.xxl,
-      borderRadius: radius.xl,
-      marginBottom: 28,
+    heroSummary: {
+      color: '#E5DAFA',
+      fontSize: size(14),
+      marginTop: spacing.sm,
     },
-    welcomeLabel: {
-      color: palette.welcomeEyebrow,
-      fontSize: scaleFontSize(typography.caption, largeText),
+    heroCtaButton: {
+      marginTop: spacing.lg + 2,
+      alignSelf: 'flex-start',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      minHeight: 48,
+      paddingHorizontal: 18,
+      paddingVertical: 12,
+      borderRadius: 14,
+      backgroundColor: '#F3E8FF',
+    },
+    heroCtaPressed: {
+      opacity: 0.88,
+    },
+    heroCtaLabel: {
+      color: '#251A35',
+      fontSize: size(14),
       fontWeight: '700',
-      letterSpacing: 1.5,
     },
-    welcomeTitle: {
-      color: palette.primaryText,
-      fontSize: scaleFontSize(23, largeText),
-      fontWeight: '800',
-      marginTop: spacing.md,
-    },
-    welcomeText: {
-      color: palette.softText,
-      fontSize: scaleFontSize(typography.body, largeText),
-      lineHeight: scaleFontSize(21, largeText),
-      marginTop: 10,
-    },
-    summaryLine: {
-      color: palette.primaryText,
-      fontSize: scaleFontSize(typography.small, largeText),
-      fontWeight: '700',
-      marginTop: spacing.md,
+    heroCtaChevron: {
+      color: '#6D28D9',
+      fontSize: size(18),
+      fontWeight: '600',
     },
     sectionTitle: {
       color: palette.text,
-      fontSize: scaleFontSize(typography.section, largeText),
+      fontSize: size(21),
+      fontWeight: '800',
+      letterSpacing: -0.2,
+      marginBottom: spacing.md,
+    },
+    upNextList: {
+      gap: spacing.md,
+      marginBottom: spacing.xxl,
+    },
+    upNextCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md + 2,
+      paddingHorizontal: spacing.md + 2,
+      paddingVertical: spacing.md + 2,
+      minHeight: 72,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: palette.border,
+      backgroundColor: palette.surface,
+    },
+    upNextCardPressed: {
+      opacity: 0.84,
+      borderColor: palette.primary,
+    },
+    upNextIconTile: {
+      width: 44,
+      height: 44,
+      borderRadius: 14,
+      backgroundColor: palette.primaryLight,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    upNextIconText: {
+      color: palette.primary,
+      fontSize: size(20),
       fontWeight: '700',
-      marginBottom: spacing.lg,
+    },
+    upNextTextWrap: {
+      flex: 1,
+    },
+    upNextTitle: {
+      color: palette.text,
+      fontSize: size(15),
+      fontWeight: '700',
+    },
+    upNextSubtitle: {
+      color: palette.muted,
+      fontSize: size(13),
+      marginTop: 2,
+    },
+    upNextChevron: {
+      color: palette.muted,
+      fontSize: size(20),
+      fontWeight: '500',
+    },
+    emptyUpNextCard: {
+      padding: spacing.lg,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: palette.border,
+      backgroundColor: palette.surface,
+      marginBottom: spacing.xxl,
+    },
+    emptyUpNextText: {
+      color: palette.muted,
+      fontSize: size(14),
     },
     grid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       justifyContent: 'space-between',
       gap: spacing.md + 2,
-    },
-    footer: {
-      color: palette.muted,
-      textAlign: 'center',
-      fontSize: scaleFontSize(typography.small, largeText),
-      marginTop: 36,
     },
   });
 }

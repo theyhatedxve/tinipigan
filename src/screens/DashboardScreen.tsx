@@ -8,7 +8,15 @@ import { useDashboard } from '../logic/dashboard/useDashboard';
 import { getDashboardStyles } from '../styles/dashboard.styles';
 
 export function DashboardScreen() {
-  const { counts, cards, openSettings, lockNow } = useDashboard();
+  const {
+    todayEyebrow,
+    daySummary,
+    upNext,
+    cards,
+    openTodayTasks,
+    openSettings,
+    lockNow,
+  } = useDashboard();
   const { palette, preferences } = usePreferences();
   const styles = getDashboardStyles(palette, preferences.largeText);
 
@@ -18,80 +26,101 @@ export function DashboardScreen() {
         contentContainerStyle={styles.container}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
-          <View style={styles.headerTopRow}>
-            <View style={styles.headerTextGroup}>
-              <Text style={styles.eyebrow}>YOUR PERSONAL SPACE</Text>
-              <Text accessibilityRole="header" style={styles.title}>
-                Tinipigan 💜
-              </Text>
-            </View>
+        <View style={styles.headerRow}>
+          <Text accessibilityRole="header" style={styles.title}>
+            Tinipigan
+          </Text>
 
-            <View style={styles.headerActionRow}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Open Favorites"
-                onPress={() => router.push('/favorites')}
-                style={({ pressed }) => [
-                  styles.headerActionBtn,
-                  pressed && styles.headerActionBtnPressed,
-                ]}
-              >
-                <Text style={styles.headerActionLabel}>★</Text>
-              </Pressable>
+          <View style={styles.headerActionRow}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open Settings"
+              onPress={openSettings}
+              style={({ pressed }) => [
+                styles.headerIconBtn,
+                pressed && styles.headerIconBtnPressed,
+              ]}
+            >
+              <Text style={styles.headerIconText}>⚙</Text>
+            </Pressable>
 
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Open Settings"
-                onPress={openSettings}
-                style={({ pressed }) => [
-                  styles.headerActionBtn,
-                  pressed && styles.headerActionBtnPressed,
-                ]}
-              >
-                <Text style={styles.headerActionLabel}>Settings</Text>
-              </Pressable>
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Lock Tinipigan now"
-                onPress={lockNow}
-                style={({ pressed }) => [
-                  styles.headerActionBtn,
-                  pressed && styles.headerActionBtnPressed,
-                ]}
-              >
-                <Text style={styles.headerActionLabel}>Lock</Text>
-              </Pressable>
-            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Lock Tinipigan now"
+              onPress={lockNow}
+              style={({ pressed }) => [
+                styles.headerIconBtn,
+                pressed && styles.headerIconBtnPressed,
+              ]}
+            >
+              <Text style={styles.headerIconText}>🔒</Text>
+            </Pressable>
           </View>
-
-          <Text style={styles.subtitle}>
-            Everything important, in one place.
-          </Text>
         </View>
 
-        <View style={styles.welcomeCard}>
-          <Text style={styles.welcomeLabel}>WELCOME HOME</Text>
-          <Text style={styles.welcomeTitle}>Your space, your peace.</Text>
-          <Text style={styles.welcomeText}>
-            A personal organizer built for privacy and offline use.
+        <View style={styles.heroCard}>
+          <View style={styles.heroWaveOuter} />
+          <View style={styles.heroWaveInner} />
+
+          <Text style={styles.heroEyebrow}>{todayEyebrow}</Text>
+          <Text accessibilityRole="header" style={styles.heroTitle}>
+            A look at your day
           </Text>
-          <Text style={styles.summaryLine}>
-            {counts.openTasks} open tasks · {counts.upcomingEvents} upcoming
-            events · {counts.savedNotes} notes
-          </Text>
-          <Text style={styles.summaryLine}>
-            {counts.pendingBills > 0
-              ? `${counts.pendingBills} bills due`
-              : `${counts.activeWallets} wallets`}{' '}
-            ·{' '}
-            {counts.dosesDueToday > 0
-              ? `${counts.dosesDueToday} doses today`
-              : `${counts.activeMedications} meds`}{' '}
-            · {counts.vaultItems} vault · {counts.favoriteCount} ★
-          </Text>
+          <Text style={styles.heroSummary}>{daySummary}</Text>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="View today's tasks"
+            onPress={openTodayTasks}
+            style={({ pressed }) => [
+              styles.heroCtaButton,
+              pressed && styles.heroCtaPressed,
+            ]}
+          >
+            <Text style={styles.heroCtaLabel}>View today’s tasks</Text>
+            <Text style={styles.heroCtaChevron}>›</Text>
+          </Pressable>
         </View>
+
+        <Text accessibilityRole="header" style={styles.sectionTitle}>
+          Up next
+        </Text>
+
+        {upNext.length === 0 ? (
+          <View style={styles.emptyUpNextCard}>
+            <Text style={styles.emptyUpNextText}>
+              You’re all caught up. Add a task or event to see it here.
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.upNextList}>
+            {upNext.map((item) => (
+              <Pressable
+                key={item.id}
+                accessibilityRole="button"
+                accessibilityLabel={`${item.title}. ${item.subtitle}.`}
+                onPress={() => router.push(item.route)}
+                style={({ pressed }) => [
+                  styles.upNextCard,
+                  pressed && styles.upNextCardPressed,
+                ]}
+              >
+                <View style={styles.upNextIconTile}>
+                  <Text style={styles.upNextIconText}>{item.icon}</Text>
+                </View>
+                <View style={styles.upNextTextWrap}>
+                  <Text style={styles.upNextTitle} numberOfLines={1}>
+                    {item.title}
+                  </Text>
+                  <Text style={styles.upNextSubtitle} numberOfLines={1}>
+                    {item.subtitle}
+                  </Text>
+                </View>
+                <Text style={styles.upNextChevron}>›</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
 
         <Text accessibilityRole="header" style={styles.sectionTitle}>
           Your Space
@@ -109,8 +138,6 @@ export function DashboardScreen() {
             />
           ))}
         </View>
-
-        <Text style={styles.footer}>Made with care. Kept with love.</Text>
       </ScrollView>
     </SafeAreaView>
   );
