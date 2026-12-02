@@ -117,22 +117,41 @@ export function getVaultStyles(
       gap: 8,
     },
     tagChip: {
-      paddingHorizontal: 12,
+      minHeight: 36,
+      paddingHorizontal: 14,
       paddingVertical: 6,
       borderRadius: 999,
       backgroundColor: chipIdleBg,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     tagChipActive: {
       backgroundColor: chipActiveBg,
     },
     tagChipText: {
-      fontSize: size(12),
+      fontSize: size(13),
       fontWeight: '600',
       color: palette.muted,
+      textAlign: 'center',
+      includeFontPadding: false,
     },
     tagChipTextActive: {
       color: palette.primary,
       fontWeight: '700',
+    },
+    folderChip: {
+      height: 46,
+      paddingHorizontal: 14,
+      borderRadius: 12,
+      backgroundColor: insetBg,
+      borderWidth: 1,
+      borderColor: palette.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    folderChipActive: {
+      backgroundColor: chipActiveBg,
+      borderColor: palette.primary,
     },
     content: {
       paddingHorizontal: 18,

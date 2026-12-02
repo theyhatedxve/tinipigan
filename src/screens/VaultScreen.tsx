@@ -595,14 +595,14 @@ function UnlockedVaultScreen() {
                   <ScrollView
                     horizontal
                     showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={{ gap: 6 }}
+                    contentContainerStyle={{ gap: 8, alignItems: 'center' }}
                   >
                     <Pressable
                       accessibilityRole="button"
                       onPress={() => vault.setFolderId(null)}
                       style={[
-                        styles.tagChip,
-                        vault.folderId === null && styles.tagChipActive,
+                        styles.folderChip,
+                        vault.folderId === null && styles.folderChipActive,
                       ]}
                     >
                       <Text
@@ -622,8 +622,8 @@ function UnlockedVaultScreen() {
                           accessibilityRole="button"
                           onPress={() => vault.setFolderId(folder.id)}
                           style={[
-                            styles.tagChip,
-                            active && styles.tagChipActive,
+                            styles.folderChip,
+                            active && styles.folderChipActive,
                           ]}
                         >
                           <Text
