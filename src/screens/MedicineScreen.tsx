@@ -149,6 +149,14 @@ function UnlockedMedicineScreen() {
           Personal tracking only. Follow your clinician&apos;s instructions.
         </Text>
 
+        <View style={styles.choices}>
+          <Button
+            styles={styles}
+            title="Dose history"
+            onPress={() => router.push('/medicine/history')}
+          />
+        </View>
+
         {med.busy ? (
           <ActivityIndicator
             accessibilityLabel="Updating medications"

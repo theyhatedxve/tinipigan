@@ -12,6 +12,20 @@ export type StockMovementType = 'restock' | 'consumed' | 'correction' | 'discard
 
 export const MAX_SCHEDULE_EXPAND_DAYS = 31;
 
+// Unresolved doses past scheduled/snoozed time + 2 hours transition to 'missed' (never auto-taken).
+export const MISSED_DOSE_GRACE_MINUTES = 120;
+
+export function isDoseOverdueMissed(
+  scheduledAt: number,
+  snoozeUntil: number | null,
+  nowMs = Date.now(),
+  graceMinutes = MISSED_DOSE_GRACE_MINUTES
+): boolean {
+  const effectiveDue =
+    snoozeUntil !== null && snoozeUntil > scheduledAt ? snoozeUntil : scheduledAt;
+  return nowMs > effectiveDue + graceMinutes * 60_000;
+}
+
 export function localIsoDate(date = new Date()): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');

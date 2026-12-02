@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
   listTodayDoseOccurrences,
+  reconcileMissedDoses,
   recordDoseAction,
   syncUpcomingDoseOccurrences,
   type DoseOccurrenceView,
@@ -48,6 +49,7 @@ export function useMedicine() {
       setError(sync.error);
       return;
     }
+    await reconcileMissedDoses();
 
     const [medsResult, dosesResult] = await Promise.all([
       listMedicationsWithSchedules(),
