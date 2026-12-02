@@ -1,9 +1,10 @@
+import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon } from '../components/AppIcon';
 import { IncomeAreaChart } from '../components/IncomeAreaChart';
-import { ModuleCard } from '../components/ModuleCard';
+import { SidebarDrawer } from '../components/SidebarDrawer';
 import { usePreferences } from '../context/PreferencesContext';
 import { useDashboard } from '../logic/dashboard/useDashboard';
 import { formatMinorToMoney } from '../logic/finance/moneyMath';
@@ -22,7 +23,6 @@ export function DashboardScreen() {
     removeClockCity,
     protectionChecks,
     readyCheckCount,
-    cards,
     openTasks,
     openNotes,
     openVault,
@@ -34,6 +34,7 @@ export function DashboardScreen() {
   } = useDashboard();
   const { palette, isDark, preferences } = usePreferences();
   const styles = getDashboardStyles(palette, preferences.largeText, isDark);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const protectionPct = Math.round(
     (readyCheckCount / Math.max(1, protectionChecks.length)) * 100
@@ -41,12 +42,32 @@ export function DashboardScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <SidebarDrawer
+        visible={sidebarOpen}
+        counts={counts}
+        onClose={() => setSidebarOpen(false)}
+        onOpenSettings={openSettings}
+        onLockNow={lockNow}
+      />
+
       <ScrollView
         contentContainerStyle={styles.container}
         showsVerticalScrollIndicator={false}
       >
         {/* Header & Greeting */}
         <View style={styles.headerRow}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open sidebar menu"
+            onPress={() => setSidebarOpen(true)}
+            style={({ pressed }) => [
+              styles.headerIconBtn,
+              pressed && styles.headerIconBtnPressed,
+            ]}
+          >
+            <AppIcon name="menu" color={palette.primary} size={20} />
+          </Pressable>
+
           <View style={styles.headerTextWrap}>
             <Text accessibilityRole="header" style={styles.greetingTitle}>
               {greeting}
@@ -57,18 +78,6 @@ export function DashboardScreen() {
           </View>
 
           <View style={styles.headerActionRow}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Open Settings"
-              onPress={openSettings}
-              style={({ pressed }) => [
-                styles.headerIconBtn,
-                pressed && styles.headerIconBtnPressed,
-              ]}
-            >
-              <AppIcon name="settings" color={palette.primary} size={20} />
-            </Pressable>
-
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Lock Tinipigan now"
@@ -418,24 +427,6 @@ export function DashboardScreen() {
           >
             <Text style={styles.backupCtaLabel}>Create Backup</Text>
           </Pressable>
-        </View>
-
-        {/* Quick Modules Grid */}
-        <Text accessibilityRole="header" style={styles.sectionTitle}>
-          Your Space
-        </Text>
-
-        <View style={styles.grid}>
-          {cards.map((card) => (
-            <ModuleCard
-              key={card.key}
-              icon={card.icon}
-              title={card.title}
-              description={card.description}
-              statusText={card.statusText}
-              onPress={card.onPress}
-            />
-          ))}
         </View>
       </ScrollView>
     </SafeAreaView>

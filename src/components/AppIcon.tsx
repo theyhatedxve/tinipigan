@@ -13,8 +13,11 @@ import {
   Folder,
   Home,
   KeyRound,
+  LayoutGrid,
   Lock,
+  Menu,
   Minus,
+  Moon,
   Pencil,
   Pill,
   Pin,
@@ -26,6 +29,7 @@ import {
   ShieldCheck,
   SquareCheck,
   Star,
+  Sun,
   Trash2,
   TrendingUp,
   Wallet,
@@ -64,7 +68,11 @@ export type AppIconName =
   | 'key-round'
   | 'trending-up'
   | 'clock'
-  | 'shield-check';
+  | 'shield-check'
+  | 'menu'
+  | 'moon'
+  | 'sun'
+  | 'layout-grid';
 
 const ICON_MAP: Record<AppIconName, LucideIcon> = {
   home: Home,
@@ -98,6 +106,10 @@ const ICON_MAP: Record<AppIconName, LucideIcon> = {
   'trending-up': TrendingUp,
   clock: Clock,
   'shield-check': ShieldCheck,
+  menu: Menu,
+  moon: Moon,
+  sun: Sun,
+  'layout-grid': LayoutGrid,
 };
 
 export type AppIconProps = {
