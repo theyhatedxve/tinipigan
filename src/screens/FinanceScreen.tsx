@@ -130,6 +130,16 @@ function Overview({ styles, finance }: { styles: Styles; finance: Finance }) {
           label="Spending calculator"
           onPress={() => router.push('/finance/calculator')}
         />
+        <Action
+          styles={styles}
+          label="Savings goals"
+          onPress={() => router.push('/finance/goals')}
+        />
+        <Action
+          styles={styles}
+          label="Reports & search"
+          onPress={() => router.push('/finance/reports')}
+        />
       </View>
 
       <View style={styles.section}>
