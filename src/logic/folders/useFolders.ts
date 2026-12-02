@@ -1,25 +1,40 @@
 import { router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 
-import { confirmFolderDelete, type FolderSummary } from './folderLogic';
-import { listFolders, softDeleteFolder } from './folderRepository';
+import {
+  confirmFolderDelete,
+  getRecordRoute,
+  type FolderSummary,
+  type PickableRecord,
+} from './folderLogic';
+import {
+  listFolders,
+  listTopLevelUnfiledItems,
+  softDeleteFolder,
+} from './folderRepository';
 
 export function useFolders() {
   const isFocused = useIsFocused();
   const [folders, setFolders] = useState<FolderSummary[]>([]);
+  const [topLevelItems, setTopLevelItems] = useState<PickableRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   async function refreshFolders() {
-    const result = await listFolders();
-    if (!result.ok) {
-      setErrorMessage(result.error);
+    const [foldersRes, unfiledRes] = await Promise.all([
+      listFolders(),
+      listTopLevelUnfiledItems(),
+    ]);
+
+    if (!foldersRes.ok) {
+      setErrorMessage(foldersRes.error);
       setIsLoading(false);
       return;
     }
 
     setErrorMessage(null);
-    setFolders(result.data);
+    setFolders(foldersRes.data);
+    setTopLevelItems(unfiledRes.ok ? unfiledRes.data : []);
     setIsLoading(false);
   }
 
@@ -29,14 +44,18 @@ export function useFolders() {
     let isMounted = true;
 
     async function load() {
-      const result = await listFolders();
+      const [foldersRes, unfiledRes] = await Promise.all([
+        listFolders(),
+        listTopLevelUnfiledItems(),
+      ]);
       if (!isMounted) return;
 
-      if (!result.ok) {
-        setErrorMessage(result.error);
+      if (!foldersRes.ok) {
+        setErrorMessage(foldersRes.error);
       } else {
         setErrorMessage(null);
-        setFolders(result.data);
+        setFolders(foldersRes.data);
+        setTopLevelItems(unfiledRes.ok ? unfiledRes.data : []);
       }
       setIsLoading(false);
     }
@@ -56,6 +75,10 @@ export function useFolders() {
     router.push(`/folders/${folderId}`);
   }
 
+  function openTopLevelItem(item: PickableRecord) {
+    router.push(getRecordRoute(item.targetType, item.targetId));
+  }
+
   function handleRequestDelete(folder: FolderSummary) {
     confirmFolderDelete(folder.name, async () => {
       const result = await softDeleteFolder(folder.id);
@@ -69,10 +92,12 @@ export function useFolders() {
 
   return {
     folders,
+    topLevelItems,
     isLoading,
     errorMessage,
     openNewFolder,
     openFolder,
+    openTopLevelItem,
     handleRequestDelete,
   };
 }

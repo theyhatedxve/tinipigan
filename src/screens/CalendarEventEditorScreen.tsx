@@ -12,11 +12,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppButton } from '../components/AppButton';
+import { AppIcon } from '../components/AppIcon';
 import { RelatedRecordsSection } from '../components/RelatedRecordsSection';
+import { usePreferences } from '../context/PreferencesContext';
 import { REMINDER_OFFSET_CHOICES } from '../logic/calendar/calendarLogic';
 import { useCalendarEditor } from '../logic/calendar/useCalendarEditor';
-import { calendarStyles as styles } from '../styles/calendar.styles';
-import { colors } from '../styles/theme';
+import { getCalendarStyles } from '../styles/calendar.styles';
 
 export type CalendarEventEditorScreenProps = {
   eventId?: string;
@@ -25,6 +26,9 @@ export type CalendarEventEditorScreenProps = {
 export function CalendarEventEditorScreen({
   eventId,
 }: CalendarEventEditorScreenProps) {
+  const { palette, isDark, preferences } = usePreferences();
+  const styles = getCalendarStyles(palette, isDark, preferences.largeText);
+
   const {
     isCreatingNew,
     title,
@@ -59,7 +63,7 @@ export function CalendarEventEditorScreen({
     return (
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.centerState}>
-          <ActivityIndicator color={colors.primary} size="large" />
+          <ActivityIndicator color={palette.primary} size="large" />
         </View>
       </SafeAreaView>
     );
@@ -87,48 +91,37 @@ export function CalendarEventEditorScreen({
         style={styles.editorKeyboardWrap}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={styles.editorTopBar}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Cancel and go back"
-            onPress={goBackToList}
-            style={styles.topBarButton}
-          >
-            <Text style={styles.topBarBackLabel}>← Back</Text>
-          </Pressable>
-
-          <View style={styles.topBarActionGroup}>
-            {!isCreatingNew ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Delete event"
-                onPress={handleDelete}
-                style={styles.topBarButton}
-              >
-                <Text style={styles.topBarDeleteLabel}>Delete</Text>
-              </Pressable>
-            ) : null}
-
+        <View style={styles.editorHeaderRow}>
+          <View style={styles.editorHeaderLeft}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Save event"
-              disabled={isSaving}
-              onPress={handleSave}
-              style={({ pressed }) => [
-                styles.primaryAction,
-                pressed && styles.primaryActionPressed,
-              ]}
+              accessibilityLabel="Back to Calendar"
+              onPress={goBackToList}
+              style={styles.backIconButton}
             >
-              <Text style={styles.primaryActionLabel}>
-                {isSaving ? 'Saving...' : 'Save'}
-              </Text>
+              <AppIcon name="arrow-left" color={palette.text} size={20} />
             </Pressable>
+            <Text accessibilityRole="header" style={styles.editorTitle}>
+              {isCreatingNew ? 'New event' : 'Edit event'}
+            </Text>
           </View>
+
+          {!isCreatingNew ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Delete event"
+              onPress={handleDelete}
+              style={styles.deleteIconButton}
+            >
+              <AppIcon name="trash" color={palette.danger} size={18} />
+            </Pressable>
+          ) : null}
         </View>
 
         <ScrollView
           contentContainerStyle={styles.editorScrollContent}
           keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
           {errorMessage ? (
             <View style={styles.errorBanner} accessibilityRole="alert">
@@ -137,12 +130,12 @@ export function CalendarEventEditorScreen({
           ) : null}
 
           <View style={styles.sectionCard}>
-            <Text style={styles.fieldLabel}>Event Title</Text>
+            <Text style={styles.fieldLabel}>Event title</Text>
             <TextInput
               accessibilityLabel="Event title"
               onChangeText={setTitle}
-              placeholder="e.g., Dentist appointment"
-              placeholderTextColor={colors.muted}
+              placeholder="e.g., Study session"
+              placeholderTextColor={palette.muted}
               style={styles.textInput}
               value={title}
             />
@@ -151,8 +144,8 @@ export function CalendarEventEditorScreen({
             <TextInput
               accessibilityLabel="Event location"
               onChangeText={setLocationText}
-              placeholder="Clinic, room, or address"
-              placeholderTextColor={colors.muted}
+              placeholder="Room, clinic, or address"
+              placeholderTextColor={palette.muted}
               style={styles.textInput}
               value={locationText}
             />
@@ -163,7 +156,7 @@ export function CalendarEventEditorScreen({
               multiline
               onChangeText={setDescription}
               placeholder="Notes for this event..."
-              placeholderTextColor={colors.muted}
+              placeholderTextColor={palette.muted}
               style={[styles.textInput, styles.descriptionInput]}
               value={description}
             />
@@ -181,8 +174,8 @@ export function CalendarEventEditorScreen({
                 accessibilityLabel="All-day event"
                 onValueChange={setAllDay}
                 trackColor={{
-                  false: colors.border,
-                  true: colors.primary,
+                  false: palette.border,
+                  true: palette.primary,
                 }}
                 value={allDay}
               />
@@ -223,7 +216,7 @@ export function CalendarEventEditorScreen({
                   autoCorrect={false}
                   onChangeText={setStartDateText}
                   placeholder="2026-12-01"
-                  placeholderTextColor={colors.muted}
+                  placeholderTextColor={palette.muted}
                   style={styles.textInput}
                   value={startDateText}
                 />
@@ -238,7 +231,7 @@ export function CalendarEventEditorScreen({
                     autoCorrect={false}
                     onChangeText={setStartTimeText}
                     placeholder="09:00"
-                    placeholderTextColor={colors.muted}
+                    placeholderTextColor={palette.muted}
                     style={styles.textInput}
                     value={startTimeText}
                   />
@@ -255,7 +248,7 @@ export function CalendarEventEditorScreen({
                   autoCorrect={false}
                   onChangeText={setEndDateText}
                   placeholder="2026-12-01"
-                  placeholderTextColor={colors.muted}
+                  placeholderTextColor={palette.muted}
                   style={styles.textInput}
                   value={endDateText}
                 />
@@ -270,7 +263,7 @@ export function CalendarEventEditorScreen({
                     autoCorrect={false}
                     onChangeText={setEndTimeText}
                     placeholder="10:00"
-                    placeholderTextColor={colors.muted}
+                    placeholderTextColor={palette.muted}
                     style={styles.textInput}
                     value={endTimeText}
                   />
@@ -313,18 +306,31 @@ export function CalendarEventEditorScreen({
             </View>
           </View>
 
-          <AppButton
-            disabled={isSaving}
-            onPress={handleSave}
-            title={isSaving ? 'Saving event...' : 'Save Event'}
-          />
-
           <RelatedRecordsSection
             recordType="calendar_event"
             recordId={eventId ?? ''}
             enabled={!isCreatingNew && Boolean(eventId)}
           />
         </ScrollView>
+
+        <View style={styles.editorFooter}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: isSaving }}
+            disabled={isSaving}
+            onPress={() => {
+              void handleSave();
+            }}
+            style={({ pressed }) => [
+              styles.saveButtonReady,
+              pressed && styles.primaryActionPressed,
+            ]}
+          >
+            <Text style={styles.saveButtonReadyLabel}>
+              {isSaving ? 'Saving event…' : 'Save event'}
+            </Text>
+          </Pressable>
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

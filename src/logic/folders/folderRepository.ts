@@ -498,3 +498,59 @@ export async function deleteRecordLink(
     return fail('Could not remove link.');
   }
 }
+
+export async function listTopLevelUnfiledItems(): Promise<
+  ActionResult<PickableRecord[]>
+> {
+  const db = getActiveDatabase();
+  if (!db) return fail('Database is locked.');
+
+  try {
+    const rows = await db.getAllAsync<PickableRow>(
+      `SELECT target_type, target_id, title FROM (
+         SELECT 'note' AS target_type, n.id AS target_id,
+           CASE WHEN TRIM(n.title) = '' THEN 'Untitled note' ELSE n.title END AS title,
+           n.updated_at AS sort_at
+         FROM notes n
+         WHERE n.deleted_at IS NULL
+           AND NOT EXISTS (
+             SELECT 1 FROM folder_memberships m
+             JOIN folders f ON f.id = m.folder_id AND f.deleted_at IS NULL
+             WHERE m.target_type = 'note' AND m.target_id = n.id
+           )
+         UNION ALL
+         SELECT 'task' AS target_type, t.id AS target_id, t.title AS title,
+           t.updated_at AS sort_at
+         FROM tasks t
+         WHERE t.deleted_at IS NULL AND t.status != 'archived'
+           AND NOT EXISTS (
+             SELECT 1 FROM folder_memberships m
+             JOIN folders f ON f.id = m.folder_id AND f.deleted_at IS NULL
+             WHERE m.target_type = 'task' AND m.target_id = t.id
+           )
+         UNION ALL
+         SELECT 'calendar_event' AS target_type, e.id AS target_id, e.title AS title,
+           e.updated_at AS sort_at
+         FROM calendar_events e
+         WHERE e.deleted_at IS NULL
+           AND NOT EXISTS (
+             SELECT 1 FROM folder_memberships m
+             JOIN folders f ON f.id = m.folder_id AND f.deleted_at IS NULL
+             WHERE m.target_type = 'calendar_event' AND m.target_id = e.id
+           )
+       )
+       ORDER BY sort_at DESC
+       LIMIT 10;`
+    );
+
+    return ok(
+      rows.map((row) => ({
+        targetType: row.target_type,
+        targetId: row.target_id,
+        title: row.title,
+      }))
+    );
+  } catch {
+    return fail('Could not load top-level items.');
+  }
+}

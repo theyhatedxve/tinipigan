@@ -11,13 +11,14 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppButton } from '../components/AppButton';
+import { AppIcon } from '../components/AppIcon';
+import { usePreferences } from '../context/PreferencesContext';
 import {
   getRecordTypeLabel,
   type OrganizableRecordType,
 } from '../logic/folders/folderLogic';
 import { useFolderDetail } from '../logic/folders/useFolderDetail';
-import { foldersStyles as styles } from '../styles/folders.styles';
-import { colors } from '../styles/theme';
+import { getFoldersStyles } from '../styles/folders.styles';
 
 export type FolderDetailScreenProps = {
   folderId?: string;
@@ -32,6 +33,9 @@ const PICKER_FILTERS: { key: 'all' | OrganizableRecordType; label: string }[] =
   ];
 
 export function FolderDetailScreen({ folderId }: FolderDetailScreenProps) {
+  const { palette, isDark, preferences } = usePreferences();
+  const styles = getFoldersStyles(palette, isDark, preferences.largeText);
+
   const {
     isCreatingNew,
     name,
@@ -63,7 +67,7 @@ export function FolderDetailScreen({ folderId }: FolderDetailScreenProps) {
     return (
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.centerState}>
-          <ActivityIndicator color={colors.primary} size="large" />
+          <ActivityIndicator color={palette.primary} size="large" />
         </View>
       </SafeAreaView>
     );
@@ -91,48 +95,37 @@ export function FolderDetailScreen({ folderId }: FolderDetailScreenProps) {
         style={styles.editorKeyboardWrap}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={styles.editorTopBar}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Back to folders"
-            onPress={goBackToList}
-            style={styles.topBarButton}
-          >
-            <Text style={styles.topBarBackLabel}>← Back</Text>
-          </Pressable>
-
-          <View style={styles.topBarActionGroup}>
-            {!isCreatingNew ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Delete folder"
-                onPress={handleDeleteFolder}
-                style={styles.topBarButton}
-              >
-                <Text style={styles.topBarDeleteLabel}>Delete</Text>
-              </Pressable>
-            ) : null}
-
+        <View style={styles.editorHeaderRow}>
+          <View style={styles.editorHeaderLeft}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Save folder"
-              disabled={isSaving}
-              onPress={handleSaveFolder}
-              style={({ pressed }) => [
-                styles.primaryAction,
-                pressed && styles.primaryActionPressed,
-              ]}
+              accessibilityLabel="Back to folders"
+              onPress={goBackToList}
+              style={styles.backIconButton}
             >
-              <Text style={styles.primaryActionLabel}>
-                {isSaving ? 'Saving...' : 'Save'}
-              </Text>
+              <AppIcon name="arrow-left" color={palette.text} size={20} />
             </Pressable>
+            <Text accessibilityRole="header" style={styles.editorTitle}>
+              {isCreatingNew ? 'New folder' : 'Folder'}
+            </Text>
           </View>
+
+          {!isCreatingNew ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Delete folder"
+              onPress={handleDeleteFolder}
+              style={styles.deleteIconButton}
+            >
+              <AppIcon name="trash" color={palette.danger} size={18} />
+            </Pressable>
+          ) : null}
         </View>
 
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
           {errorMessage ? (
             <View style={styles.errorBanner} accessibilityRole="alert">
@@ -141,17 +134,17 @@ export function FolderDetailScreen({ folderId }: FolderDetailScreenProps) {
           ) : null}
 
           <View style={styles.sectionCard}>
-            <Text style={styles.fieldLabel}>Folder Name</Text>
+            <Text style={styles.fieldLabel}>Folder name</Text>
             <TextInput
               accessibilityLabel="Folder name"
               onChangeText={setName}
               placeholder="e.g., School, Work, Personal"
-              placeholderTextColor={colors.muted}
+              placeholderTextColor={palette.muted}
               style={styles.textInput}
               value={name}
             />
 
-            <Text style={styles.fieldLabel}>Parent Folder (optional)</Text>
+            <Text style={styles.fieldLabel}>Parent folder (optional)</Text>
             <View style={styles.chipsWrap}>
               <Pressable
                 accessibilityRole="button"
@@ -221,22 +214,22 @@ export function FolderDetailScreen({ folderId }: FolderDetailScreenProps) {
           {!isCreatingNew ? (
             <View style={styles.sectionCard}>
               <View style={styles.sectionHeaderRow}>
-                <Text style={styles.fieldLabel}>Items in Folder</Text>
+                <Text style={styles.fieldLabel}>Items in folder</Text>
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => setShowPicker(!showPicker)}
                   style={styles.secondarySmallBtn}
                 >
                   <Text style={styles.secondarySmallBtnLabel}>
-                    {showPicker ? 'Close' : '+ Add Item'}
+                    {showPicker ? 'Close' : '+ Add item'}
                   </Text>
                 </Pressable>
               </View>
 
               {items.length === 0 ? (
                 <Text style={styles.hintText}>
-                  No items assigned yet. Tap "+ Add Item" to include notes,
-                  tasks, or events.
+                  No items assigned yet. Tap &ldquo;+ Add item&rdquo; to include
+                  notes, tasks, or events.
                 </Text>
               ) : (
                 items.map((item) => (
@@ -262,7 +255,7 @@ export function FolderDetailScreen({ folderId }: FolderDetailScreenProps) {
                       onPress={() => handleRemoveMember(item)}
                       style={styles.unlinkButton}
                     >
-                      <Text style={styles.deleteText}>✕</Text>
+                      <AppIcon name="x" color={palette.danger} size={16} />
                     </Pressable>
                   </View>
                 ))
@@ -324,14 +317,31 @@ export function FolderDetailScreen({ folderId }: FolderDetailScreenProps) {
                 </View>
               ) : null}
             </View>
-          ) : (
-            <AppButton
-              disabled={isSaving}
-              onPress={handleSaveFolder}
-              title={isSaving ? 'Creating folder...' : 'Create Folder'}
-            />
-          )}
+          ) : null}
         </ScrollView>
+
+        <View style={styles.editorFooter}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: isSaving }}
+            disabled={isSaving}
+            onPress={() => {
+              void handleSaveFolder();
+            }}
+            style={({ pressed }) => [
+              styles.saveButtonReady,
+              pressed && styles.primaryActionPressed,
+            ]}
+          >
+            <Text style={styles.saveButtonReadyLabel}>
+              {isSaving
+                ? 'Saving folder…'
+                : isCreatingNew
+                  ? 'Create folder'
+                  : 'Save folder'}
+            </Text>
+          </Pressable>
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

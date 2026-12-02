@@ -1,17 +1,21 @@
 import {
   ActivityIndicator,
-  FlatList,
   Pressable,
+  ScrollView,
   Text,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppIcon } from '../components/AppIcon';
 import { EventCard } from '../components/EventCard';
-import type { CalendarFilter } from '../logic/calendar/calendarLogic';
+import { usePreferences } from '../context/PreferencesContext';
+import type {
+  CalendarEventSummary,
+  CalendarFilter,
+} from '../logic/calendar/calendarLogic';
 import { useCalendar } from '../logic/calendar/useCalendar';
-import { calendarStyles as styles } from '../styles/calendar.styles';
-import { colors } from '../styles/theme';
+import { getCalendarStyles } from '../styles/calendar.styles';
 
 const FILTER_OPTIONS: { key: CalendarFilter; label: string }[] = [
   { key: 'upcoming', label: 'Upcoming' },
@@ -20,19 +24,82 @@ const FILTER_OPTIONS: { key: CalendarFilter; label: string }[] = [
   { key: 'past', label: 'Past' },
 ];
 
+type DaySection = {
+  key: string;
+  heading: string;
+  dateLabel: string;
+  items: CalendarEventSummary[];
+};
+
+function groupEventsByDay(events: CalendarEventSummary[]): DaySection[] {
+  const now = new Date();
+  const startOfToday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate()
+  ).getTime();
+
+  const map = new Map<string, DaySection>();
+
+  for (const event of events) {
+    const start = new Date(event.startAt);
+    const dayStart = new Date(
+      start.getFullYear(),
+      start.getMonth(),
+      start.getDate()
+    ).getTime();
+    const key = `${start.getFullYear()}-${start.getMonth()}-${start.getDate()}`;
+
+    if (!map.has(key)) {
+      const diffDays = Math.round(
+        (dayStart - startOfToday) / (24 * 60 * 60 * 1000)
+      );
+      const shortDate = start.toLocaleDateString('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+      });
+
+      let heading = start.toLocaleDateString('en-US', {
+        weekday: 'long',
+      });
+      if (diffDays === 0) heading = 'Today';
+      else if (diffDays === 1) heading = 'Tomorrow';
+      else if (diffDays === -1) heading = 'Yesterday';
+
+      map.set(key, {
+        key,
+        heading,
+        dateLabel: shortDate,
+        items: [],
+      });
+    }
+
+    map.get(key)?.items.push(event);
+  }
+
+  return Array.from(map.values());
+}
+
 export function CalendarScreen() {
+  const { palette, isDark, preferences } = usePreferences();
+  const styles = getCalendarStyles(palette, isDark, preferences.largeText);
+
   const {
     events,
     filter,
     setFilter,
     isLoading,
     errorMessage,
-    upcomingCount,
-    todayCount,
     openNewEvent,
     openEvent,
-    handleRequestDelete,
   } = useCalendar();
+
+  const monthHeading = new Date().toLocaleDateString('en-US', {
+    month: 'long',
+    year: 'numeric',
+  });
+  const sections = groupEventsByDay(events);
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -42,9 +109,7 @@ export function CalendarScreen() {
             <Text accessibilityRole="header" style={styles.headerTitle}>
               Calendar
             </Text>
-            <Text style={styles.headerSubtitle}>
-              {todayCount} today · {upcomingCount} upcoming
-            </Text>
+            <Text style={styles.headerSubtitle}>{monthHeading}</Text>
           </View>
 
           <Pressable
@@ -56,7 +121,7 @@ export function CalendarScreen() {
               pressed && styles.primaryActionPressed,
             ]}
           >
-            <Text style={styles.primaryActionLabel}>+ New</Text>
+            <Text style={styles.primaryActionLabel}>+ New event</Text>
           </Pressable>
         </View>
 
@@ -92,31 +157,59 @@ export function CalendarScreen() {
 
         {isLoading ? (
           <View style={styles.centerState}>
-            <ActivityIndicator color={colors.primary} size="large" />
+            <ActivityIndicator color={palette.primary} size="large" />
           </View>
         ) : events.length === 0 ? (
-          <View style={styles.centerState}>
-            <Text style={styles.emptyEmoji}>▦</Text>
-            <Text style={styles.emptyTitle}>No events in this view</Text>
-            <Text style={styles.emptyMessage}>
-              Tap "+ New" to schedule an event or local reminder.
+          <View style={styles.emptyCard}>
+            <View style={styles.emptyIconTile}>
+              <AppIcon name="calendar" color={palette.primary} size={24} />
+            </View>
+            <Text style={styles.emptyTitle}>
+              {filter === 'all' ? 'No events yet' : 'No events in this view'}
             </Text>
+            <Text style={styles.emptyMessage}>
+              {filter === 'all'
+                ? 'Schedule an event or reminder to keep track of your days.'
+                : 'Switch to all events or add a new one.'}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={filter === 'all' ? openNewEvent : () => setFilter('all')}
+              style={({ pressed }) => [
+                styles.emptyCtaButton,
+                pressed && styles.primaryActionPressed,
+              ]}
+            >
+              <Text style={styles.primaryActionLabel}>
+                {filter === 'all' ? 'Create event' : 'Show all events'}
+              </Text>
+            </Pressable>
           </View>
         ) : (
-          <FlatList
-            data={events}
-            keyExtractor={(item) => item.id}
+          <ScrollView
             contentContainerStyle={styles.listContent}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
-            renderItem={({ item }) => (
-              <EventCard
-                event={item}
-                onOpen={openEvent}
-                onDelete={handleRequestDelete}
-              />
-            )}
-          />
+          >
+            {sections.map((section) => (
+              <View key={section.key} style={styles.sectionBlock}>
+                <View style={styles.sectionHeaderRow}>
+                  <Text
+                    accessibilityRole="header"
+                    style={styles.sectionHeading}
+                  >
+                    {section.heading}
+                  </Text>
+                  <Text style={styles.sectionDateLabel}>
+                    {section.dateLabel}
+                  </Text>
+                </View>
+                {section.items.map((item) => (
+                  <EventCard key={item.id} event={item} onOpen={openEvent} />
+                ))}
+              </View>
+            ))}
+          </ScrollView>
         )}
       </View>
     </SafeAreaView>
