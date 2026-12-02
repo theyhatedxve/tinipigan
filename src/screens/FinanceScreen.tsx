@@ -76,21 +76,61 @@ function Field({ styles, label, ...props }: TextInputProps & { styles: Styles; l
 function Overview({ styles, finance }: { styles: Styles; finance: Finance }) {
   return (
     <>
+      {finance.summary && finance.summary.currencies.length > 0 ? (
+        <View style={styles.section}>
+          <Text accessibilityRole="header" style={styles.sectionHeading}>
+            Summary · {finance.summary.monthLabel}
+          </Text>
+          <View style={styles.group}>
+            {finance.summary.currencies.map((item, index) => (
+              <View key={item.currencyCode} style={[styles.row, index > 0 && styles.dividedRow]}>
+                <View style={styles.rowTop}>
+                  <Text style={styles.rowTitle}>{item.currencyCode} Wallets</Text>
+                  <Text style={styles.amount}>
+                    {formatMinorToMoney(item.totalWalletMinor, item.currencyCode)}
+                  </Text>
+                </View>
+                <Text style={styles.muted}>
+                  In {formatMinorToMoney(item.monthIncomeMinor, item.currencyCode)} · Out{' '}
+                  {formatMinorToMoney(item.monthExpenseMinor, item.currencyCode)} · Net{' '}
+                  {formatMinorToMoney(item.netMonthMinor, item.currencyCode)}
+                </Text>
+              </View>
+            ))}
+            {finance.summary.pendingBillsCount > 0 ? (
+              <View style={[styles.row, styles.dividedRow]}>
+                <Text style={styles.warningTitle}>
+                  {finance.summary.pendingBillsCount === 1
+                    ? '1 recurring bill pending approval'
+                    : `${finance.summary.pendingBillsCount} recurring bills pending approval`}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        </View>
+      ) : null}
+
       <Action styles={styles} label="New transaction" primary
         disabled={!finance.wallets.some((wallet) => !wallet.isArchived) || finance.busy || !!finance.loadError}
         onPress={() => router.push('/finance/transactions/new')} />
 
-      <Action
-        styles={styles}
-        label="Envelope budget"
-        onPress={() => router.push('/finance/budget')}
-      />
-
-      <Action
-        styles={styles}
-        label="Recurring bills"
-        onPress={() => router.push('/finance/recurring')}
-      />
+      <View style={styles.choices}>
+        <Action
+          styles={styles}
+          label="Envelope budget"
+          onPress={() => router.push('/finance/budget')}
+        />
+        <Action
+          styles={styles}
+          label="Recurring bills"
+          onPress={() => router.push('/finance/recurring')}
+        />
+        <Action
+          styles={styles}
+          label="Spending calculator"
+          onPress={() => router.push('/finance/calculator')}
+        />
+      </View>
 
       <View style={styles.section}>
         <View style={styles.sectionBar}>

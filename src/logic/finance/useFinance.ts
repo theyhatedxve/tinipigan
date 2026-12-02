@@ -9,6 +9,10 @@ import {
   createAccount, createCategory, listAccountBalances, listCategories, updateAccount, updateCategory,
   type AccountBalance, type FinanceCategory,
 } from './financeCatalog';
+import {
+  loadFinanceSummary,
+  type FinanceDashboardSummary,
+} from './financeSummary';
 import type { AccountType, CategoryKind } from './financeTypes';
 import { parseMoneyInputToMinor } from './moneyMath';
 import {
@@ -37,6 +41,7 @@ export function useFinance(page: FinancePage) {
   const [categories, setCategories] = useState<FinanceCategory[]>([]);
   const [envelopes, setEnvelopes] = useState<BudgetEnvelope[]>([]);
   const [activity, setActivity] = useState<FinanceActivity[]>([]);
+  const [summary, setSummary] = useState<FinanceDashboardSummary | null>(null);
   const [limit, setLimit] = useState(ACTIVITY_PAGE);
   const [refresh, setRefresh] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -53,19 +58,21 @@ export function useFinance(page: FinancePage) {
     setLoadError('');
 
     async function load() {
-      const [accounts, income, expenses, envelopeList, history] = await Promise.all([
+      const [accounts, income, expenses, envelopeList, history, summaryResult] = await Promise.all([
         listAccountBalances(page === 'overview' || page === 'walletEdit'),
         listCategories('income'),
         listCategories('expense'),
         page === 'transaction' ? listEnvelopes() : null,
         page === 'overview' ? listFinanceActivity(limit + 1) : null,
+        page === 'overview' ? loadFinanceSummary() : null,
       ]);
       if (!current) return;
       if (accounts.ok) setWallets(accounts.data);
       if (income.ok && expenses.ok) setCategories([...income.data, ...expenses.data]);
       if (envelopeList?.ok) setEnvelopes(envelopeList.data);
       if (history?.ok) setActivity(history.data);
-      const failure = [accounts, income, expenses, envelopeList, history].find(
+      if (summaryResult?.ok) setSummary(summaryResult.data);
+      const failure = [accounts, income, expenses, envelopeList, history, summaryResult].find(
         (result) => result?.ok === false
       );
       if (failure && !failure.ok) setLoadError(failure.error);
@@ -127,7 +134,7 @@ export function useFinance(page: FinancePage) {
   }
 
   return {
-    wallets, categories, envelopes, activity: activity.slice(0, limit),
+    wallets, categories, envelopes, activity: activity.slice(0, limit), summary,
     loading, loadError, error, busy, pendingOverspend,
     clearOverspend: () => setPendingOverspend(null),
     hasMore: activity.length > limit,

@@ -86,6 +86,18 @@ export function formatModuleStatus(
       ? '1 folder'
       : `${counts.totalFolders} folders`;
   }
-  if (key === 'budget') return 'Open Finance';
+  if (key === 'budget') {
+    if (counts.pendingBills > 0) {
+      return counts.pendingBills === 1
+        ? '1 bill due'
+        : `${counts.pendingBills} bills due`;
+    }
+    if (counts.activeWallets > 0) {
+      return counts.activeWallets === 1
+        ? '1 wallet'
+        : `${counts.activeWallets} wallets`;
+    }
+    return 'Open Finance';
+  }
   return 'Coming soon';
 }

@@ -5,6 +5,8 @@ export type DashboardCounts = {
   savedNotes: number;
   upcomingEvents: number;
   totalFolders: number;
+  activeWallets: number;
+  pendingBills: number;
 };
 
 export const EMPTY_DASHBOARD_COUNTS: DashboardCounts = {
@@ -12,6 +14,8 @@ export const EMPTY_DASHBOARD_COUNTS: DashboardCounts = {
   savedNotes: 0,
   upcomingEvents: 0,
   totalFolders: 0,
+  activeWallets: 0,
+  pendingBills: 0,
 };
 
 const DASHBOARD_COUNTS_SQL = `
@@ -19,7 +23,11 @@ const DASHBOARD_COUNTS_SQL = `
     (SELECT COUNT(*) FROM tasks WHERE deleted_at IS NULL AND status IN ('open', 'in_progress')) AS openTasks,
     (SELECT COUNT(*) FROM notes WHERE deleted_at IS NULL) AS savedNotes,
     (SELECT COUNT(*) FROM calendar_events WHERE deleted_at IS NULL AND end_at >= ?) AS upcomingEvents,
-    (SELECT COUNT(*) FROM folders WHERE deleted_at IS NULL) AS totalFolders;
+    (SELECT COUNT(*) FROM folders WHERE deleted_at IS NULL) AS totalFolders,
+    (SELECT COUNT(*) FROM financial_accounts WHERE deleted_at IS NULL AND is_archived = 0) AS activeWallets,
+    (SELECT COUNT(*) FROM recurring_occurrences o
+      JOIN recurring_rules r ON r.id = o.recurring_rule_id
+      WHERE o.status = 'pending' AND o.deleted_at IS NULL AND r.deleted_at IS NULL) AS pendingBills;
 `;
 
 export async function loadDashboardCounts(): Promise<DashboardCounts> {
@@ -38,6 +46,8 @@ export async function loadDashboardCounts(): Promise<DashboardCounts> {
       savedNotes: Number(row.savedNotes) || 0,
       upcomingEvents: Number(row.upcomingEvents) || 0,
       totalFolders: Number(row.totalFolders) || 0,
+      activeWallets: Number(row.activeWallets) || 0,
+      pendingBills: Number(row.pendingBills) || 0,
     };
   } catch {
     return EMPTY_DASHBOARD_COUNTS;
