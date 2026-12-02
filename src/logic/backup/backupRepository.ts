@@ -24,7 +24,7 @@ import {
   restoreFinanceTablesInTxn,
 } from './financeBackupRestore';
 
-export const CURRENT_BACKUP_SCHEMA_VERSION = 2;
+export const CURRENT_BACKUP_SCHEMA_VERSION = 3;
 
 const PHASE1_EXPORT_TABLES = [
   'app_settings',

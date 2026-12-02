@@ -1,7 +1,7 @@
 # Project Progress — Tinipigan (Personal OS)
 
 **Last Updated:** 2026-12-02  
-**Current Stage:** Phase 2 (`P2-09` implemented, ready for user test); Phase 3 (Medication) next  
+**Current Stage:** Phase 2 completed (`typecheck` passed); Phase 3 in progress (`P3-01` implemented, ready for user test; `P3-02` next)  
 **Testing Note:** Runtime/device verification is deferred until core app build milestones are ready, using Android Studio emulator first and physical Android phone for phase sign-off.
 
 ---
@@ -54,7 +54,7 @@
 
 ## Phase 2 — Finance & Tarsi-Inspired Envelope Budgeter (`P2-01`–`P2-09`)
 
-**Status:** In Progress
+**Status:** Completed (`typecheck` passed)
 
 | ID | Deliverable | Status | Key Artifacts |
 |---|---|---|---|
@@ -66,7 +66,22 @@
 | `P2-06` | Recurring expense rules & pending approval queue | Completed | `src/logic/finance/recurringRules.ts`, `src/logic/finance/recurringRepository.ts`, `src/logic/finance/useRecurring.ts`, `src/screens/RecurringScreen.tsx`, `src/app/finance/recurring.tsx`, `src/screens/FinanceScreen.tsx` |
 | `P2-07` | Spending calculator & live Finance Dashboard cards | Completed | `src/logic/finance/spendingCalculator.ts`, `src/logic/finance/financeSummary.ts`, `src/logic/finance/useSpendingCalculator.ts`, `src/screens/SpendingCalculatorScreen.tsx`, `src/app/finance/calculator.tsx`, `src/logic/dashboard/dashboardCounts.ts`, `src/logic/dashboard/dashboardModules.ts`, `src/logic/finance/useFinance.ts`, `src/screens/FinanceScreen.tsx` |
 | `P2-08` | Savings goals, report filters & transaction search | Completed | `src/logic/finance/goalsRepository.ts`, `src/logic/finance/financeReports.ts`, `src/logic/finance/useGoalsAndReports.ts`, `src/screens/GoalsScreen.tsx`, `src/app/finance/goals.tsx`, `src/screens/ReportsScreen.tsx`, `src/app/finance/reports.tsx`, `src/screens/FinanceScreen.tsx` |
-| `P2-09` | Backup schema v2 coverage & financial integrity verification | Implemented (ready for user test) | `src/logic/finance/financeIntegrity.ts`, `src/logic/backup/financeBackupRestore.ts`, `src/logic/backup/backupRepository.ts`, `docs/backup-format.md` |
+| `P2-09` | Backup schema v2 coverage & financial integrity verification | Completed | `src/logic/finance/financeIntegrity.ts`, `src/logic/backup/financeBackupRestore.ts`, `src/logic/backup/backupRepository.ts`, `docs/backup-format.md` |
+
+---
+
+## Phase 3 — Medication Tracking, Reminders & Inventory (`P3-01`–`P3-06`)
+
+**Status:** In Progress
+
+| ID | Deliverable | Status | Key Artifacts |
+|---|---|---|---|
+| `P3-01` | Medication entries, recurring schedules & SQLite migration (`0003`) | Implemented (ready for user test) | `src/logic/database/medicineSchema.ts`, `src/logic/database/migrations.ts`, `src/logic/medicine/medicineRules.ts`, `src/logic/medicine/medicineRepository.ts`, `src/logic/medicine/useMedicine.ts`, `src/styles/medicine.styles.ts`, `src/screens/MedicineScreen.tsx`, `src/app/medicine/index.tsx` |
+| `P3-02` | Local reminders & idempotent Taken / Skipped / Snoozed actions | Next | — |
+| `P3-03` | Dose timeline/history & missed-dose policy | Pending | — |
+| `P3-04` | Inventory restock, consumption on Taken & refill thresholds | Pending | — |
+| `P3-05` | Permission-degraded UX & restart notification reconciliation | Pending | — |
+| `P3-06` | Privacy audit & backup schema v3 medication coverage | Pending | — |
 
 ### P2-03 Implementation (2026-12-02)
 

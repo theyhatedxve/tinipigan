@@ -59,6 +59,7 @@ export const dashboardModules: DashboardModule[] = [
     icon: '+',
     title: 'Medicine',
     description: 'Health reminders',
+    route: '/medicine',
   },
   {
     key: 'vault',
@@ -98,6 +99,14 @@ export function formatModuleStatus(
         : `${counts.activeWallets} wallets`;
     }
     return 'Open Finance';
+  }
+  if (key === 'medicine') {
+    if (counts.activeMedications > 0) {
+      return counts.activeMedications === 1
+        ? '1 active med'
+        : `${counts.activeMedications} active meds`;
+    }
+    return 'Open Medicine';
   }
   return 'Coming soon';
 }

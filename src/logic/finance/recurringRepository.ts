@@ -338,7 +338,7 @@ export async function approveRecurringOccurrence(
   occurrenceId: string,
   confirmOverspend = false
 ): Promise<ActionResult<ApproveOccurrenceOutcome>> {
-  return runSessionWrite(async (db) => {
+  return runSessionWrite<ApproveOccurrenceOutcome>(async (db) => {
     const occurrence = await db.getFirstAsync<{
       id: string;
       status: string;

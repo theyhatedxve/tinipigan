@@ -4,12 +4,14 @@ import type * as SQLite from 'expo-sqlite';
 
 import { fail, ok, type ActionResult } from '../utils/result';
 import { financeTablesMigration } from './financeSchema';
+import { medicineTablesMigration } from './medicineSchema';
 import { initialCoreTablesMigration, type Migration } from './schema';
 import { runInTransaction } from './transactions';
 
 const ALL_MIGRATIONS: Migration[] = [
   initialCoreTablesMigration,
   financeTablesMigration,
+  medicineTablesMigration,
 ];
 
 type AppliedMigrationRow = {
