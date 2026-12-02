@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
+import { formatClockTime } from '../logic/medicine/doseRepository';
 import {
   formatScheduleRuleLabel,
   type ScheduleFrequency,
@@ -166,6 +167,66 @@ function UnlockedMedicineScreen() {
             {med.message}
           </Text>
         ) : null}
+
+        <View style={styles.section}>
+          <Text accessibilityRole="header" style={styles.sectionHeading}>
+            Today&apos;s doses ({med.todayDoses.length})
+          </Text>
+          {med.todayDoses.length === 0 ? (
+            <Text style={styles.muted}>No doses scheduled for today.</Text>
+          ) : (
+            <View style={styles.group}>
+              {med.todayDoses.map((dose, index) => (
+                <View
+                  key={dose.id}
+                  style={[styles.row, index > 0 && styles.dividedRow]}
+                >
+                  <View style={styles.rowTop}>
+                    <Text style={styles.rowTitle}>{dose.medicationName}</Text>
+                    <Text style={styles.label}>
+                      {formatClockTime(dose.scheduledAt)}
+                    </Text>
+                  </View>
+                  <Text style={styles.muted}>
+                    {dose.doseLabel} · Status: {dose.status}
+                    {dose.status === 'scheduled' && dose.snoozeUntil
+                      ? ` · Snoozed until ${formatClockTime(dose.snoozeUntil)}`
+                      : ''}
+                  </Text>
+                  {dose.status === 'scheduled' ? (
+                    <View style={styles.choices}>
+                      <Button
+                        styles={styles}
+                        title="Taken"
+                        primary
+                        disabled={med.busy}
+                        onPress={() => {
+                          void med.actOnDose(dose.id, 'taken');
+                        }}
+                      />
+                      <Button
+                        styles={styles}
+                        title="Skip"
+                        disabled={med.busy}
+                        onPress={() => {
+                          void med.actOnDose(dose.id, 'skipped');
+                        }}
+                      />
+                      <Button
+                        styles={styles}
+                        title="Snooze 15m"
+                        disabled={med.busy}
+                        onPress={() => {
+                          void med.actOnDose(dose.id, 'snoozed', 15);
+                        }}
+                      />
+                    </View>
+                  ) : null}
+                </View>
+              ))}
+            </View>
+          )}
+        </View>
 
         <View style={styles.section}>
           <Text accessibilityRole="header" style={styles.sectionHeading}>

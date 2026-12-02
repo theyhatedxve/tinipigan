@@ -2,6 +2,12 @@ import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
+  listTodayDoseOccurrences,
+  recordDoseAction,
+  syncUpcomingDoseOccurrences,
+  type DoseOccurrenceView,
+} from './doseRepository';
+import {
   createMedication,
   createMedicationSchedule,
   listMedicationsWithSchedules,
@@ -14,6 +20,7 @@ import { localIsoDate, type ScheduleFrequency } from './medicineRules';
 export function useMedicine() {
   const focused = useIsFocused();
   const [medications, setMedications] = useState<MedicationView[]>([]);
+  const [todayDoses, setTodayDoses] = useState<DoseOccurrenceView[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -36,12 +43,26 @@ export function useMedicine() {
   const inFlight = useRef(false);
 
   const loadAll = useCallback(async () => {
-    const result = await listMedicationsWithSchedules();
-    if (!result.ok) {
-      setError(result.error);
+    const sync = await syncUpcomingDoseOccurrences();
+    if (!sync.ok) {
+      setError(sync.error);
       return;
     }
-    setMedications(result.data);
+
+    const [medsResult, dosesResult] = await Promise.all([
+      listMedicationsWithSchedules(),
+      listTodayDoseOccurrences(),
+    ]);
+    if (!medsResult.ok) {
+      setError(medsResult.error);
+      return;
+    }
+    if (!dosesResult.ok) {
+      setError(dosesResult.error);
+      return;
+    }
+    setMedications(medsResult.data);
+    setTodayDoses(dosesResult.data);
   }, []);
 
   const reload = useCallback(async () => {
@@ -180,8 +201,48 @@ export function useMedicine() {
     }
   }
 
+  async function actOnDose(
+    occurrenceId: string,
+    action: 'taken' | 'skipped' | 'snoozed',
+    snoozeMinutes = 15
+  ) {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setError('');
+    setMessage('');
+
+    try {
+      const result = await recordDoseAction({
+        occurrenceId,
+        action,
+        snoozeMinutes,
+      });
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      const baseMsg =
+        action === 'taken'
+          ? 'Dose marked taken.'
+          : action === 'skipped'
+            ? 'Dose marked skipped.'
+            : `Dose snoozed ${snoozeMinutes} minutes.`;
+      setMessage(
+        result.data.warning ? `${baseMsg} ${result.data.warning}` : baseMsg
+      );
+      await loadAll();
+    } catch {
+      setError('Could not record dose action.');
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
+
   return {
     medications,
+    todayDoses,
     busy,
     error,
     message,
@@ -211,5 +272,6 @@ export function useMedicine() {
     addSchedule,
     toggleMedication,
     toggleSchedule,
+    actOnDose,
   };
 }

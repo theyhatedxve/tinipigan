@@ -5,7 +5,11 @@ import { fail, ok, type ActionResult } from '../utils/result';
 import { requestNotificationPermission } from './permissions';
 import { cancelLocalReminder, scheduleLocalReminder } from './scheduler';
 
-export type ReminderOwnerType = 'task' | 'calendar_event';
+export type ReminderOwnerType =
+  | 'task'
+  | 'calendar_event'
+  | 'dose_occurrence'
+  | 'refill_rule';
 
 type ActiveJobRow = {
   id: string;
@@ -19,6 +23,7 @@ export type ReconcileReminderInput = {
   fireAtMs: number | null;
   timezone: string;
   enabled: boolean;
+  channel?: 'reminders' | 'medication' | 'bills';
 };
 
 export type ReconcileReminderOutput = {
@@ -138,7 +143,7 @@ export async function reconcileOwnerReminder(
     const prefs = await loadAppPreferences();
     await requestNotificationPermission();
     const scheduleResult = await scheduleLocalReminder({
-      channel: 'reminders',
+      channel: input.channel ?? 'reminders',
       fireAtMs: input.fireAtMs,
       jobId,
       maskContent: prefs.maskNotifications,

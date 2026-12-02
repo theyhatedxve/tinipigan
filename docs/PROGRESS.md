@@ -1,7 +1,7 @@
 # Project Progress — Tinipigan (Personal OS)
 
 **Last Updated:** 2026-12-02  
-**Current Stage:** Phase 2 completed (`typecheck` passed); Phase 3 in progress (`P3-01` implemented, ready for user test; `P3-02` next)  
+**Current Stage:** Phase 3 in progress (`P3-02` implemented, ready for user test; `P3-03` next)  
 **Testing Note:** Runtime/device verification is deferred until core app build milestones are ready, using Android Studio emulator first and physical Android phone for phase sign-off.
 
 ---
@@ -76,9 +76,9 @@
 
 | ID | Deliverable | Status | Key Artifacts |
 |---|---|---|---|
-| `P3-01` | Medication entries, recurring schedules & SQLite migration (`0003`) | Implemented (ready for user test) | `src/logic/database/medicineSchema.ts`, `src/logic/database/migrations.ts`, `src/logic/medicine/medicineRules.ts`, `src/logic/medicine/medicineRepository.ts`, `src/logic/medicine/useMedicine.ts`, `src/styles/medicine.styles.ts`, `src/screens/MedicineScreen.tsx`, `src/app/medicine/index.tsx` |
-| `P3-02` | Local reminders & idempotent Taken / Skipped / Snoozed actions | Next | — |
-| `P3-03` | Dose timeline/history & missed-dose policy | Pending | — |
+| `P3-01` | Medication entries, recurring schedules & SQLite migration (`0003`) | Completed | `src/logic/database/medicineSchema.ts`, `src/logic/database/migrations.ts`, `src/logic/medicine/medicineRules.ts`, `src/logic/medicine/medicineRepository.ts`, `src/logic/medicine/useMedicine.ts`, `src/styles/medicine.styles.ts`, `src/screens/MedicineScreen.tsx`, `src/app/medicine/index.tsx` |
+| `P3-02` | Local reminders & idempotent Taken / Skipped / Snoozed actions | Implemented (ready for user test) | `src/logic/notifications/reminderJobs.ts`, `src/logic/medicine/doseRepository.ts`, `src/logic/medicine/useMedicine.ts`, `src/screens/MedicineScreen.tsx` |
+| `P3-03` | Dose timeline/history & missed-dose policy | Next | — |
 | `P3-04` | Inventory restock, consumption on Taken & refill thresholds | Pending | — |
 | `P3-05` | Permission-degraded UX & restart notification reconciliation | Pending | — |
 | `P3-06` | Privacy audit & backup schema v3 medication coverage | Pending | — |
