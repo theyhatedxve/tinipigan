@@ -1,7 +1,7 @@
 # Project Progress — Tinipigan (Personal OS)
 
-**Last Updated:** 2026-12-01  
-**Current Stage:** Phase 2 in progress (`P2-01` completed; `P2-02` implemented, Android verification pending)  
+**Last Updated:** 2026-12-02  
+**Current Stage:** Phase 2 in progress (`P2-02` and `P2-03` completed; `P2-04` next)  
 **Testing Note:** Runtime/device verification is deferred until core app build milestones are ready, using Android Studio emulator first and physical Android phone for phase sign-off.
 
 ---
@@ -59,11 +59,19 @@
 | ID | Deliverable | Status | Key Artifacts |
 |---|---|---|---|
 | `P2-01` | Ledger posting spec, integer centavo math, transfer double-entry & Phase 2 SQLite migration (`0002`) | Completed | `docs/ADR/0004-finance-signed-ledger-schema.md`, `src/logic/database/financeSchema.ts`, `src/logic/database/migrations.ts`, `src/logic/finance/financeTypes.ts`, `src/logic/finance/moneyMath.ts`, `src/logic/finance/ledgerRules.ts` |
-| `P2-02` | Financial accounts/wallets, income, expense, transfer, categories & reversals | Implemented; Android verification pending | `src/app/finance/*`, `src/screens/FinanceScreen.tsx`, `src/logic/finance/*` |
-| `P2-03` | Envelope create/allocate/reallocate & Budget Divider | Pending | — |
+| `P2-02` | Financial accounts/wallets, income, expense, transfer, categories & reversals | Completed (owner-confirmed 2026-12-02) | `src/app/finance/*`, `src/screens/FinanceScreen.tsx`, `src/logic/finance/*` |
+| `P2-03` | Envelope create/allocate/reallocate & Budget Divider | Completed (owner-confirmed 2026-12-02) | `src/logic/finance/envelopeRepository.ts`, `src/logic/finance/budgetRules.ts`, `src/logic/finance/budgetRepository.ts`, `src/logic/finance/useBudget.ts`, `src/screens/BudgetScreen.tsx`, `src/app/finance/budget.tsx` |
 | `P2-04` | Overspend warning & explicit confirmation flow | Pending | — |
 | `P2-05` | Monthly budget periods, positive rollover & deficit carry-forward | Pending | — |
 | `P2-06` | Recurring expense rules & pending approval queue | Pending | — |
 | `P2-07` | Spending calculator & live Finance Dashboard cards | Pending | — |
 | `P2-08` | Savings goals, report filters & transaction search | Pending | — |
 | `P2-09` | Backup schema v2 coverage & financial integrity verification | Pending | — |
+
+### P2-03 Implementation (2026-12-02)
+
+- Added monthly budget-period creation, currency-specific envelope balances, fund allocation, envelope-to-envelope reallocation, and Budget Divider previews.
+- Reused the existing keyed transaction helper and exact integer rounding helper. Allocation writes recheck available funds and use request IDs to prevent duplicate postings on retries.
+- Added the Envelope budget entry on the Finance screen.
+- The owner confirmed P2-02 and P2-03 completed on 2026-12-02. Detailed test results were not supplied with this confirmation.
+- Monthly period creation is included here. Period closing, positive rollover, and deficit carry-forward remain scheduled under P2-05.
