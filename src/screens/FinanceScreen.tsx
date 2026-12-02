@@ -12,6 +12,7 @@ import {
   type TextInputProps,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 
 import { AppIcon } from '../components/AppIcon';
 import { useAuth } from '../context/AuthContext';
@@ -21,6 +22,7 @@ import {
   ENVELOPE_PALETTE,
   loadLiteralEnvelopes,
   type EnvelopeOverviewSnapshot,
+  type LiteralEnvelopeCard,
 } from '../logic/finance/cashflowRepository';
 import {
   createAccount,
@@ -218,6 +220,12 @@ function Overview({
   const [wError, setWError] = useState<string | null>(null);
   const [wSaving, setWSaving] = useState(false);
   const [hideBalance, setHideBalance] = useState(false);
+  const [highlightedEnvelopeId, setHighlightedEnvelopeId] = useState<
+    string | null
+  >(null);
+  const [stackOffset, setStackOffset] = useState(0);
+  const [detailEnvelope, setDetailEnvelope] =
+    useState<LiteralEnvelopeCard | null>(null);
 
   const primaryCurrency = finance.summary?.currencies[0];
   const currencyCode = primaryCurrency?.currencyCode ?? DEFAULT_CURRENCY_CODE;
@@ -477,52 +485,269 @@ function Overview({
           </Pressable>
         </View>
 
-        <View style={styles.literalGrid}>
-          {literalEnvelopes.map((env) => (
-            <Pressable
-              key={env.id}
-              accessibilityRole="button"
-              onPress={() => router.push('/finance/budget')}
-              style={({ pressed }) => [
-                styles.literalCard,
-                { backgroundColor: env.colorToken },
-                pressed && styles.pressed,
-              ]}
-            >
-              <View style={styles.literalFlapAccent} />
+        <View style={styles.envelopeStack}>
+          {(() => {
+            const total = literalEnvelopes.length;
+            const visibleCount = Math.min(3, total);
+            const safeOffset = total > 0 ? stackOffset % total : 0;
+            const visibleEnvelopes = Array.from(
+              { length: visibleCount },
+              (_, i) => literalEnvelopes[(safeOffset + i) % total]
+            );
 
-              <View style={styles.literalTopRow}>
-                <View style={styles.literalIconBadge}>
-                  <AppIcon name="envelope" size={18} color="#FFFFFF" />
-                </View>
-                {env.isExtraMoney ? (
-                  <View style={styles.literalAutoBadge}>
-                    <Text style={styles.literalAutoText}>AUTO</Text>
+            return visibleEnvelopes.map((env, index) => {
+              const isHighlighted = highlightedEnvelopeId === env.id;
+              return (
+                <Pressable
+                  key={env.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isHighlighted }}
+                  onPress={() => {
+                    if (isHighlighted) {
+                      setDetailEnvelope(env);
+                    } else {
+                      setHighlightedEnvelopeId(env.id);
+                    }
+                  }}
+                  style={({ pressed }) => [
+                    styles.envelopeCardStacked,
+                    {
+                      backgroundColor: env.colorToken,
+                      zIndex: isHighlighted ? 50 : index + 1,
+                    },
+                    index > 0 && !isHighlighted && styles.envelopeCardOverlap,
+                    isHighlighted && styles.envelopeCardHighlighted,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  {/* Physical Envelope V-Flap Fold */}
+                  <Svg
+                    style={styles.envelopeFlapSvg}
+                    width="100%"
+                    height={62}
+                    viewBox="0 0 320 62"
+                    preserveAspectRatio="none"
+                  >
+                    <Path
+                      d="M 0 0 L 160 52 L 320 0 Z"
+                      fill="rgba(255, 255, 255, 0.13)"
+                    />
+                    <Path
+                      d="M 0 0 L 160 52 L 320 0"
+                      fill="none"
+                      stroke="rgba(255, 255, 255, 0.24)"
+                      strokeWidth={1.5}
+                    />
+                  </Svg>
+
+                  <View style={styles.envelopeHeaderRow}>
+                    <View style={styles.envelopeTitleLeft}>
+                      <View style={styles.literalIconBadge}>
+                        <AppIcon name="envelope" size={18} color="#FFFFFF" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <View
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 6,
+                          }}
+                        >
+                          <Text style={styles.literalName} numberOfLines={1}>
+                            {env.name}
+                          </Text>
+                          {env.isExtraMoney ? (
+                            <View style={styles.literalAutoBadge}>
+                              <Text style={styles.literalAutoText}>AUTO</Text>
+                            </View>
+                          ) : null}
+                        </View>
+                        <Text style={styles.literalMeta} numberOfLines={1}>
+                          {env.isExtraMoney
+                            ? 'Remainder & auto expenses'
+                            : `Envelope · ${env.currencyCode}`}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <Text style={styles.envelopePeekAmount} numberOfLines={1}>
+                      {displayMoney(env.balanceMinor, env.currencyCode)}
+                    </Text>
                   </View>
-                ) : null}
+
+                  <View style={styles.literalBottomBar}>
+                    <View>
+                      <Text style={styles.literalBalanceLabel}>BALANCE</Text>
+                      <Text
+                        style={styles.literalBalanceAmount}
+                        numberOfLines={1}
+                      >
+                        {displayMoney(env.balanceMinor, env.currencyCode)}
+                      </Text>
+                    </View>
+
+                    {isHighlighted ? (
+                      <View style={styles.tapHintPill}>
+                        <Text style={styles.tapHintText}>
+                          Tap again for details
+                        </Text>
+                        <AppIcon
+                          name="chevron-right"
+                          size={13}
+                          color="#FFFFFF"
+                        />
+                      </View>
+                    ) : null}
+                  </View>
+                </Pressable>
+              );
+            });
+          })()}
+
+          {literalEnvelopes.length > 3 ? (
+            <View style={styles.deckPagerRow}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Previous envelope"
+                onPress={() => {
+                  const total = literalEnvelopes.length;
+                  setStackOffset((prev) => (prev - 1 + total) % total);
+                  setHighlightedEnvelopeId(null);
+                }}
+                style={({ pressed }) => [
+                  styles.deckPagerBtn,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <AppIcon name="chevron-left" size={14} color="#7525D8" />
+                <Text style={styles.deckPagerBtnText}>Prev</Text>
+              </Pressable>
+
+              <View style={styles.deckPagerDots}>
+                {literalEnvelopes.map((env, idx) => {
+                  const active =
+                    idx === stackOffset % literalEnvelopes.length;
+                  return (
+                    <View
+                      key={env.id}
+                      style={[styles.deckDot, active && styles.deckDotActive]}
+                    />
+                  );
+                })}
               </View>
 
-              <View>
-                <Text style={styles.literalName} numberOfLines={1}>
-                  {env.name}
-                </Text>
-                <Text style={styles.literalMeta}>
-                  {env.isExtraMoney
-                    ? 'Remainder & expenses'
-                    : `Envelope · ${env.currencyCode}`}
-                </Text>
-              </View>
-
-              <View style={styles.literalBottomBar}>
-                <Text style={styles.literalBalanceLabel}>BALANCE</Text>
-                <Text style={styles.literalBalanceAmount} numberOfLines={1}>
-                  {displayMoney(env.balanceMinor, env.currencyCode)}
-                </Text>
-              </View>
-            </Pressable>
-          ))}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Next envelope"
+                onPress={() => {
+                  const total = literalEnvelopes.length;
+                  setStackOffset((prev) => (prev + 1) % total);
+                  setHighlightedEnvelopeId(null);
+                }}
+                style={({ pressed }) => [
+                  styles.deckPagerBtn,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={styles.deckPagerBtnText}>Rotate</Text>
+                <AppIcon name="chevron-right" size={14} color="#7525D8" />
+              </Pressable>
+            </View>
+          ) : null}
         </View>
       </View>
+
+      {/* Envelope Details Pop-Up Modal */}
+      <Modal
+        visible={detailEnvelope !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setDetailEnvelope(null)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle} numberOfLines={1}>
+                {detailEnvelope?.name ?? 'Envelope details'}
+              </Text>
+              <Pressable onPress={() => setDetailEnvelope(null)}>
+                <AppIcon name="x" size={18} color={paletteMuted} />
+              </Pressable>
+            </View>
+
+            {detailEnvelope ? (
+              <>
+                <View
+                  style={[
+                    styles.detailHeroBanner,
+                    { backgroundColor: detailEnvelope.colorToken },
+                  ]}
+                >
+                  <View style={styles.envelopeHeaderRow}>
+                    <Text style={styles.literalBalanceLabel}>
+                      CURRENT BALANCE · {detailEnvelope.currencyCode}
+                    </Text>
+                    {detailEnvelope.isExtraMoney ? (
+                      <View style={styles.literalAutoBadge}>
+                        <Text style={styles.literalAutoText}>AUTO</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  <Text style={styles.literalBalanceAmount}>
+                    {displayMoney(
+                      detailEnvelope.balanceMinor,
+                      detailEnvelope.currencyCode
+                    )}
+                  </Text>
+                  <Text style={styles.literalMeta}>
+                    {detailEnvelope.isExtraMoney
+                      ? 'Unallocated income goes here; expenses deduct here by default.'
+                      : 'Custom savings / budget envelope.'}
+                  </Text>
+                </View>
+
+                <View style={styles.detailStatRow}>
+                  <View style={styles.detailStatBox}>
+                    <Text style={styles.detailStatLabel}>Allocated</Text>
+                    <Text style={styles.detailStatValue} numberOfLines={1}>
+                      {displayMoney(
+                        detailEnvelope.allocatedMinor,
+                        detailEnvelope.currencyCode
+                      )}
+                    </Text>
+                  </View>
+                  <View style={styles.detailStatBox}>
+                    <Text style={styles.detailStatLabel}>Spent</Text>
+                    <Text style={styles.detailStatValue} numberOfLines={1}>
+                      {displayMoney(
+                        detailEnvelope.spentMinor,
+                        detailEnvelope.currencyCode
+                      )}
+                    </Text>
+                  </View>
+                </View>
+              </>
+            ) : null}
+
+            <View style={styles.modalFooter}>
+              <Action
+                styles={styles}
+                label="Close"
+                onPress={() => setDetailEnvelope(null)}
+              />
+              <Action
+                styles={styles}
+                label="Manage"
+                primary
+                onPress={() => {
+                  setDetailEnvelope(null);
+                  router.push('/finance/budget');
+                }}
+              />
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       {/* Wallets Section */}
       <View style={styles.section}>
