@@ -382,7 +382,11 @@ export function DashboardScreen() {
               <Text style={styles.widgetTitle}>Vault Protection</Text>
             </View>
             <View style={styles.readyPill}>
-              <Text style={styles.readyPillText}>Ready</Text>
+              <Text style={styles.readyPillText}>
+                {readyCheckCount === protectionChecks.length
+                  ? 'Ready'
+                  : 'Needs setup'}
+              </Text>
             </View>
           </View>
 
@@ -405,13 +409,26 @@ export function DashboardScreen() {
 
           <View style={styles.rowList}>
             {protectionChecks.map((item) => (
-              <View key={item.label} style={styles.checkRow}>
+              <Pressable
+                key={item.label}
+                accessibilityRole="button"
+                onPress={item.onPress}
+                style={({ pressed }) => [
+                  styles.checkRow,
+                  pressed && styles.pressed,
+                ]}
+              >
                 <View style={styles.checkLeft}>
-                  <View style={styles.checkDot} />
+                  <View
+                    style={[
+                      styles.checkDot,
+                      !item.ready && { backgroundColor: '#D97706' },
+                    ]}
+                  />
                   <Text style={styles.checkLabel}>{item.label}</Text>
                 </View>
                 <Text style={styles.checkDetail}>{item.detail}</Text>
-              </View>
+              </Pressable>
             ))}
           </View>
 

@@ -29,6 +29,8 @@ export type DashboardOverviewData = {
   monthlyIncomeSeries: IncomeMonthPoint[];
   recentCredentials: DashboardCredentialPreview[];
   upcomingTasks: DashboardUpcomingTask[];
+  lastBackupAt: number | null;
+  hasRecoveryCode: boolean;
 };
 
 const TYPE_LABELS: Record<string, string> = {
@@ -57,6 +59,8 @@ export const EMPTY_DASHBOARD_OVERVIEW: DashboardOverviewData = {
   monthlyIncomeSeries: buildLastSixMonths(new Date()),
   recentCredentials: [],
   upcomingTasks: [],
+  lastBackupAt: null,
+  hasRecoveryCode: false,
 };
 
 function formatIsoDate(timestampMs: number): string {
@@ -190,6 +194,17 @@ export async function loadDashboardOverview(): Promise<DashboardOverviewData> {
       };
     });
 
+    const [lastBackupRow, recoveryRow] = await Promise.all([
+      db.getFirstAsync<{ ts: number | null }>(
+        `SELECT MAX(COALESCE(completed_at, created_at)) AS ts
+         FROM backup_history
+         WHERE result = 'succeeded' AND deleted_at IS NULL;`
+      ),
+      db.getFirstAsync<{ key: string }>(
+        `SELECT key FROM app_settings WHERE key = 'recovery_code_hash_v1' LIMIT 1;`
+      ),
+    ]);
+
     return {
       overdueTaskCount: Number(overdueRow?.count) || 0,
       incomeCurrency,
@@ -198,6 +213,8 @@ export async function loadDashboardOverview(): Promise<DashboardOverviewData> {
       monthlyIncomeSeries,
       recentCredentials,
       upcomingTasks,
+      lastBackupAt: lastBackupRow?.ts ?? null,
+      hasRecoveryCode: Boolean(recoveryRow),
     };
   } catch {
     return {

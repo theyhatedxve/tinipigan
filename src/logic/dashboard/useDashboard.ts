@@ -2,6 +2,7 @@ import { router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import { useAuth } from '../../context/AuthContext';
+import { usePreferences } from '../../context/PreferencesContext';
 import {
   EMPTY_DASHBOARD_COUNTS,
   loadDashboardCounts,
@@ -20,15 +21,24 @@ import {
   type WorldClockCity,
 } from './worldClocks';
 
-function getGreeting(): string {
+function getGreeting(displayName?: string): string {
   const hour = new Date().getHours();
-  if (hour < 12) return 'Good morning.';
-  if (hour < 18) return 'Good afternoon.';
-  return 'Good evening.';
+  const base =
+    hour < 12
+      ? 'Good morning'
+      : hour < 18
+        ? 'Good afternoon'
+        : 'Good evening';
+  const cleanName = displayName?.trim();
+  if (cleanName && cleanName !== 'Tinipigan User') {
+    return `${base}, ${cleanName}.`;
+  }
+  return `${base}.`;
 }
 
 export function useDashboard() {
-  const { lockNow, biometricEnabled } = useAuth();
+  const { lockNow } = useAuth();
+  const { preferences } = usePreferences();
   const isFocused = useIsFocused();
   const [counts, setCounts] = useState<DashboardCounts>(EMPTY_DASHBOARD_COUNTS);
   const [overview, setOverview] = useState<DashboardOverviewData>(
@@ -95,21 +105,36 @@ export function useDashboard() {
     formatWorldClockReading(city, now)
   );
 
+  function formatBackupDetail(lastBackupAt: number | null): string {
+    if (!lastBackupAt) return 'Not backed up yet';
+    const diffDays = Math.max(
+      0,
+      Math.floor((Date.now() - lastBackupAt) / (24 * 60 * 60 * 1000))
+    );
+    if (diffDays === 0) return 'Backed up today';
+    if (diffDays === 1) return 'Backed up 1 day ago';
+    return `Backed up ${diffDays} days ago`;
+  }
+
+  const autoLockMins = preferences.autoLockMinutes ?? 5;
   const protectionChecks = [
     {
-      label: 'Encryption',
-      detail: 'SQLCipher + AES-256-GCM',
-      ready: true,
+      label: 'Backup',
+      detail: formatBackupDetail(overview.lastBackupAt),
+      ready: overview.lastBackupAt !== null,
+      onPress: () => router.push('/settings/backup'),
     },
     {
       label: 'Auto-lock',
-      detail: 'Locks after 60s',
-      ready: true,
+      detail: `Locks after ${autoLockMins} ${autoLockMins === 1 ? 'min' : 'mins'}`,
+      ready: autoLockMins > 0,
+      onPress: () => router.push('/settings/security'),
     },
     {
-      label: 'Biometrics',
-      detail: biometricEnabled ? 'Quick unlock active' : 'Master password',
-      ready: true,
+      label: 'Recovery',
+      detail: overview.hasRecoveryCode ? 'Code is ready' : 'Not set up yet',
+      ready: overview.hasRecoveryCode,
+      onPress: () => router.push('/settings/security'),
     },
   ];
   const readyCheckCount = protectionChecks.filter((c) => c.ready).length;
@@ -127,7 +152,7 @@ export function useDashboard() {
   });
 
   return {
-    greeting: getGreeting(),
+    greeting: getGreeting(preferences.displayName),
     counts,
     overview,
     worldClocks,
