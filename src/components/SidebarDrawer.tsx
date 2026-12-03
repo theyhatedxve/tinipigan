@@ -243,6 +243,20 @@ export function SidebarDrawer({
           <View style={styles.footer}>
             <Pressable
               accessibilityRole="button"
+              onPress={() => handleNavigate('/activity-log')}
+              style={({ pressed }) => [
+                styles.navItem,
+                pressed && styles.navItemPressed,
+              ]}
+            >
+              <View style={styles.navItemLeft}>
+                <AppIcon name="clock" color={palette.muted} size={18} />
+                <Text style={styles.navLabel}>Activity Log</Text>
+              </View>
+            </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
               onPress={() => {
                 onClose();
                 onOpenSettings();
