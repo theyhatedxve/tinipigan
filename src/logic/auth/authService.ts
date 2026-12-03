@@ -1,7 +1,10 @@
 import { sha256 } from '@noble/hashes/sha2.js';
-import { utf8ToBytes } from '@noble/hashes/utils.js';
+import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
+import * as Crypto from 'expo-crypto';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as Notifications from 'expo-notifications';
+
+import { createRecordId } from '../utils/id';
 
 import {
   generateDatabaseKeyHex,
@@ -163,6 +166,76 @@ export async function verifyMasterPasswordForReauth(
     return ok();
   } catch {
     return fail('Incorrect master password.');
+  }
+}
+
+export async function changeMasterPassword(
+  currentPassword: string,
+  newPassword: string
+): Promise<ActionResult<void>> {
+  if (!sessionDbKeyHex) return fail('Unlock Tinipigan first.');
+  if (newPassword.length < MIN_PASSWORD_LENGTH) {
+    return fail(
+      `New password must be at least ${MIN_PASSWORD_LENGTH} characters.`
+    );
+  }
+  const verified = await verifyMasterPasswordForReauth(currentPassword);
+  if (!verified.ok) return verified;
+
+  try {
+    const newEnvelope = await wrapDatabaseKey(sessionDbKeyHex, newPassword);
+    await savePasswordEnvelope(newEnvelope);
+
+    await runSessionWrite(async (db) => {
+      await db.runAsync(
+        `INSERT INTO auth_security_events (id, event_type, occurred_at, result, metadata_json)
+         VALUES (?, 'master_password_changed', ?, 'succeeded', NULL);`,
+        createRecordId(),
+        Date.now()
+      );
+      return ok();
+    });
+    return ok();
+  } catch {
+    return fail('Could not update master password.');
+  }
+}
+
+export async function regenerateRecoveryCode(
+  masterPassword: string
+): Promise<ActionResult<string>> {
+  if (!sessionDbKeyHex) return fail('Unlock Tinipigan first.');
+  const verified = await verifyMasterPasswordForReauth(masterPassword);
+  if (!verified.ok) return verified;
+
+  try {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const bytes = await Crypto.getRandomBytesAsync(16);
+    const chars = Array.from(bytes, (b) => alphabet[b % alphabet.length]);
+    const formatted = `${chars.slice(0, 4).join('')}-${chars.slice(4, 8).join('')}-${chars.slice(8, 12).join('')}-${chars.slice(12, 16).join('')}`;
+    const hashHex = bytesToHex(sha256(utf8ToBytes(formatted)));
+    const now = Date.now();
+
+    const writeRes = await runSessionWrite(async (db) => {
+      await db.runAsync(
+        `INSERT INTO app_settings (key, value_json, updated_at)
+         VALUES ('recovery_code_hash_v1', ?, ?)
+         ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at;`,
+        JSON.stringify({ hash: hashHex, createdAt: now }),
+        now
+      );
+      await db.runAsync(
+        `INSERT INTO auth_security_events (id, event_type, occurred_at, result, metadata_json)
+         VALUES (?, 'recovery_code_generated', ?, 'succeeded', NULL);`,
+        createRecordId(),
+        now
+      );
+      return ok();
+    });
+    if (!writeRes.ok) return writeRes;
+    return ok(formatted);
+  } catch {
+    return fail('Could not generate recovery code.');
   }
 }
 

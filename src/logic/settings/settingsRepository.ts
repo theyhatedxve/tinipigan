@@ -1,14 +1,24 @@
+import type { AccentPreset, ThemeMode } from '../../styles/theme';
 import { getActiveDatabase } from '../database/connection';
-import type { ThemeMode } from '../../styles/theme';
 import { fail, ok, type ActionResult } from '../utils/result';
 
 const PREFERENCES_SETTING_KEY = 'preferences_v1';
+
+export type FontSizePreset = 'small' | 'medium' | 'large';
 
 export type AppPreferences = {
   themeMode: ThemeMode;
   largeText: boolean;
   reduceMotion: boolean;
   maskNotifications: boolean;
+  displayName: string;
+  avatarColor: string;
+  avatarInitials: string;
+  accentColor: AccentPreset;
+  fontSize: FontSizePreset;
+  websiteIcons: boolean;
+  autoLockMinutes: number;
+  clipboardClearSeconds: number;
 };
 
 export const DEFAULT_APP_PREFERENCES: AppPreferences = {
@@ -16,7 +26,24 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   largeText: false,
   reduceMotion: false,
   maskNotifications: true,
+  displayName: 'Tinipigan User',
+  avatarColor: '#7525D8',
+  avatarInitials: 'TU',
+  accentColor: 'purple',
+  fontSize: 'medium',
+  websiteIcons: true,
+  autoLockMinutes: 5,
+  clipboardClearSeconds: 30,
 };
+
+const VALID_ACCENTS: AccentPreset[] = [
+  'purple',
+  'sage',
+  'clay',
+  'slate',
+  'moss',
+  'dusk',
+];
 
 export async function loadAppPreferences(): Promise<AppPreferences> {
   const db = getActiveDatabase();
@@ -30,15 +57,57 @@ export async function loadAppPreferences(): Promise<AppPreferences> {
     if (!row) return DEFAULT_APP_PREFERENCES;
 
     const parsed = JSON.parse(row.value_json) as Partial<AppPreferences>;
+    const fontSize: FontSizePreset =
+      parsed.fontSize === 'small' ||
+      parsed.fontSize === 'medium' ||
+      parsed.fontSize === 'large'
+        ? parsed.fontSize
+        : parsed.largeText
+          ? 'large'
+          : 'medium';
+
+    const accentColor: AccentPreset = VALID_ACCENTS.includes(
+      parsed.accentColor as AccentPreset
+    )
+      ? (parsed.accentColor as AccentPreset)
+      : 'purple';
 
     return {
       themeMode: parsed.themeMode === 'dark' ? 'dark' : 'light',
-      largeText: Boolean(parsed.largeText),
+      largeText: fontSize === 'large' || Boolean(parsed.largeText),
       reduceMotion: Boolean(parsed.reduceMotion),
       maskNotifications:
         typeof parsed.maskNotifications === 'boolean'
           ? parsed.maskNotifications
           : true,
+      displayName:
+        typeof parsed.displayName === 'string' && parsed.displayName.trim()
+          ? parsed.displayName.trim()
+          : DEFAULT_APP_PREFERENCES.displayName,
+      avatarColor:
+        typeof parsed.avatarColor === 'string' && parsed.avatarColor.startsWith('#')
+          ? parsed.avatarColor
+          : DEFAULT_APP_PREFERENCES.avatarColor,
+      avatarInitials:
+        typeof parsed.avatarInitials === 'string' && parsed.avatarInitials.trim()
+          ? parsed.avatarInitials.trim().slice(0, 2).toUpperCase()
+          : DEFAULT_APP_PREFERENCES.avatarInitials,
+      accentColor,
+      fontSize,
+      websiteIcons:
+        typeof parsed.websiteIcons === 'boolean' ? parsed.websiteIcons : true,
+      autoLockMinutes:
+        typeof parsed.autoLockMinutes === 'number' &&
+        parsed.autoLockMinutes >= 1 &&
+        parsed.autoLockMinutes <= 120
+          ? Math.round(parsed.autoLockMinutes)
+          : DEFAULT_APP_PREFERENCES.autoLockMinutes,
+      clipboardClearSeconds:
+        typeof parsed.clipboardClearSeconds === 'number' &&
+        parsed.clipboardClearSeconds >= 0 &&
+        parsed.clipboardClearSeconds <= 300
+          ? Math.round(parsed.clipboardClearSeconds)
+          : DEFAULT_APP_PREFERENCES.clipboardClearSeconds,
     };
   } catch {
     return DEFAULT_APP_PREFERENCES;

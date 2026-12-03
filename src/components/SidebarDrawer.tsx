@@ -1,13 +1,11 @@
 import { router, type Href } from 'expo-router';
-import { Image, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon, type AppIconName } from './AppIcon';
 import { usePreferences } from '../context/PreferencesContext';
 import type { DashboardCounts } from '../logic/dashboard/dashboardCounts';
 import { getSidebarStyles } from '../styles/sidebar.styles';
-
-const BRAND_LOGO = require('../../assets/analytics-ribbon-icon.png');
 
 type SidebarItem = {
   key: string;
@@ -129,16 +127,27 @@ export function SidebarDrawer({
           <View style={{ flex: 1 }}>
             <View style={styles.topHeader}>
               <View style={styles.brandRow}>
-                <View style={styles.brandIconWrap}>
-                  <Image
-                    source={BRAND_LOGO}
-                    style={styles.brandIcon}
-                    resizeMode="cover"
-                  />
+                <View
+                  style={[
+                    styles.brandIconWrap,
+                    { backgroundColor: preferences.avatarColor },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      color: '#FFFFFF',
+                      fontSize: 15,
+                      fontWeight: '800',
+                    }}
+                  >
+                    {preferences.avatarInitials}
+                  </Text>
                 </View>
                 <View>
-                  <Text style={styles.brandTitle}>Tinipigan</Text>
-                  <Text style={styles.brandSubtitle}>Personal Life OS</Text>
+                  <Text style={styles.brandTitle} numberOfLines={1}>
+                    {preferences.displayName}
+                  </Text>
+                  <Text style={styles.brandSubtitle}>Tinipigan Life OS</Text>
                 </View>
               </View>
 

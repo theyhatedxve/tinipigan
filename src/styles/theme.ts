@@ -1,6 +1,65 @@
 // Shared color palettes, spacing, corner radius, and text sizes for Tinipigan.
 
 export type ThemeMode = 'light' | 'dark';
+export type AccentPreset = 'purple' | 'sage' | 'clay' | 'slate' | 'moss' | 'dusk';
+
+export const ACCENT_PRESETS: {
+  id: AccentPreset;
+  label: string;
+  lightPrimary: string;
+  lightSoft: string;
+  darkPrimary: string;
+  darkSoft: string;
+}[] = [
+  {
+    id: 'purple',
+    label: 'Purple',
+    lightPrimary: '#7525D8',
+    lightSoft: '#EEE5FC',
+    darkPrimary: '#A875F2',
+    darkSoft: '#3B285E',
+  },
+  {
+    id: 'sage',
+    label: 'Sage',
+    lightPrimary: '#2E7D5B',
+    lightSoft: '#E3F5EC',
+    darkPrimary: '#5CD19B',
+    darkSoft: '#193B2C',
+  },
+  {
+    id: 'clay',
+    label: 'Clay',
+    lightPrimary: '#B85D43',
+    lightSoft: '#FBEAE4',
+    darkPrimary: '#E88B6F',
+    darkSoft: '#422219',
+  },
+  {
+    id: 'slate',
+    label: 'Slate',
+    lightPrimary: '#2D6A9F',
+    lightSoft: '#E4F0FA',
+    darkPrimary: '#6CB4EE',
+    darkSoft: '#1A344D',
+  },
+  {
+    id: 'moss',
+    label: 'Moss',
+    lightPrimary: '#4D7C0F',
+    lightSoft: '#ECF7DA',
+    darkPrimary: '#A3E635',
+    darkSoft: '#273812',
+  },
+  {
+    id: 'dusk',
+    label: 'Dusk',
+    lightPrimary: '#7E57C2',
+    lightSoft: '#EFEAF9',
+    darkPrimary: '#B39DDB',
+    darkSoft: '#31254D',
+  },
+];
 
 export type ThemeColors = {
   background: string;
@@ -52,8 +111,18 @@ export const darkColors: ThemeColors = {
 
 export const colors = lightColors;
 
-export function getThemeColors(mode: ThemeMode): ThemeColors {
-  return mode === 'dark' ? darkColors : lightColors;
+export function getThemeColors(
+  mode: ThemeMode,
+  accent: AccentPreset = 'purple'
+): ThemeColors {
+  const base = mode === 'dark' ? darkColors : lightColors;
+  const preset =
+    ACCENT_PRESETS.find((item) => item.id === accent) ?? ACCENT_PRESETS[0];
+  return {
+    ...base,
+    primary: mode === 'dark' ? preset.darkPrimary : preset.lightPrimary,
+    primaryLight: mode === 'dark' ? preset.darkSoft : preset.lightSoft,
+  };
 }
 
 export function scaleFontSize(baseSize: number, largeText: boolean): number {

@@ -1,26 +1,19 @@
 import { StyleSheet } from 'react-native';
-import {
-  radius,
-  scaleFontSize,
-  spacing,
-  typography,
-  type ThemeColors,
-} from './theme';
+
+import { scaleFontSize, type ThemeColors } from './theme';
 
 export function getSettingsStyles(
   palette: ThemeColors,
   largeText: boolean,
   isDark = false
 ) {
-  const size = (value: number) => scaleFontSize(value, largeText);
-  const ctaPurple = '#7525D8';
-  const chipIdleBg = isDark ? '#211932' : '#F3EEF9';
-  const chipActiveBg = isDark ? '#332154' : '#EADCFB';
-  const dangerTileBg = isDark ? '#3B1822' : '#FDECEC';
-  const trackBg = isDark ? '#2D2246' : '#EBE3F8';
-  const mintBg = isDark ? '#143322' : '#D9FBE2';
-  const mintText = isDark ? '#6EE7B7' : '#1B6E36';
-  const insetBg = isDark ? '#201733' : '#F5F0FC';
+  const size = (v: number) => scaleFontSize(v, largeText);
+  const softBg = isDark ? '#1E1630' : '#F3EEF9';
+  const inputBg = isDark ? '#1A1328' : '#F6F3FB';
+  const dangerBg = isDark ? '#351420' : '#FFF1F2';
+  const dangerText = isDark ? '#FB7185' : '#DC2626';
+  const successBg = isDark ? '#122B1E' : '#ECFDF3';
+  const successText = isDark ? '#4ADE80' : '#15803D';
 
   return StyleSheet.create({
     safeArea: {
@@ -31,330 +24,396 @@ export function getSettingsStyles(
       flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
-      paddingHorizontal: 20,
-      paddingTop: 14,
-      paddingBottom: 12,
+      paddingHorizontal: 18,
+      paddingTop: 12,
+      paddingBottom: 6,
     },
     backIconButton: {
-      width: 48,
-      height: 48,
-      borderRadius: 16,
+      width: 44,
+      height: 44,
+      borderRadius: 15,
       backgroundColor: palette.surface,
       borderWidth: 1,
       borderColor: palette.border,
       alignItems: 'center',
       justifyContent: 'center',
+    },
+    headerTitleWrap: {
+      flex: 1,
+      gap: 2,
     },
     headerTitle: {
-      fontSize: size(28),
-      fontWeight: '800',
       color: palette.text,
+      fontSize: size(26),
+      fontWeight: '800',
       letterSpacing: -0.4,
     },
-    scrollContent: {
-      paddingHorizontal: 20,
-      paddingTop: 6,
-      paddingBottom: 36,
-      gap: 20,
+    headerSubtitle: {
+      color: palette.muted,
+      fontSize: size(12),
+      fontWeight: '500',
     },
-    sectionBlock: {
-      gap: 12,
+    tabScroll: {
+      paddingHorizontal: 18,
+      paddingTop: 8,
+      paddingBottom: 12,
+      gap: 8,
     },
-    sectionHeading: {
-      fontSize: size(20),
-      fontWeight: '800',
-      color: palette.text,
-      letterSpacing: -0.3,
-    },
-    menuCard: {
+    tabPill: {
+      height: 38,
+      paddingHorizontal: 14,
+      borderRadius: 13,
       backgroundColor: palette.surface,
-      borderRadius: 22,
       borderWidth: 1,
       borderColor: palette.border,
-      overflow: 'hidden',
-    },
-    menuRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingHorizontal: 16,
-      paddingVertical: 14,
+      gap: 7,
+    },
+    tabPillActive: {
+      backgroundColor: palette.primaryLight,
+      borderColor: palette.primary,
+    },
+    tabPillText: {
+      color: palette.muted,
+      fontSize: size(13),
+      fontWeight: '700',
+    },
+    tabPillTextActive: {
+      color: palette.primary,
+    },
+    scrollContent: {
+      paddingHorizontal: 18,
+      paddingTop: 4,
+      paddingBottom: 40,
       gap: 14,
     },
-    menuRowPressed: {
-      opacity: 0.86,
-    },
-    menuIconTile: {
-      width: 44,
-      height: 44,
-      borderRadius: 14,
-      backgroundColor: palette.primaryLight,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    menuIconTileDanger: {
-      width: 44,
-      height: 44,
-      borderRadius: 14,
-      backgroundColor: dangerTileBg,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    menuTextWrap: {
-      flex: 1,
-      gap: 3,
-    },
-    menuTitle: {
-      fontSize: size(16),
-      fontWeight: '700',
-      color: palette.text,
-    },
-    menuTitleDanger: {
-      fontSize: size(16),
-      fontWeight: '700',
-      color: palette.danger,
-    },
-    menuSubtitle: {
-      fontSize: size(13),
-      fontWeight: '500',
-      color: palette.muted,
-    },
-    expandedBody: {
-      paddingHorizontal: 16,
-      paddingBottom: 16,
-      paddingTop: 12,
-      borderTopWidth: 1,
-      borderTopColor: palette.border,
-      gap: 10,
-    },
-    themeRow: {
-      flexDirection: 'row',
-      gap: 10,
-    },
-    themeOption: {
-      flex: 1,
-      minHeight: 44,
-      borderRadius: 14,
-      backgroundColor: chipIdleBg,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: 12,
-    },
-    themeOptionActive: {
-      backgroundColor: chipActiveBg,
-    },
-    themeOptionLabel: {
-      fontSize: size(14),
-      fontWeight: '600',
-      color: palette.muted,
-    },
-    themeOptionLabelActive: {
-      color: palette.primary,
-      fontWeight: '700',
-    },
-    settingRow: {
-      minHeight: 52,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 12,
-      paddingTop: 10,
-      borderTopWidth: 1,
-      borderTopColor: palette.border,
-    },
-    firstSettingRow: {
-      borderTopWidth: 0,
-      paddingTop: 0,
-    },
-    settingTextWrap: {
-      flex: 1,
-    },
-    settingTitle: {
-      fontSize: size(15),
-      fontWeight: '700',
-      color: palette.text,
-    },
-    settingHint: {
-      fontSize: size(13),
-      color: palette.muted,
-      marginTop: 2,
-      lineHeight: size(18),
-    },
-    badge: {
-      backgroundColor: palette.primaryLight,
-      paddingHorizontal: 10,
-      paddingVertical: 4,
-      borderRadius: 10,
-    },
-    badgeText: {
-      fontSize: size(12),
-      fontWeight: '700',
-      color: palette.primary,
-    },
-    actionButton: {
-      marginTop: 4,
-      minHeight: 46,
-      borderRadius: 14,
-      backgroundColor: ctaPurple,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: 16,
-    },
-    secondaryButton: {
-      marginTop: 4,
-      minHeight: 46,
-      borderRadius: 14,
-      backgroundColor: chipIdleBg,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: 16,
-    },
-    actionButtonPressed: {
-      opacity: 0.85,
-    },
-    actionButtonLabel: {
-      fontSize: size(14),
-      fontWeight: '700',
-      color: '#FFFFFF',
-    },
-    secondaryButtonLabel: {
-      fontSize: size(14),
-      fontWeight: '700',
-      color: palette.primary,
-    },
-    infoBanner: {
-      backgroundColor: palette.primaryLight,
-      borderRadius: 16,
-      padding: spacing.md,
-    },
-    infoBannerText: {
-      fontSize: size(typography.small),
-      fontWeight: '600',
-      color: palette.text,
-    },
-    errorBanner: {
+    card: {
       backgroundColor: palette.surface,
-      borderWidth: 1,
-      borderColor: palette.danger,
-      borderRadius: radius.md,
-      padding: spacing.md,
-    },
-    errorBannerText: {
-      fontSize: size(typography.small),
-      fontWeight: '600',
-      color: palette.danger,
-    },
-    updateCard: {
-      backgroundColor: palette.surface,
-      borderRadius: 24,
+      borderRadius: 22,
       borderWidth: 1,
       borderColor: palette.border,
       padding: 18,
       gap: 14,
     },
-    updateTopRow: {
+    cardRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 12,
+    },
+    cardDivider: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: palette.border,
+      paddingTop: 14,
+    },
+    eyebrow: {
+      color: palette.muted,
+      fontSize: size(11),
+      fontWeight: '800',
+      letterSpacing: 0.7,
+      textTransform: 'uppercase',
+    },
+    rowTitle: {
+      color: palette.text,
+      fontSize: size(15),
+      fontWeight: '800',
+    },
+    rowSub: {
+      color: palette.muted,
+      fontSize: size(12),
+      lineHeight: size(18),
+      fontWeight: '500',
+      marginTop: 2,
+    },
+    // Account
+    avatarCircle: {
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    avatarText: {
+      color: '#FFFFFF',
+      fontSize: size(20),
+      fontWeight: '800',
+    },
+    avatarSwatchRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 10,
+    },
+    avatarSwatch: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    avatarSwatchActive: {
+      borderWidth: 2.5,
+      borderColor: palette.text,
+    },
+    previewCard: {
+      backgroundColor: softBg,
+      borderRadius: 18,
+      padding: 16,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 14,
     },
-    updateIconTileSuccess: {
-      width: 44,
-      height: 44,
-      borderRadius: 14,
-      backgroundColor: mintBg,
+    localBadge: {
+      flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'center',
-    },
-    updatePill: {
-      paddingHorizontal: 10,
-      paddingVertical: 5,
-      borderRadius: 10,
-      backgroundColor: chipActiveBg,
-    },
-    updatePillText: {
-      fontSize: size(12),
-      fontWeight: '700',
-      color: palette.primary,
-    },
-    updatePillSuccess: {
-      paddingHorizontal: 10,
-      paddingVertical: 5,
-      borderRadius: 10,
-      backgroundColor: mintBg,
-    },
-    updatePillSuccessText: {
-      fontSize: size(12),
-      fontWeight: '700',
-      color: mintText,
-    },
-    updateInsetBox: {
-      backgroundColor: insetBg,
-      borderRadius: 16,
-      padding: 14,
       gap: 6,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: 999,
+      backgroundColor: palette.surface,
+      borderWidth: 1,
+      borderColor: palette.border,
+      alignSelf: 'flex-start',
+      marginTop: 6,
     },
-    updateReleaseTitle: {
-      fontSize: size(14),
-      fontWeight: '700',
-      color: palette.text,
-    },
-    updateReleaseNotes: {
-      fontSize: size(13),
+    localBadgeText: {
       color: palette.muted,
-      lineHeight: size(19),
+      fontSize: size(11),
+      fontWeight: '700',
     },
-    updateProgressWrap: {
+    // Inputs & Chips
+    input: {
+      height: 46,
+      borderRadius: 14,
+      backgroundColor: inputBg,
+      borderWidth: 1,
+      borderColor: palette.border,
+      paddingHorizontal: 14,
+      color: palette.text,
+      fontSize: size(14),
+    },
+    multilineInput: {
+      minHeight: 120,
+      borderRadius: 14,
+      backgroundColor: inputBg,
+      borderWidth: 1,
+      borderColor: palette.border,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      color: palette.text,
+      fontSize: size(13),
+      textAlignVertical: 'top',
+    },
+    chipRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
       gap: 8,
     },
-    updateProgressHeader: {
+    chip: {
+      height: 38,
+      paddingHorizontal: 14,
+      borderRadius: 12,
+      backgroundColor: softBg,
+      borderWidth: 1,
+      borderColor: palette.border,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 7,
+    },
+    chipActive: {
+      backgroundColor: palette.primary,
+      borderColor: palette.primary,
+    },
+    chipText: {
+      color: palette.text,
+      fontSize: size(13),
+      fontWeight: '700',
+    },
+    chipTextActive: {
+      color: '#FFFFFF',
+    },
+    accentDot: {
+      width: 10,
+      height: 10,
+      borderRadius: 5,
+    },
+    // Buttons
+    primaryBtn: {
+      height: 46,
+      paddingHorizontal: 18,
+      borderRadius: 14,
+      backgroundColor: palette.primary,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+    },
+    primaryBtnText: {
+      color: '#FFFFFF',
+      fontSize: size(14),
+      fontWeight: '700',
+    },
+    secondaryBtn: {
+      height: 44,
+      paddingHorizontal: 16,
+      borderRadius: 14,
+      backgroundColor: softBg,
+      borderWidth: 1,
+      borderColor: palette.border,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+    },
+    secondaryBtnText: {
+      color: palette.text,
+      fontSize: size(13),
+      fontWeight: '700',
+    },
+    dangerBtn: {
+      height: 46,
+      paddingHorizontal: 18,
+      borderRadius: 14,
+      backgroundColor: dangerText,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+    },
+    dangerBtnText: {
+      color: '#FFFFFF',
+      fontSize: size(14),
+      fontWeight: '800',
+    },
+    recoveryCodeBox: {
+      backgroundColor: successBg,
+      borderRadius: 16,
+      padding: 16,
+      gap: 6,
+      alignItems: 'center',
+    },
+    recoveryCodeValue: {
+      color: successText,
+      fontSize: size(19),
+      fontWeight: '800',
+      letterSpacing: 1.5,
+    },
+    versionPill: {
+      paddingHorizontal: 12,
+      paddingVertical: 5,
+      borderRadius: 999,
+      backgroundColor: palette.primaryLight,
+    },
+    versionPillText: {
+      color: palette.primary,
+      fontSize: size(12),
+      fontWeight: '800',
+    },
+    infoBanner: {
+      backgroundColor: successBg,
+      borderRadius: 14,
+      padding: 12,
+    },
+    infoBannerText: {
+      color: successText,
+      fontSize: size(13),
+      fontWeight: '600',
+    },
+    errorBanner: {
+      backgroundColor: dangerBg,
+      borderRadius: 14,
+      padding: 12,
+    },
+    errorBannerText: {
+      color: dangerText,
+      fontSize: size(13),
+      fontWeight: '600',
+    },
+    footerNote: {
+      color: palette.muted,
+      fontSize: size(12),
+      textAlign: 'center',
+      marginTop: 6,
+    },
+    // Modal
+    modalBackdrop: {
+      flex: 1,
+      backgroundColor: 'rgba(14, 8, 28, 0.56)',
+      justifyContent: 'center',
+      paddingHorizontal: 18,
+    },
+    modalCard: {
+      backgroundColor: palette.surface,
+      borderRadius: 24,
+      borderWidth: 1,
+      borderColor: palette.border,
+      padding: 20,
+      gap: 14,
+    },
+    modalHeader: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
     },
-    updateProgressLabel: {
-      fontSize: size(13),
-      fontWeight: '600',
-      color: palette.muted,
-      fontVariant: ['tabular-nums'],
-    },
-    updateProgressPct: {
-      fontSize: size(13),
+    modalTitle: {
+      color: palette.text,
+      fontSize: size(18),
       fontWeight: '800',
-      color: palette.primary,
-      fontVariant: ['tabular-nums'],
     },
-    updateProgressTrack: {
-      height: 8,
-      borderRadius: 4,
-      backgroundColor: trackBg,
-      overflow: 'hidden',
+    pressed: {
+      opacity: 0.82,
     },
-    updateProgressFill: {
-      height: '100%',
-      borderRadius: 4,
-      backgroundColor: ctaPurple,
+    disabled: {
+      opacity: 0.5,
     },
-    updateCtaButton: {
-      minHeight: 50,
-      borderRadius: 16,
-      backgroundColor: ctaPurple,
+    hubProfileCard: {
+      backgroundColor: palette.surface,
+      borderRadius: 24,
+      borderWidth: 1,
+      borderColor: palette.border,
+      padding: 18,
       flexDirection: 'row',
       alignItems: 'center',
+      gap: 14,
+    },
+    hubMenuGroup: {
+      backgroundColor: palette.surface,
+      borderRadius: 24,
+      borderWidth: 1,
+      borderColor: palette.border,
+      overflow: 'hidden',
+    },
+    hubMenuRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 16,
+      paddingVertical: 16,
+      gap: 14,
+    },
+    hubMenuDivider: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: palette.border,
+    },
+    hubIconBox: {
+      width: 44,
+      height: 44,
+      borderRadius: 14,
+      alignItems: 'center',
       justifyContent: 'center',
-      gap: 8,
-      paddingHorizontal: 18,
     },
-    updateCtaDisabled: {
-      opacity: 0.65,
+    hubTextCol: {
+      flex: 1,
+      gap: 3,
     },
-    updateCtaLabel: {
-      color: '#FFFFFF',
-      fontSize: size(15),
-      fontWeight: '700',
+    hubTitle: {
+      color: palette.text,
+      fontSize: size(16),
+      fontWeight: '800',
     },
-    updateSourceCaption: {
-      fontSize: size(12),
+    hubSub: {
       color: palette.muted,
-      textAlign: 'center',
+      fontSize: size(12),
+      fontWeight: '500',
     },
   });
 }

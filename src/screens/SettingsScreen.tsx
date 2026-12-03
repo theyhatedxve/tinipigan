@@ -1,17 +1,30 @@
+import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
+  Linking,
+  Modal,
+  Platform,
   Pressable,
   ScrollView,
+  Share,
   Switch,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppIcon } from '../components/AppIcon';
+import { AppIcon, type AppIconName } from '../components/AppIcon';
 import { usePreferences } from '../context/PreferencesContext';
+import {
+  changeMasterPassword,
+  regenerateRecoveryCode,
+} from '../logic/auth/authService';
+import type { FontSizePreset } from '../logic/settings/settingsRepository';
 import { useSettings } from '../logic/settings/useSettings';
 import {
   formatMegabytes,
@@ -19,30 +32,89 @@ import {
   GITHUB_REPO_OWNER,
 } from '../logic/updates/githubUpdater';
 import { useAppUpdater } from '../logic/updates/useAppUpdater';
+import {
+  exportVaultToCsv,
+  importVaultFromCsv,
+  VAULT_CSV_TEMPLATE,
+} from '../logic/vault/vaultCsv';
 import { getSettingsStyles } from '../styles/settings.styles';
+import { ACCENT_PRESETS } from '../styles/theme';
 
-export function SettingsScreen() {
-  const { isDark } = usePreferences();
+export type SettingsSection =
+  | 'account'
+  | 'appearance'
+  | 'security'
+  | 'data'
+  | 'about';
+
+const SECTION_META: Record<
+  SettingsSection,
+  { title: string; subtitle: string; icon: AppIconName }
+> = {
+  account: {
+    title: 'Account',
+    subtitle: 'Profile picture and display name on this device.',
+    icon: 'home',
+  },
+  appearance: {
+    title: 'Appearance',
+    subtitle: 'Theme, accent color, font size, and website icons.',
+    icon: 'sun',
+  },
+  security: {
+    title: 'Security',
+    subtitle: 'Auto-lock, clipboard safety, recovery code, and master password.',
+    icon: 'shield-check',
+  },
+  data: {
+    title: 'Data',
+    subtitle: 'Encrypted backup, CSV tools, updates, and vault reset.',
+    icon: 'download',
+  },
+  about: {
+    title: 'About',
+    subtitle: 'Version, developer, and project information.',
+    icon: 'notes',
+  },
+};
+
+const AVATAR_COLORS = [
+  '#7525D8',
+  '#2563EB',
+  '#0891B2',
+  '#16A34A',
+  '#D97706',
+  '#DB2777',
+  '#3F3F46',
+] as const;
+
+const FONT_SIZES: { id: FontSizePreset; label: string }[] = [
+  { id: 'small', label: 'Small' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'large', label: 'Large' },
+];
+
+const AUTO_LOCK_PRESETS = [1, 5, 15, 30] as const;
+
+function computeInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'TU';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
+export function SettingsScreen({ section }: { section?: SettingsSection } = {}) {
+  const { isDark, updatePreferences } = usePreferences();
   const {
     preferences,
     palette,
     biometricAvailable,
     biometricEnabled,
-    notificationPermission,
-    permissionBadgeLabel,
     statusMessage,
     errorMessage,
-    integrityReport,
-    runningDiagnostics,
     setThemeMode,
-    setLargeText,
-    setReduceMotion,
     setMaskNotifications,
     handleToggleBiometrics,
-    handleRequestNotifications,
-    handleOpenSystemSettings,
-    handleRunIntegrityCheck,
-    handleReconcileReminders,
     handleResetApp,
     openBackupRestore,
     lockNow,
@@ -52,619 +124,1044 @@ export function SettingsScreen() {
   const styles = getSettingsStyles(palette, preferences.largeText, isDark);
   const updater = useAppUpdater();
 
-  const [showAutoLock, setShowAutoLock] = useState(false);
-  const [showAppearance, setShowAppearance] = useState(false);
-  const [showDiagnostics, setShowDiagnostics] = useState(false);
+  const [localStatus, setLocalStatus] = useState<string | null>(null);
+  const [localError, setLocalError] = useState<string | null>(null);
+
+  // Account
+  const [nameDraft, setNameDraft] = useState(preferences.displayName);
+
+  // Security forms
+  const [recoveryPassword, setRecoveryPassword] = useState('');
+  const [generatedRecovery, setGeneratedRecovery] = useState<string | null>(
+    null
+  );
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [securityBusy, setSecurityBusy] = useState(false);
+
+  // CSV Import Modal
+  const [csvModalOpen, setCsvModalOpen] = useState(false);
+  const [csvText, setCsvText] = useState('');
+  const [csvBusy, setCsvBusy] = useState(false);
+
+  const appVersion = Constants.expoConfig?.version ?? '1.0.0';
+  const repoUrl = `https://github.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}`;
+
+  function showOk(msg: string) {
+    setLocalError(null);
+    setLocalStatus(msg);
+  }
+
+  function showErr(msg: string) {
+    setLocalStatus(null);
+    setLocalError(msg);
+  }
+
+  async function handleSaveDisplayName() {
+    const clean = nameDraft.trim() || 'Tinipigan User';
+    await updatePreferences({
+      displayName: clean,
+      avatarInitials: computeInitials(clean),
+    });
+    showOk('Profile updated on this device.');
+  }
+
+  async function handleRegenerateRecovery() {
+    if (securityBusy) return;
+    if (!recoveryPassword.trim()) {
+      showErr('Enter your master password to generate a recovery code.');
+      return;
+    }
+    setSecurityBusy(true);
+    const res = await regenerateRecoveryCode(recoveryPassword);
+    setSecurityBusy(false);
+    if (!res.ok) {
+      showErr(res.error);
+      return;
+    }
+    setRecoveryPassword('');
+    setGeneratedRecovery(res.data);
+    showOk('New recovery code generated. Save it somewhere safe.');
+  }
+
+  async function handleChangeMasterPassword() {
+    if (securityBusy) return;
+    if (!currentPassword || !newPassword) {
+      showErr('Enter both current and new master passwords.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      showErr('New password and confirmation do not match.');
+      return;
+    }
+    setSecurityBusy(true);
+    const res = await changeMasterPassword(currentPassword, newPassword);
+    setSecurityBusy(false);
+    if (!res.ok) {
+      showErr(res.error);
+      return;
+    }
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    showOk('Master password updated successfully.');
+  }
+
+  async function handleExportCsv() {
+    const res = await exportVaultToCsv();
+    if (!res.ok) {
+      showErr(res.error);
+      return;
+    }
+    await Share.share({
+      title: 'Tinipigan Vault CSV Export',
+      message: res.data,
+    });
+  }
+
+  async function handleShareTemplate() {
+    await Share.share({
+      title: 'Tinipigan CSV Template',
+      message: VAULT_CSV_TEMPLATE,
+    });
+  }
+
+  async function handleImportCsv() {
+    if (csvBusy) return;
+    setCsvBusy(true);
+    const res = await importVaultFromCsv(csvText);
+    setCsvBusy(false);
+    if (!res.ok) {
+      showErr(res.error);
+      return;
+    }
+    setCsvModalOpen(false);
+    setCsvText('');
+    showOk(
+      `Imported ${res.data} ${res.data === 1 ? 'credential' : 'credentials'} into Vault.`
+    );
+  }
+
+  function confirmResetVault() {
+    Alert.alert(
+      'Reset local vault?',
+      'This permanently deletes all local Tinipigan data on this device and returns to setup. Export an encrypted backup first.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Reset Vault',
+          style: 'destructive',
+          onPress: () => {
+            void handleResetApp();
+          },
+        },
+      ]
+    );
+  }
+
+  const displayBannerStatus = localStatus ?? statusMessage;
+  const displayBannerError = localError ?? errorMessage;
+  const activeTab = section ?? null;
+
+  const hubItems: {
+    id: SettingsSection;
+    title: string;
+    subtitle: string;
+    icon: AppIconName;
+    tintBg: string;
+    tintColor: string;
+  }[] = [
+    {
+      id: 'account',
+      title: 'Account',
+      subtitle: `${preferences.displayName} · Profile picture & display name`,
+      icon: 'home',
+      tintBg: isDark ? '#2B1B46' : '#F3E8FF',
+      tintColor: isDark ? '#C084FC' : '#7525D8',
+    },
+    {
+      id: 'appearance',
+      title: 'Appearance',
+      subtitle: `${isDark ? 'Dark' : 'Light'} theme · ${preferences.accentColor} accent · ${preferences.fontSize} text`,
+      icon: 'sun',
+      tintBg: isDark ? '#3B2D12' : '#FEF3C7',
+      tintColor: isDark ? '#FBBF24' : '#B45309',
+    },
+    {
+      id: 'security',
+      title: 'Security',
+      subtitle: `Auto-lock ${preferences.autoLockMinutes} min · Recovery code · Master password`,
+      icon: 'shield-check',
+      tintBg: isDark ? '#122B1E' : '#ECFDF3',
+      tintColor: isDark ? '#4ADE80' : '#15803D',
+    },
+    {
+      id: 'data',
+      title: 'Data',
+      subtitle: 'Encrypted backup · CSV import/export · Reset vault',
+      icon: 'download',
+      tintBg: isDark ? '#172554' : '#EFF6FF',
+      tintColor: isDark ? '#60A5FA' : '#2563EB',
+    },
+    {
+      id: 'about',
+      title: 'About',
+      subtitle: `Tinipigan v${appVersion} · Developer & releases`,
+      icon: 'notes',
+      tintBg: isDark ? '#27272A' : '#F4F4F5',
+      tintColor: isDark ? '#D4D4D8' : '#52525B',
+    },
+  ];
+
+  function handleBackPress() {
+    if (section) {
+      if (router.canGoBack()) router.back();
+      else router.replace('/settings');
+      return;
+    }
+    goBackHome();
+  }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Back to Home"
-          onPress={goBackHome}
-          style={styles.backIconButton}
+          accessibilityLabel={section ? 'Back to Settings' : 'Back to Home'}
+          onPress={handleBackPress}
+          style={({ pressed }) => [
+            styles.backIconButton,
+            pressed && styles.pressed,
+          ]}
         >
-          <AppIcon name="arrow-left" color={palette.primary} size={20} />
+          <AppIcon name="arrow-left" color={palette.text} size={20} />
         </Pressable>
 
-        <Text accessibilityRole="header" style={styles.headerTitle}>
-          Settings
-        </Text>
+        <View style={styles.headerTitleWrap}>
+          <Text accessibilityRole="header" style={styles.headerTitle}>
+            {section ? SECTION_META[section].title : 'Settings'}
+          </Text>
+          <Text style={styles.headerSubtitle}>
+            {section
+              ? SECTION_META[section].subtitle
+              : 'Manage account, appearance, security, data, and app info.'}
+          </Text>
+        </View>
       </View>
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {statusMessage ? (
-          <View style={styles.infoBanner} accessibilityLiveRegion="polite">
-            <Text style={styles.infoBannerText}>{statusMessage}</Text>
+        {displayBannerStatus ? (
+          <View style={styles.infoBanner}>
+            <Text style={styles.infoBannerText}>{displayBannerStatus}</Text>
           </View>
         ) : null}
 
-        {errorMessage ? (
-          <View style={styles.errorBanner} accessibilityRole="alert">
-            <Text style={styles.errorBannerText}>{errorMessage}</Text>
+        {displayBannerError ? (
+          <View style={styles.errorBanner}>
+            <Text style={styles.errorBannerText}>{displayBannerError}</Text>
           </View>
         ) : null}
 
-        <View style={styles.sectionBlock}>
-          <Text accessibilityRole="header" style={styles.sectionHeading}>
-            Privacy &amp; security
-          </Text>
-
-          <View style={styles.menuCard}>
+        {/* MAIN SETTINGS HUB (Full Screen Menu) */}
+        {!activeTab ? (
+          <>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Lock Tinipigan now"
-              onPress={lockNow}
+              onPress={() => router.push('/settings/account')}
               style={({ pressed }) => [
-                styles.menuRow,
-                pressed && styles.menuRowPressed,
+                styles.hubProfileCard,
+                pressed && styles.pressed,
               ]}
             >
-              <View style={styles.menuIconTile}>
-                <AppIcon name="lock" color={palette.primary} size={20} />
-              </View>
-              <View style={styles.menuTextWrap}>
-                <Text style={styles.menuTitle}>Lock Tinipigan</Text>
-                <Text style={styles.menuSubtitle}>
-                  Hide your records until you unlock
+              <View
+                style={[
+                  styles.avatarCircle,
+                  { backgroundColor: preferences.avatarColor },
+                ]}
+              >
+                <Text style={styles.avatarText}>
+                  {preferences.avatarInitials}
                 </Text>
               </View>
-              <AppIcon name="chevron-right" color={palette.muted} size={18} />
-            </Pressable>
-          </View>
-
-          <View style={styles.menuCard}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setShowAutoLock((open) => !open)}
-              style={({ pressed }) => [
-                styles.menuRow,
-                pressed && styles.menuRowPressed,
-              ]}
-            >
-              <View style={styles.menuIconTile}>
-                <AppIcon name="lock" color={palette.primary} size={20} />
-              </View>
-              <View style={styles.menuTextWrap}>
-                <Text style={styles.menuTitle}>Auto-lock</Text>
-                <Text style={styles.menuSubtitle}>
-                  After 60 seconds in the background
+              <View style={styles.hubTextCol}>
+                <Text style={styles.hubTitle} numberOfLines={1}>
+                  {preferences.displayName}
+                </Text>
+                <Text style={styles.hubSub} numberOfLines={1}>
+                  Local-only profile · Tap to customize
                 </Text>
               </View>
-              <AppIcon
-                name={showAutoLock ? 'chevron-down' : 'chevron-right'}
-                color={palette.muted}
-                size={18}
-              />
+              <AppIcon name="chevron-right" size={18} color={palette.muted} />
             </Pressable>
 
-            {showAutoLock ? (
-              <View style={styles.expandedBody}>
-                <View style={[styles.settingRow, styles.firstSettingRow]}>
-                  <View style={styles.settingTextWrap}>
-                    <Text style={styles.settingTitle}>Background auto-lock</Text>
-                    <Text style={styles.settingHint}>
-                      Locks after 60s in background and masks recents previews.
-                    </Text>
-                  </View>
-                  <View style={styles.badge}>
-                    <Text style={styles.badgeText}>60s Active</Text>
-                  </View>
-                </View>
-
-                {biometricAvailable ? (
-                  <View style={styles.settingRow}>
-                    <View style={styles.settingTextWrap}>
-                      <Text style={styles.settingTitle}>Biometric unlock</Text>
-                      <Text style={styles.settingHint}>
-                        Optional quick unlock alongside master password.
-                      </Text>
-                    </View>
-                    <Switch
-                      accessibilityLabel="Enable biometric unlock"
-                      onValueChange={handleToggleBiometrics}
-                      trackColor={{
-                        false: palette.border,
-                        true: palette.primary,
-                      }}
-                      value={biometricEnabled}
-                    />
-                  </View>
-                ) : null}
-
-                <View style={styles.settingRow}>
-                  <View style={styles.settingTextWrap}>
-                    <Text style={styles.settingTitle}>Mask reminder text</Text>
-                    <Text style={styles.settingHint}>
-                      Hides private task and calendar titles on the lock screen.
-                    </Text>
-                  </View>
-                  <Switch
-                    accessibilityLabel="Mask reminder notification text"
-                    onValueChange={setMaskNotifications}
-                    trackColor={{
-                      false: palette.border,
-                      true: palette.primary,
-                    }}
-                    value={preferences.maskNotifications}
-                  />
-                </View>
-
-                <View style={styles.settingRow}>
-                  <View style={styles.settingTextWrap}>
-                    <Text style={styles.settingTitle}>Local notifications</Text>
-                    <Text style={styles.settingHint}>
-                      Offline reminders on this device.
-                    </Text>
-                  </View>
-                  <View style={styles.badge}>
-                    <Text style={styles.badgeText}>{permissionBadgeLabel}</Text>
-                  </View>
-                </View>
-
+            <View style={styles.hubMenuGroup}>
+              {hubItems.map((item, idx) => (
                 <Pressable
+                  key={item.id}
                   accessibilityRole="button"
-                  onPress={
-                    notificationPermission === 'granted' ||
-                    notificationPermission === 'denied'
-                      ? handleOpenSystemSettings
-                      : handleRequestNotifications
-                  }
+                  onPress={() => router.push(`/settings/${item.id}`)}
                   style={({ pressed }) => [
-                    styles.secondaryButton,
-                    pressed && styles.actionButtonPressed,
+                    styles.hubMenuRow,
+                    idx > 0 && styles.hubMenuDivider,
+                    pressed && styles.pressed,
                   ]}
                 >
-                  <Text style={styles.secondaryButtonLabel}>
-                    {notificationPermission === 'granted'
-                      ? 'Manage in Android Settings'
-                      : notificationPermission === 'denied'
-                        ? 'Open System Settings'
-                        : 'Allow Notifications'}
-                  </Text>
+                  <View
+                    style={[
+                      styles.hubIconBox,
+                      { backgroundColor: item.tintBg },
+                    ]}
+                  >
+                    <AppIcon name={item.icon} size={20} color={item.tintColor} />
+                  </View>
+                  <View style={styles.hubTextCol}>
+                    <Text style={styles.hubTitle}>{item.title}</Text>
+                    <Text style={styles.hubSub} numberOfLines={1}>
+                      {item.subtitle}
+                    </Text>
+                  </View>
+                  <AppIcon
+                    name="chevron-right"
+                    size={18}
+                    color={palette.muted}
+                  />
                 </Pressable>
-              </View>
-            ) : null}
-          </View>
-        </View>
+              ))}
+            </View>
 
-        <View style={styles.sectionBlock}>
-          <Text accessibilityRole="header" style={styles.sectionHeading}>
-            Preferences
-          </Text>
-
-          <View style={styles.menuCard}>
             <Pressable
               accessibilityRole="button"
-              onPress={() => setShowAppearance((open) => !open)}
+              onPress={lockNow}
               style={({ pressed }) => [
-                styles.menuRow,
-                pressed && styles.menuRowPressed,
+                styles.secondaryBtn,
+                pressed && styles.pressed,
               ]}
             >
-              <View style={styles.menuIconTile}>
-                <AppIcon name="settings" color={palette.primary} size={20} />
-              </View>
-              <View style={styles.menuTextWrap}>
-                <Text style={styles.menuTitle}>Appearance</Text>
-                <Text style={styles.menuSubtitle}>Light and dark themes</Text>
-              </View>
-              <AppIcon
-                name={showAppearance ? 'chevron-down' : 'chevron-right'}
-                color={palette.muted}
-                size={18}
-              />
+              <AppIcon name="lock" size={16} color={palette.primary} />
+              <Text style={styles.secondaryBtnText}>Lock Tinipigan</Text>
             </Pressable>
+          </>
+        ) : null}
 
-            {showAppearance ? (
-              <View style={styles.expandedBody}>
-                <View style={styles.themeRow}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{
-                      selected: preferences.themeMode === 'light',
-                    }}
-                    onPress={() => setThemeMode('light')}
-                    style={[
-                      styles.themeOption,
-                      preferences.themeMode === 'light' &&
-                        styles.themeOptionActive,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.themeOptionLabel,
-                        preferences.themeMode === 'light' &&
-                          styles.themeOptionLabelActive,
-                      ]}
-                    >
-                      Purple Light
-                    </Text>
-                  </Pressable>
-
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{
-                      selected: preferences.themeMode === 'dark',
-                    }}
-                    onPress={() => setThemeMode('dark')}
-                    style={[
-                      styles.themeOption,
-                      preferences.themeMode === 'dark' &&
-                        styles.themeOptionActive,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.themeOptionLabel,
-                        preferences.themeMode === 'dark' &&
-                          styles.themeOptionLabelActive,
-                      ]}
-                    >
-                      Purple Dark
-                    </Text>
-                  </Pressable>
-                </View>
-
-                <View style={styles.settingRow}>
-                  <View style={styles.settingTextWrap}>
-                    <Text style={styles.settingTitle}>Larger text</Text>
-                    <Text style={styles.settingHint}>
-                      Scales interface labels up for easier reading.
-                    </Text>
-                  </View>
-                  <Switch
-                    accessibilityLabel="Larger text"
-                    onValueChange={setLargeText}
-                    trackColor={{
-                      false: palette.border,
-                      true: palette.primary,
-                    }}
-                    value={preferences.largeText}
-                  />
-                </View>
-
-                <View style={styles.settingRow}>
-                  <View style={styles.settingTextWrap}>
-                    <Text style={styles.settingTitle}>Reduce motion</Text>
-                    <Text style={styles.settingHint}>
-                      Minimizes non-essential visual motion.
-                    </Text>
-                  </View>
-                  <Switch
-                    accessibilityLabel="Reduce motion"
-                    onValueChange={setReduceMotion}
-                    trackColor={{
-                      false: palette.border,
-                      true: palette.primary,
-                    }}
-                    value={preferences.reduceMotion}
-                  />
-                </View>
-              </View>
-            ) : null}
-          </View>
-
-          <View style={styles.menuCard}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Open Encrypted Backup and Restore"
-              onPress={openBackupRestore}
-              style={({ pressed }) => [
-                styles.menuRow,
-                pressed && styles.menuRowPressed,
-              ]}
-            >
-              <View style={styles.menuIconTile}>
-                <AppIcon name="folders" color={palette.primary} size={20} />
-              </View>
-              <View style={styles.menuTextWrap}>
-                <Text style={styles.menuTitle}>Backups</Text>
-                <Text style={styles.menuSubtitle}>
-                  Encrypted export and restore
+        {/* 1. ACCOUNT */}
+        {activeTab === 'account' ? (
+          <View style={styles.card}>
+            <View style={styles.cardRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.rowTitle}>Profile picture</Text>
+                <Text style={styles.rowSub}>
+                  Shown in the sidebar and dashboard. Stored only on this
+                  device.
                 </Text>
               </View>
-              <AppIcon name="chevron-right" color={palette.muted} size={18} />
-            </Pressable>
-          </View>
-        </View>
-
-        <View style={styles.sectionBlock}>
-          <Text accessibilityRole="header" style={styles.sectionHeading}>
-            App updates
-          </Text>
-
-          <View style={styles.updateCard}>
-            <View style={styles.updateTopRow}>
               <View
-                style={
-                  updater.phase === 'up_to_date'
-                    ? styles.updateIconTileSuccess
-                    : styles.menuIconTile
-                }
+                style={[
+                  styles.avatarCircle,
+                  { backgroundColor: preferences.avatarColor },
+                ]}
               >
-                <AppIcon
-                  name={
-                    updater.phase === 'up_to_date'
-                      ? 'check-circle'
-                      : updater.phase === 'checking'
-                        ? 'refresh-cw'
-                        : 'download'
-                  }
-                  color={
-                    updater.phase === 'up_to_date'
-                      ? palette.success
-                      : palette.primary
-                  }
-                  size={20}
-                />
-              </View>
-
-              <View style={styles.menuTextWrap}>
-                <Text style={styles.menuTitle}>Auto update</Text>
-                <Text style={styles.menuSubtitle}>
-                  {updater.phase === 'checking'
-                    ? 'Checking GitHub Releases…'
-                    : updater.phase === 'downloading'
-                      ? `Downloading v${updater.release?.latestVersion ?? ''}…`
-                      : updater.phase === 'ready_to_install'
-                        ? `v${updater.release?.latestVersion ?? ''} ready to install`
-                        : updater.phase === 'up_to_date'
-                          ? 'You are on the latest version'
-                          : 'Download latest APK in-app'}
-                </Text>
-              </View>
-
-              <View
-                style={
-                  updater.phase === 'up_to_date'
-                    ? styles.updatePillSuccess
-                    : styles.updatePill
-                }
-              >
-                <Text
-                  style={
-                    updater.phase === 'up_to_date'
-                      ? styles.updatePillSuccessText
-                      : styles.updatePillText
-                  }
-                >
-                  {updater.phase === 'up_to_date'
-                    ? 'Latest'
-                    : updater.release?.hasUpdate
-                      ? `v${updater.release.latestVersion}`
-                      : `v${updater.currentVersion}`}
+                <Text style={styles.avatarText}>
+                  {preferences.avatarInitials}
                 </Text>
               </View>
             </View>
 
-            {updater.phase === 'downloading' ? (
-              <View style={styles.updateProgressWrap}>
-                <View style={styles.updateProgressHeader}>
-                  <Text style={styles.updateProgressLabel}>
-                    {formatMegabytes(updater.progress.writtenBytes)} /{' '}
-                    {formatMegabytes(updater.progress.totalBytes)}
-                  </Text>
-                  <Text style={styles.updateProgressPct}>
-                    {Math.round(updater.progress.fraction * 100)}%
+            <View style={styles.avatarSwatchRow}>
+              {AVATAR_COLORS.map((hex) => {
+                const selected = preferences.avatarColor === hex;
+                return (
+                  <Pressable
+                    key={hex}
+                    onPress={() => void updatePreferences({ avatarColor: hex })}
+                    style={[
+                      styles.avatarSwatch,
+                      { backgroundColor: hex },
+                      selected && styles.avatarSwatchActive,
+                    ]}
+                  >
+                    {selected ? (
+                      <AppIcon name="check" size={15} color="#FFFFFF" />
+                    ) : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <View style={[styles.cardDivider, { gap: 10 }]}>
+              <View>
+                <Text style={styles.rowTitle}>Display name</Text>
+                <Text style={styles.rowSub}>
+                  Used in the sidebar and dashboard greeting.
+                </Text>
+              </View>
+              <TextInput
+                value={nameDraft}
+                onChangeText={setNameDraft}
+                placeholder="Your name"
+                placeholderTextColor={palette.muted}
+                style={styles.input}
+                maxLength={40}
+              />
+              <Pressable
+                onPress={() => void handleSaveDisplayName()}
+                style={({ pressed }) => [
+                  styles.primaryBtn,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={styles.primaryBtnText}>Save profile</Text>
+              </Pressable>
+            </View>
+
+            <View style={styles.previewCard}>
+              <View
+                style={[
+                  styles.avatarCircle,
+                  { backgroundColor: preferences.avatarColor },
+                ]}
+              >
+                <Text style={styles.avatarText}>
+                  {computeInitials(nameDraft || preferences.displayName)}
+                </Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.eyebrow}>Profile preview</Text>
+                <Text style={styles.rowTitle} numberOfLines={1}>
+                  {nameDraft.trim() || preferences.displayName}
+                </Text>
+                <View style={styles.localBadge}>
+                  <AppIcon
+                    name="shield-check"
+                    size={12}
+                    color={palette.primary}
+                  />
+                  <Text style={styles.localBadgeText}>
+                    Stays only on this device
                   </Text>
                 </View>
-                <View style={styles.updateProgressTrack}>
-                  <View
+              </View>
+            </View>
+          </View>
+        ) : null}
+
+        {/* 2. APPEARANCE */}
+        {activeTab === 'appearance' ? (
+          <View style={styles.card}>
+            <View style={{ gap: 10 }}>
+              <Text style={styles.rowTitle}>Theme</Text>
+              <View style={styles.chipRow}>
+                <Pressable
+                  onPress={() => void setThemeMode('light')}
+                  style={[styles.chip, !isDark && styles.chipActive]}
+                >
+                  <AppIcon
+                    name="sun"
+                    size={15}
+                    color={!isDark ? '#FFFFFF' : palette.text}
+                  />
+                  <Text
+                    style={[styles.chipText, !isDark && styles.chipTextActive]}
+                  >
+                    Light
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => void setThemeMode('dark')}
+                  style={[styles.chip, isDark && styles.chipActive]}
+                >
+                  <AppIcon
+                    name="moon"
+                    size={15}
+                    color={isDark ? '#FFFFFF' : palette.text}
+                  />
+                  <Text
+                    style={[styles.chipText, isDark && styles.chipTextActive]}
+                  >
+                    Dark
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+
+            <View style={[styles.cardDivider, { gap: 10 }]}>
+              <Text style={styles.rowTitle}>Accent color</Text>
+              <View style={styles.chipRow}>
+                {ACCENT_PRESETS.map((preset) => {
+                  const active = preferences.accentColor === preset.id;
+                  const dotColor = isDark
+                    ? preset.darkPrimary
+                    : preset.lightPrimary;
+                  return (
+                    <Pressable
+                      key={preset.id}
+                      onPress={() =>
+                        void updatePreferences({ accentColor: preset.id })
+                      }
+                      style={[styles.chip, active && styles.chipActive]}
+                    >
+                      <View
+                        style={[
+                          styles.accentDot,
+                          {
+                            backgroundColor: active ? '#FFFFFF' : dotColor,
+                          },
+                        ]}
+                      />
+                      <Text
+                        style={[
+                          styles.chipText,
+                          active && styles.chipTextActive,
+                        ]}
+                      >
+                        {preset.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View style={[styles.cardDivider, { gap: 10 }]}>
+              <Text style={styles.rowTitle}>Font size</Text>
+              <View style={styles.chipRow}>
+                {FONT_SIZES.map((fs) => {
+                  const active = preferences.fontSize === fs.id;
+                  return (
+                    <Pressable
+                      key={fs.id}
+                      onPress={() =>
+                        void updatePreferences({
+                          fontSize: fs.id,
+                          largeText: fs.id === 'large',
+                        })
+                      }
+                      style={[styles.chip, active && styles.chipActive]}
+                    >
+                      <Text
+                        style={[
+                          styles.chipText,
+                          active && styles.chipTextActive,
+                        ]}
+                      >
+                        {fs.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View style={[styles.cardDivider, { gap: 10 }]}>
+              <View>
+                <Text style={styles.rowTitle}>Website icons</Text>
+                <Text style={styles.rowSub}>
+                  Fetches site icons for saved URLs. Turn off for full offline
+                  privacy.
+                </Text>
+              </View>
+              <View style={styles.chipRow}>
+                <Pressable
+                  onPress={() => void updatePreferences({ websiteIcons: true })}
+                  style={[
+                    styles.chip,
+                    preferences.websiteIcons && styles.chipActive,
+                  ]}
+                >
+                  <Text
                     style={[
-                      styles.updateProgressFill,
-                      {
-                        width: `${Math.round(updater.progress.fraction * 100)}%`,
-                      },
+                      styles.chipText,
+                      preferences.websiteIcons && styles.chipTextActive,
                     ]}
+                  >
+                    On
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() =>
+                    void updatePreferences({ websiteIcons: false })
+                  }
+                  style={[
+                    styles.chip,
+                    !preferences.websiteIcons && styles.chipActive,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.chipText,
+                      !preferences.websiteIcons && styles.chipTextActive,
+                    ]}
+                  >
+                    Off
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        ) : null}
+
+        {/* 3. SECURITY */}
+        {activeTab === 'security' ? (
+          <>
+            <View style={styles.card}>
+              <View style={{ gap: 10 }}>
+                <View>
+                  <Text style={styles.rowTitle}>Auto-lock</Text>
+                  <Text style={styles.rowSub}>
+                    Lock Tinipigan automatically after inactivity.
+                  </Text>
+                </View>
+                <View style={styles.chipRow}>
+                  {AUTO_LOCK_PRESETS.map((mins) => {
+                    const active = preferences.autoLockMinutes === mins;
+                    return (
+                      <Pressable
+                        key={mins}
+                        onPress={() =>
+                          void updatePreferences({ autoLockMinutes: mins })
+                        }
+                        style={[styles.chip, active && styles.chipActive]}
+                      >
+                        <Text
+                          style={[
+                            styles.chipText,
+                            active && styles.chipTextActive,
+                          ]}
+                        >
+                          {mins} min
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+
+              <View style={[styles.cardDivider, styles.cardRow]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.rowTitle}>Clipboard safety</Text>
+                  <Text style={styles.rowSub}>
+                    Clear copied secrets after 30 seconds automatically.
+                  </Text>
+                </View>
+                <Switch
+                  value={preferences.clipboardClearSeconds > 0}
+                  onValueChange={(enabled) =>
+                    void updatePreferences({
+                      clipboardClearSeconds: enabled ? 30 : 0,
+                    })
+                  }
+                  trackColor={{ false: palette.border, true: palette.primary }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
+
+              {biometricAvailable ? (
+                <View style={[styles.cardDivider, styles.cardRow]}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.rowTitle}>Biometric unlock</Text>
+                    <Text style={styles.rowSub}>
+                      Quick unlock alongside your master password.
+                    </Text>
+                  </View>
+                  <Switch
+                    value={biometricEnabled}
+                    onValueChange={handleToggleBiometrics}
+                    trackColor={{
+                      false: palette.border,
+                      true: palette.primary,
+                    }}
+                    thumbColor="#FFFFFF"
                   />
                 </View>
-              </View>
-            ) : null}
+              ) : null}
 
-            {updater.release?.hasUpdate && updater.phase !== 'downloading' ? (
-              <View style={styles.updateInsetBox}>
-                <Text style={styles.updateReleaseTitle}>
-                  {updater.release.releaseName} ·{' '}
-                  {formatMegabytes(updater.release.apkSizeBytes)}
-                </Text>
-                {updater.release.releaseNotes ? (
-                  <Text style={styles.updateReleaseNotes} numberOfLines={4}>
-                    {updater.release.releaseNotes}
+              <View style={[styles.cardDivider, styles.cardRow]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.rowTitle}>Mask reminder text</Text>
+                  <Text style={styles.rowSub}>
+                    Hide private titles on lock-screen notifications.
                   </Text>
-                ) : null}
+                </View>
+                <Switch
+                  value={preferences.maskNotifications}
+                  onValueChange={setMaskNotifications}
+                  trackColor={{ false: palette.border, true: palette.primary }}
+                  thumbColor="#FFFFFF"
+                />
               </View>
-            ) : null}
 
-            {updater.errorMessage ? (
-              <View style={styles.errorBanner} accessibilityRole="alert">
-                <Text style={styles.errorBannerText}>
-                  {updater.errorMessage}
-                </Text>
-              </View>
-            ) : null}
-
-            {updater.phase === 'ready_to_install' && updater.downloadedUri ? (
               <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Install downloaded APK"
-                onPress={() => {
-                  void updater.installDownloadedApk();
-                }}
+                onPress={lockNow}
                 style={({ pressed }) => [
-                  styles.updateCtaButton,
-                  pressed && styles.actionButtonPressed,
+                  styles.secondaryBtn,
+                  pressed && styles.pressed,
                 ]}
               >
-                <AppIcon name="download" color="#FFFFFF" size={18} />
-                <Text style={styles.updateCtaLabel}>
-                  Install downloaded APK
-                </Text>
+                <AppIcon name="lock" size={16} color={palette.primary} />
+                <Text style={styles.secondaryBtnText}>Lock Tinipigan now</Text>
               </Pressable>
-            ) : (
+            </View>
+
+            {/* Recovery Code */}
+            <View style={styles.card}>
+              <View>
+                <Text style={styles.rowTitle}>Recovery code</Text>
+                <Text style={styles.rowSub}>
+                  Generating a new recovery code replaces any older code.
+                </Text>
+              </View>
+
+              <TextInput
+                value={recoveryPassword}
+                onChangeText={setRecoveryPassword}
+                placeholder="Master password"
+                placeholderTextColor={palette.muted}
+                secureTextEntry
+                style={styles.input}
+              />
+
               <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Auto update from GitHub"
-                disabled={updater.isBusy}
-                onPress={() => {
-                  void updater.startAutoUpdate();
-                }}
+                disabled={securityBusy}
+                onPress={() => void handleRegenerateRecovery()}
                 style={({ pressed }) => [
-                  styles.updateCtaButton,
-                  pressed && styles.actionButtonPressed,
-                  updater.isBusy && styles.updateCtaDisabled,
+                  styles.secondaryBtn,
+                  pressed && styles.pressed,
                 ]}
               >
-                {updater.isBusy ? (
-                  <ActivityIndicator color="#FFFFFF" size="small" />
-                ) : (
-                  <AppIcon name="download" color="#FFFFFF" size={18} />
-                )}
-                <Text style={styles.updateCtaLabel}>
-                  {updater.phase === 'checking'
-                    ? 'Checking GitHub…'
-                    : updater.phase === 'downloading'
-                      ? `Downloading… ${Math.round(updater.progress.fraction * 100)}%`
-                      : 'Auto update from GitHub'}
+                <AppIcon name="refresh-cw" size={15} color={palette.primary} />
+                <Text style={styles.secondaryBtnText}>
+                  Regenerate recovery code
                 </Text>
               </Pressable>
-            )}
 
-            <Text style={styles.updateSourceCaption}>
-              Official APK · github.com/{GITHUB_REPO_OWNER}/{GITHUB_REPO_NAME}
+              {generatedRecovery ? (
+                <View style={styles.recoveryCodeBox}>
+                  <Text style={styles.eyebrow}>Save this recovery code</Text>
+                  <Text selectable style={styles.recoveryCodeValue}>
+                    {generatedRecovery}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+
+            {/* Master Password */}
+            <View style={styles.card}>
+              <View>
+                <Text style={styles.rowTitle}>Master password</Text>
+                <Text style={styles.rowSub}>
+                  Re-wraps your local encryption key with the new password.
+                </Text>
+              </View>
+
+              <TextInput
+                value={currentPassword}
+                onChangeText={setCurrentPassword}
+                placeholder="Current password"
+                placeholderTextColor={palette.muted}
+                secureTextEntry
+                style={styles.input}
+              />
+              <TextInput
+                value={newPassword}
+                onChangeText={setNewPassword}
+                placeholder="New password (min 8 chars)"
+                placeholderTextColor={palette.muted}
+                secureTextEntry
+                style={styles.input}
+              />
+              <TextInput
+                value={confirmPassword}
+                onChangeText={setConfirmPassword}
+                placeholder="Confirm new password"
+                placeholderTextColor={palette.muted}
+                secureTextEntry
+                style={styles.input}
+              />
+
+              <Pressable
+                disabled={securityBusy}
+                onPress={() => void handleChangeMasterPassword()}
+                style={({ pressed }) => [
+                  styles.primaryBtn,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <AppIcon name="key-round" size={16} color="#FFFFFF" />
+                <Text style={styles.primaryBtnText}>
+                  Change master password
+                </Text>
+              </Pressable>
+            </View>
+          </>
+        ) : null}
+
+        {/* 4. DATA */}
+        {activeTab === 'data' ? (
+          <>
+            <View style={styles.card}>
+              <Text style={styles.eyebrow}>Safe backup</Text>
+              <View>
+                <Text style={styles.rowTitle}>Encrypted backup</Text>
+                <Text style={styles.rowSub}>
+                  Single protected file for backing up Tinipigan or moving your
+                  vault to another device.
+                </Text>
+              </View>
+              <View style={styles.chipRow}>
+                <Pressable
+                  onPress={openBackupRestore}
+                  style={({ pressed }) => [
+                    styles.primaryBtn,
+                    { flex: 1 },
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <AppIcon name="download" size={15} color="#FFFFFF" />
+                  <Text style={styles.primaryBtnText}>Export / Import</Text>
+                </Pressable>
+              </View>
+            </View>
+
+            <View style={styles.card}>
+              <Text style={styles.eyebrow}>Plain text tools</Text>
+              <View>
+                <Text style={styles.rowTitle}>CSV files</Text>
+                <Text style={styles.rowSub}>
+                  Export, import, or share a template. CSV is readable by anyone
+                  with the file, including saved passwords.
+                </Text>
+              </View>
+              <View style={styles.chipRow}>
+                <Pressable
+                  onPress={() => void handleExportCsv()}
+                  style={({ pressed }) => [
+                    styles.secondaryBtn,
+                    { flex: 1 },
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text style={styles.secondaryBtnText}>Export CSV</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => void handleShareTemplate()}
+                  style={({ pressed }) => [
+                    styles.secondaryBtn,
+                    { flex: 1 },
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text style={styles.secondaryBtnText}>Template</Text>
+                </Pressable>
+              </View>
+              <Pressable
+                onPress={() => setCsvModalOpen(true)}
+                style={({ pressed }) => [
+                  styles.secondaryBtn,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <AppIcon name="plus" size={15} color={palette.primary} />
+                <Text style={styles.secondaryBtnText}>Import CSV</Text>
+              </Pressable>
+            </View>
+
+            {/* App Updates */}
+            <View style={styles.card}>
+              <Text style={styles.eyebrow}>App updates</Text>
+              <View style={styles.cardRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.rowTitle}>GitHub Releases</Text>
+                  <Text style={styles.rowSub}>
+                    Current v{updater.currentVersion}
+                    {updater.release
+                      ? ` · Latest v${updater.release.version}`
+                      : ''}
+                  </Text>
+                </View>
+                <Pressable
+                  disabled={updater.status === 'checking'}
+                  onPress={() => void updater.checkForUpdates()}
+                  style={({ pressed }) => [
+                    styles.secondaryBtn,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  {updater.status === 'checking' ? (
+                    <ActivityIndicator size="small" color={palette.primary} />
+                  ) : (
+                    <Text style={styles.secondaryBtnText}>Check</Text>
+                  )}
+                </Pressable>
+              </View>
+
+              {updater.status === 'available' && updater.release ? (
+                <Pressable
+                  onPress={() => void updater.downloadAndInstall()}
+                  style={({ pressed }) => [
+                    styles.primaryBtn,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <AppIcon name="download" size={16} color="#FFFFFF" />
+                  <Text style={styles.primaryBtnText}>
+                    Download v{updater.release.version} (
+                    {formatMegabytes(updater.release.apkSizeBytes)})
+                  </Text>
+                </Pressable>
+              ) : null}
+
+              {updater.status === 'downloading' ? (
+                <Text style={styles.rowSub}>
+                  Downloading update… {Math.round(updater.downloadProgress * 100)}%
+                </Text>
+              ) : null}
+            </View>
+
+            {/* Danger Zone */}
+            <View style={styles.card}>
+              <Text style={[styles.eyebrow, { color: palette.danger }]}>
+                Danger zone
+              </Text>
+              <View>
+                <Text style={styles.rowTitle}>Reset vault</Text>
+                <Text style={styles.rowSub}>
+                  Permanently delete local Tinipigan data on this device and
+                  return to setup.
+                </Text>
+              </View>
+              <Pressable
+                onPress={confirmResetVault}
+                style={({ pressed }) => [
+                  styles.dangerBtn,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <AppIcon name="trash" size={16} color="#FFFFFF" />
+                <Text style={styles.dangerBtnText}>Reset Vault</Text>
+              </Pressable>
+            </View>
+          </>
+        ) : null}
+
+        {/* 5. ABOUT */}
+        {activeTab === 'about' ? (
+          <View style={styles.card}>
+            <View style={styles.cardRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.rowTitle}>App</Text>
+                <Text style={styles.rowSub}>
+                  Tinipigan encrypted Personal Life OS.
+                </Text>
+              </View>
+              <Text
+                style={[
+                  styles.rowTitle,
+                  { color: palette.primary, fontSize: 18 },
+                ]}
+              >
+                Tinipigan
+              </Text>
+            </View>
+
+            <View style={[styles.cardDivider, styles.cardRow]}>
+              <Text style={styles.rowTitle}>Version</Text>
+              <View style={styles.versionPill}>
+                <Text style={styles.versionPillText}>v{appVersion}</Text>
+              </View>
+            </View>
+
+            <View style={[styles.cardDivider, styles.cardRow]}>
+              <Text style={styles.rowTitle}>Developer</Text>
+              <Text style={styles.rowSub}>Christian Dave</Text>
+            </View>
+
+            <View style={[styles.cardDivider, { gap: 4 }]}>
+              <Text style={styles.rowTitle}>Description</Text>
+              <Text style={styles.rowSub}>
+                Local-first encrypted password vault, tasks, notes, calendar,
+                envelopes, and Personal Life OS.
+              </Text>
+            </View>
+
+            <View style={[styles.cardDivider, { gap: 10 }]}>
+              <View>
+                <Text style={styles.rowTitle}>Project &amp; releases</Text>
+                <Text style={styles.rowSub}>
+                  View source, release notes, and documentation on GitHub.
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => void Linking.openURL(repoUrl)}
+                style={({ pressed }) => [
+                  styles.secondaryBtn,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <AppIcon name="link" size={15} color={palette.primary} />
+                <Text style={styles.secondaryBtnText}>Open GitHub project</Text>
+              </Pressable>
+            </View>
+
+            <Text style={styles.footerNote}>
+              © 2026 Tinipigan. Local-first &amp; encrypted on device.
             </Text>
           </View>
-        </View>
-
-        <View style={styles.sectionBlock}>
-          <Text accessibilityRole="header" style={styles.sectionHeading}>
-            System
-          </Text>
-
-          <View style={styles.menuCard}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setShowDiagnostics((open) => !open)}
-              style={({ pressed }) => [
-                styles.menuRow,
-                pressed && styles.menuRowPressed,
-              ]}
-            >
-              <View style={styles.menuIconTile}>
-                <AppIcon name="vault" color={palette.primary} size={20} />
-              </View>
-              <View style={styles.menuTextWrap}>
-                <Text style={styles.menuTitle}>Diagnostics &amp; integrity</Text>
-                <Text style={styles.menuSubtitle}>
-                  Verify local database and reminders
-                </Text>
-              </View>
-              <AppIcon
-                name={showDiagnostics ? 'chevron-down' : 'chevron-right'}
-                color={palette.muted}
-                size={18}
-              />
-            </Pressable>
-
-            {showDiagnostics ? (
-              <View style={styles.expandedBody}>
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={runningDiagnostics}
-                  onPress={() => {
-                    void handleRunIntegrityCheck();
-                  }}
-                  style={({ pressed }) => [
-                    styles.actionButton,
-                    pressed && styles.actionButtonPressed,
-                  ]}
-                >
-                  <Text style={styles.actionButtonLabel}>
-                    {runningDiagnostics ? 'Checking…' : 'Run Integrity Check'}
-                  </Text>
-                </Pressable>
-
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={runningDiagnostics}
-                  onPress={() => {
-                    void handleReconcileReminders();
-                  }}
-                  style={({ pressed }) => [
-                    styles.secondaryButton,
-                    pressed && styles.actionButtonPressed,
-                  ]}
-                >
-                  <Text style={styles.secondaryButtonLabel}>
-                    Reconcile Local Reminders
-                  </Text>
-                </Pressable>
-
-                {integrityReport ? (
-                  <View>
-                    {integrityReport.checks.map((item) => (
-                      <View key={item.name} style={styles.settingRow}>
-                        <View style={styles.settingTextWrap}>
-                          <Text style={styles.settingTitle}>{item.name}</Text>
-                          <Text style={styles.settingHint}>{item.detail}</Text>
-                        </View>
-                        <View style={styles.badge}>
-                          <Text style={styles.badgeText}>
-                            {item.passed ? 'PASS' : 'FAIL'}
-                          </Text>
-                        </View>
-                      </View>
-                    ))}
-                  </View>
-                ) : null}
-              </View>
-            ) : null}
-          </View>
-
-          <View style={styles.menuCard}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Reset Tinipigan to start"
-              disabled={runningDiagnostics}
-              onPress={() => {
-                Alert.alert(
-                  'Reset Tinipigan?',
-                  'This permanently erases your master password and all local notes, tasks, finance, medicine, and vault records on this device, then returns you to password setup.',
-                  [
-                    { text: 'Cancel', style: 'cancel' },
-                    {
-                      text: 'Reset Everything',
-                      style: 'destructive',
-                      onPress: () => {
-                        void handleResetApp();
-                      },
-                    },
-                  ]
-                );
-              }}
-              style={({ pressed }) => [
-                styles.menuRow,
-                pressed && styles.menuRowPressed,
-              ]}
-            >
-              <View style={styles.menuIconTileDanger}>
-                <AppIcon name="trash" color={palette.danger} size={20} />
-              </View>
-              <View style={styles.menuTextWrap}>
-                <Text style={styles.menuTitleDanger}>Reset app to start</Text>
-                <Text style={styles.menuSubtitle}>
-                  Erase local data and restart password setup
-                </Text>
-              </View>
-              <AppIcon name="chevron-right" color={palette.muted} size={18} />
-            </Pressable>
-          </View>
-        </View>
+        ) : null}
       </ScrollView>
+
+      {/* CSV Import Pop-Up Modal */}
+      <Modal
+        visible={csvModalOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setCsvModalOpen(false)}
+      >
+        <KeyboardAvoidingView
+          style={styles.modalBackdrop}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Import CSV credentials</Text>
+              <Pressable onPress={() => setCsvModalOpen(false)}>
+                <AppIcon name="x" size={18} color={palette.muted} />
+              </Pressable>
+            </View>
+            <Text style={styles.rowSub}>
+              Format: title,username,password,url,notes,tags
+            </Text>
+            <TextInput
+              value={csvText}
+              onChangeText={setCsvText}
+              placeholder={VAULT_CSV_TEMPLATE}
+              placeholderTextColor={palette.muted}
+              multiline
+              style={styles.multilineInput}
+            />
+            <View style={styles.chipRow}>
+              <Pressable
+                onPress={() => setCsvModalOpen(false)}
+                style={[styles.secondaryBtn, { flex: 1 }]}
+              >
+                <Text style={styles.secondaryBtnText}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                disabled={csvBusy}
+                onPress={() => void handleImportCsv()}
+                style={[styles.primaryBtn, { flex: 1 }]}
+              >
+                <Text style={styles.primaryBtnText}>
+                  {csvBusy ? 'Importing...' : 'Import'}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </SafeAreaView>
   );
 }
