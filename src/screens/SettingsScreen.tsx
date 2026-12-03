@@ -367,83 +367,214 @@ export function SettingsScreen({ section }: { section?: SettingsSection } = {}) 
           </View>
         ) : null}
 
-        {/* MAIN SETTINGS HUB (Full Screen Menu) */}
+        {/* MAIN SETTINGS HUB (Elevated Bento + Grouped Hierarchy) */}
         {!activeTab ? (
           <>
+            {/* Signature Deep Purple Profile Hero */}
             <Pressable
               accessibilityRole="button"
               onPress={() => router.push('/settings/account')}
               style={({ pressed }) => [
-                styles.hubProfileCard,
+                styles.hubHeroCard,
+                pressed && styles.pressed,
+              ]}
+            >
+              <View style={styles.hubHeroOrb} />
+              <View style={styles.hubHeroTop}>
+                <View
+                  style={[
+                    styles.hubHeroAvatar,
+                    { backgroundColor: preferences.avatarColor },
+                  ]}
+                >
+                  <Text style={styles.avatarText}>
+                    {preferences.avatarInitials}
+                  </Text>
+                </View>
+                <View style={styles.hubTextCol}>
+                  <Text style={styles.hubHeroName} numberOfLines={1}>
+                    {preferences.displayName}
+                  </Text>
+                  <Text style={styles.hubHeroSub} numberOfLines={1}>
+                    Local encrypted vault
+                  </Text>
+                </View>
+                <View style={styles.hubHeroEditPill}>
+                  <Text style={styles.hubHeroEditText}>Edit</Text>
+                  <AppIcon name="chevron-right" size={13} color="#FFFFFF" />
+                </View>
+              </View>
+
+              <View style={styles.hubHeroStats}>
+                <View style={styles.hubHeroStatCol}>
+                  <Text style={styles.hubHeroStatLabel}>Theme</Text>
+                  <Text style={styles.hubHeroStatVal}>
+                    {isDark ? 'Dark' : 'Light'}
+                  </Text>
+                </View>
+                <View style={styles.hubHeroStatCol}>
+                  <Text style={styles.hubHeroStatLabel}>Auto-lock</Text>
+                  <Text style={styles.hubHeroStatVal}>
+                    {preferences.autoLockMinutes} min
+                  </Text>
+                </View>
+                <View style={styles.hubHeroStatCol}>
+                  <Text style={styles.hubHeroStatLabel}>Build</Text>
+                  <Text style={styles.hubHeroStatVal}>v{appVersion}</Text>
+                </View>
+              </View>
+            </Pressable>
+
+            {/* Primary 2-Col Bento: Appearance & Security */}
+            <Text style={styles.hubSectionLabel}>Personalize &amp; protect</Text>
+            <View style={styles.hubBentoRow}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push('/settings/appearance')}
+                style={({ pressed }) => [
+                  styles.hubBentoCard,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <View style={styles.hubBentoTop}>
+                  <View
+                    style={[
+                      styles.hubIconBox,
+                      {
+                        backgroundColor: isDark ? '#3B2D12' : '#FEF3C7',
+                      },
+                    ]}
+                  >
+                    <AppIcon
+                      name={isDark ? 'moon' : 'sun'}
+                      size={20}
+                      color={isDark ? '#FBBF24' : '#B45309'}
+                    />
+                  </View>
+                  <AppIcon
+                    name="chevron-right"
+                    size={16}
+                    color={palette.muted}
+                  />
+                </View>
+                <View>
+                  <Text style={styles.hubTitle}>Appearance</Text>
+                  <Text style={styles.hubSub} numberOfLines={1}>
+                    {preferences.accentColor} · {preferences.fontSize}
+                  </Text>
+                </View>
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push('/settings/security')}
+                style={({ pressed }) => [
+                  styles.hubBentoCard,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <View style={styles.hubBentoTop}>
+                  <View
+                    style={[
+                      styles.hubIconBox,
+                      {
+                        backgroundColor: isDark ? '#122B1E' : '#ECFDF3',
+                      },
+                    ]}
+                  >
+                    <AppIcon
+                      name="shield-check"
+                      size={20}
+                      color={isDark ? '#4ADE80' : '#15803D'}
+                    />
+                  </View>
+                  <AppIcon
+                    name="chevron-right"
+                    size={16}
+                    color={palette.muted}
+                  />
+                </View>
+                <View>
+                  <Text style={styles.hubTitle}>Security</Text>
+                  <Text style={styles.hubSub} numberOfLines={1}>
+                    Lock · Password · Code
+                  </Text>
+                </View>
+              </Pressable>
+            </View>
+
+            {/* Grouped Workspace & System */}
+            <Text style={styles.hubSectionLabel}>Workspace &amp; system</Text>
+            <View style={styles.hubMenuGroup}>
+              {hubItems
+                .filter(
+                  (item) =>
+                    item.id === 'account' ||
+                    item.id === 'data' ||
+                    item.id === 'about'
+                )
+                .map((item, idx) => (
+                  <Pressable
+                    key={item.id}
+                    accessibilityRole="button"
+                    onPress={() => router.push(`/settings/${item.id}`)}
+                    style={({ pressed }) => [
+                      styles.hubMenuRow,
+                      idx > 0 && styles.hubMenuDivider,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.hubIconBox,
+                        { backgroundColor: item.tintBg },
+                      ]}
+                    >
+                      <AppIcon
+                        name={item.icon}
+                        size={20}
+                        color={item.tintColor}
+                      />
+                    </View>
+                    <View style={styles.hubTextCol}>
+                      <Text style={styles.hubTitle}>{item.title}</Text>
+                      <Text style={styles.hubSub} numberOfLines={1}>
+                        {item.subtitle}
+                      </Text>
+                    </View>
+                    <AppIcon
+                      name="chevron-right"
+                      size={18}
+                      color={palette.muted}
+                    />
+                  </Pressable>
+                ))}
+            </View>
+
+            {/* Dedicated Session Lock Card */}
+            <Pressable
+              accessibilityRole="button"
+              onPress={lockNow}
+              style={({ pressed }) => [
+                styles.hubLockCard,
                 pressed && styles.pressed,
               ]}
             >
               <View
                 style={[
-                  styles.avatarCircle,
-                  { backgroundColor: preferences.avatarColor },
+                  styles.hubIconBox,
+                  { backgroundColor: palette.primaryLight },
                 ]}
               >
-                <Text style={styles.avatarText}>
-                  {preferences.avatarInitials}
-                </Text>
+                <AppIcon name="lock" size={20} color={palette.primary} />
               </View>
               <View style={styles.hubTextCol}>
-                <Text style={styles.hubTitle} numberOfLines={1}>
-                  {preferences.displayName}
-                </Text>
-                <Text style={styles.hubSub} numberOfLines={1}>
-                  Local-only profile · Tap to customize
+                <Text style={styles.hubTitle}>Lock Tinipigan</Text>
+                <Text style={styles.hubSub}>
+                  Hide records until master password unlock
                 </Text>
               </View>
               <AppIcon name="chevron-right" size={18} color={palette.muted} />
-            </Pressable>
-
-            <View style={styles.hubMenuGroup}>
-              {hubItems.map((item, idx) => (
-                <Pressable
-                  key={item.id}
-                  accessibilityRole="button"
-                  onPress={() => router.push(`/settings/${item.id}`)}
-                  style={({ pressed }) => [
-                    styles.hubMenuRow,
-                    idx > 0 && styles.hubMenuDivider,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <View
-                    style={[
-                      styles.hubIconBox,
-                      { backgroundColor: item.tintBg },
-                    ]}
-                  >
-                    <AppIcon name={item.icon} size={20} color={item.tintColor} />
-                  </View>
-                  <View style={styles.hubTextCol}>
-                    <Text style={styles.hubTitle}>{item.title}</Text>
-                    <Text style={styles.hubSub} numberOfLines={1}>
-                      {item.subtitle}
-                    </Text>
-                  </View>
-                  <AppIcon
-                    name="chevron-right"
-                    size={18}
-                    color={palette.muted}
-                  />
-                </Pressable>
-              ))}
-            </View>
-
-            <Pressable
-              accessibilityRole="button"
-              onPress={lockNow}
-              style={({ pressed }) => [
-                styles.secondaryBtn,
-                pressed && styles.pressed,
-              ]}
-            >
-              <AppIcon name="lock" size={16} color={palette.primary} />
-              <Text style={styles.secondaryBtnText}>Lock Tinipigan</Text>
             </Pressable>
           </>
         ) : null}
