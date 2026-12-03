@@ -102,6 +102,12 @@ export function SidebarDrawer({
       route: '/favorites',
       count: counts.favoriteCount,
     },
+    {
+      key: 'password-generator',
+      label: 'Generate Password',
+      icon: 'wand',
+      route: '/password-generator',
+    },
   ];
 
   function handleNavigate(route: Href, isActive?: boolean) {

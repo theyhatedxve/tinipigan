@@ -1,4 +1,4 @@
-import { useIsFocused } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { verifyMasterPasswordForReauth } from '../auth/authService';
@@ -32,6 +32,10 @@ function parseTagsInput(raw: string): string[] {
 
 export function useVault() {
   const focused = useIsFocused();
+  const { generatedPassword } = useLocalSearchParams<{
+    generatedPassword?: string;
+  }>();
+  const consumedGenRef = useRef<string | null>(null);
   const [items, setItems] = useState<VaultItemSummary[]>([]);
   const [folders, setFolders] = useState<FolderSummary[]>([]);
   const [viewMode, setViewMode] = useState<VaultViewMode>('list');
@@ -199,6 +203,30 @@ export function useVault() {
     setEditingId(null);
     setSecret('');
   }
+
+  useEffect(() => {
+    if (
+      focused &&
+      typeof generatedPassword === 'string' &&
+      generatedPassword.length > 0 &&
+      consumedGenRef.current !== generatedPassword
+    ) {
+      consumedGenRef.current = generatedPassword;
+      setEditingId(null);
+      setItemType('login');
+      setTitle('');
+      setUsername('');
+      setSecret(generatedPassword);
+      setWebsite('');
+      setFolderId(null);
+      setIsFavorite(false);
+      setNotes('');
+      setTagsText('');
+      setError('');
+      setEditorOpen(true);
+      router.setParams({ generatedPassword: '' });
+    }
+  }, [focused, generatedPassword]);
 
   async function saveCredential() {
     if (inFlight.current) return;
