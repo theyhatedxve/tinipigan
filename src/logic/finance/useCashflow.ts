@@ -100,7 +100,10 @@ export function useCashflow(kind: CashflowKind) {
 
   useEffect(() => {
     if (!isFocused) return;
-    void reload();
+    const t = setTimeout(() => {
+      void reload();
+    }, 0);
+    return () => clearTimeout(t);
   }, [isFocused, reload]);
 
   const filteredRecords = useMemo(() => {

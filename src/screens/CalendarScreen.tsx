@@ -52,6 +52,8 @@ export function CalendarScreen() {
 
   const selectedDayTasks = cal.tasksByDate.get(cal.selectedDateKey) ?? [];
   const selectedDayIncome = cal.incomeByDate.get(cal.selectedDateKey) ?? [];
+  const selectedDayMedRefills =
+    cal.medicineRefillsByDate.get(cal.selectedDateKey) ?? [];
 
   const summaryEyebrow =
     cal.viewMode === 'week'
@@ -240,7 +242,10 @@ export function CalendarScreen() {
                             </Text>
                           </View>
 
-                          {dayTasks.length > 0 || dayInc.length > 0 ? (
+                          {dayTasks.length > 0 ||
+                          dayInc.length > 0 ||
+                          (cal.medicineRefillsByDate.get(cell.dateKey)
+                            ?.length ?? 0) > 0 ? (
                             <View style={styles.dotsRow}>
                               {dayTasks.slice(0, 2).map((t) => (
                                 <View
@@ -256,6 +261,15 @@ export function CalendarScreen() {
                               ))}
                               {dayInc.length > 0 ? (
                                 <View style={styles.dotIncome} />
+                              ) : null}
+                              {(cal.medicineRefillsByDate.get(cell.dateKey)
+                                ?.length ?? 0) > 0 ? (
+                                <View
+                                  style={[
+                                    styles.dotTaskMed,
+                                    { backgroundColor: '#7525D8' },
+                                  ]}
+                                />
                               ) : null}
                             </View>
                           ) : null}
@@ -296,7 +310,10 @@ export function CalendarScreen() {
                         </View>
 
                         <View style={styles.weekDayItems}>
-                          {dayTasks.length === 0 && dayInc.length === 0 ? (
+                          {dayTasks.length === 0 &&
+                          dayInc.length === 0 &&
+                          (cal.medicineRefillsByDate.get(cell.dateKey)
+                            ?.length ?? 0) === 0 ? (
                             <Text style={styles.weekEmptyText}>No plans</Text>
                           ) : (
                             <>
@@ -364,6 +381,36 @@ export function CalendarScreen() {
                                       inc.amountMinor,
                                       inc.currencyCode
                                     )}
+                                  </Text>
+                                </Pressable>
+                              ))}
+
+                              {(
+                                cal.medicineRefillsByDate.get(cell.dateKey) ??
+                                []
+                              ).map((medRefill) => (
+                                <Pressable
+                                  key={`wk_med_${medRefill.id}`}
+                                  accessibilityRole="button"
+                                  onPress={() => router.push('/medicine')}
+                                  style={[
+                                    styles.scheduleItemPill,
+                                    styles.scheduleItemPillMed,
+                                  ]}
+                                >
+                                  <Text
+                                    style={styles.scheduleItemTitle}
+                                    numberOfLines={1}
+                                  >
+                                    Buy {medRefill.name}
+                                  </Text>
+                                  <Text
+                                    style={[
+                                      styles.scheduleItemBadge,
+                                      styles.scheduleItemBadgeMed,
+                                    ]}
+                                  >
+                                    ~{medRefill.daysRemaining}d left
                                   </Text>
                                 </Pressable>
                               ))}
@@ -535,7 +582,10 @@ export function CalendarScreen() {
                   {selectedDayTasks.length}{' '}
                   {selectedDayTasks.length === 1 ? 'task' : 'tasks'} ·{' '}
                   {selectedDayIncome.length}{' '}
-                  {selectedDayIncome.length === 1 ? 'income entry' : 'income entries'}
+                  {selectedDayIncome.length === 1 ? 'income' : 'incomes'}
+                  {selectedDayMedRefills.length > 0
+                    ? ` · ${selectedDayMedRefills.length} refill`
+                    : ''}
                 </Text>
               </View>
               <Pressable
@@ -550,7 +600,8 @@ export function CalendarScreen() {
 
             <ScrollView contentContainerStyle={styles.modalBody}>
               {selectedDayTasks.length === 0 &&
-              selectedDayIncome.length === 0 ? (
+              selectedDayIncome.length === 0 &&
+              selectedDayMedRefills.length === 0 ? (
                 <Text style={styles.snapshotLabel}>
                   No dues or income recorded for this date.
                 </Text>
@@ -627,6 +678,33 @@ export function CalendarScreen() {
                         ]}
                       >
                         +{formatMinorToMoney(inc.amountMinor, inc.currencyCode)}
+                      </Text>
+                    </Pressable>
+                  ))}
+
+                  {selectedDayMedRefills.map((medRefill) => (
+                    <Pressable
+                      key={`med_${medRefill.id}`}
+                      accessibilityRole="button"
+                      onPress={() => {
+                        setDayPreviewOpen(false);
+                        router.push('/medicine');
+                      }}
+                      style={[
+                        styles.scheduleItemPill,
+                        styles.scheduleItemPillMed,
+                      ]}
+                    >
+                      <Text style={styles.scheduleItemTitle} numberOfLines={1}>
+                        Buy {medRefill.name}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.scheduleItemBadge,
+                          styles.scheduleItemBadgeMed,
+                        ]}
+                      >
+                        {medRefill.stockUnits} left (~{medRefill.daysRemaining}d)
                       </Text>
                     </Pressable>
                   ))}

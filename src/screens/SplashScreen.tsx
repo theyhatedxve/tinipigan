@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Image, View } from 'react-native';
 
 import { splashStyles as styles } from '../styles/splash.styles';
@@ -15,9 +15,9 @@ export function SplashScreen({
   reduceMotion = false,
   asOverlay = false,
 }: SplashScreenProps) {
-  const opacity = useRef(
-    new Animated.Value(reduceMotion || asOverlay ? 1 : 0.85)
-  ).current;
+  const [opacity] = useState(
+    () => new Animated.Value(reduceMotion || asOverlay ? 1 : 0.85)
+  );
 
   useEffect(() => {
     if (reduceMotion || asOverlay) {

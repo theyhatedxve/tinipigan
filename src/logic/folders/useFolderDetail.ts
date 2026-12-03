@@ -96,7 +96,10 @@ export function useFolderDetail(routeFolderId?: string) {
 
   useEffect(() => {
     if (!isFocused) return;
-    reloadFolderState();
+    const t = setTimeout(() => {
+      void reloadFolderState();
+    }, 0);
+    return () => clearTimeout(t);
   }, [isFocused, folderId, isCreatingNew]);
 
   async function handleSaveFolder() {

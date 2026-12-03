@@ -58,15 +58,20 @@ export function useSettings() {
 
   useEffect(() => {
     if (!isFocused) return;
-    refreshPermissions();
+    const t = setTimeout(() => {
+      void refreshPermissions();
+    }, 0);
 
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
-        refreshPermissions();
+        void refreshPermissions();
       }
     });
 
-    return () => subscription.remove();
+    return () => {
+      clearTimeout(t);
+      subscription.remove();
+    };
   }, [isFocused]);
 
   async function handleToggleBiometrics(nextValue: boolean) {

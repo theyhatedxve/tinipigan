@@ -54,10 +54,10 @@ export function useFinance(page: FinancePage) {
   useEffect(() => {
     if (!focused) return;
     let current = true;
-    setLoading(true);
-    setLoadError('');
 
     async function load() {
+      setLoading(true);
+      setLoadError('');
       const [accounts, income, expenses, envelopeList, history, summaryResult] = await Promise.all([
         listAccountBalances(page === 'overview' || page === 'walletEdit'),
         listCategories('income'),
@@ -78,8 +78,13 @@ export function useFinance(page: FinancePage) {
       if (failure && !failure.ok) setLoadError(failure.error);
       setLoading(false);
     }
-    void load();
-    return () => { current = false; };
+    const t = setTimeout(() => {
+      void load();
+    }, 0);
+    return () => {
+      current = false;
+      clearTimeout(t);
+    };
   }, [focused, limit, page, refresh]);
 
   function goBack() {

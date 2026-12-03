@@ -12,10 +12,7 @@ export function useSplashVisibility(
   const [minDelayDone, setMinDelayDone] = useState(reduceMotion);
 
   useEffect(() => {
-    if (reduceMotion) {
-      setMinDelayDone(true);
-      return;
-    }
+    if (reduceMotion) return;
 
     const timer = setTimeout(() => {
       setMinDelayDone(true);
@@ -24,5 +21,5 @@ export function useSplashVisibility(
     return () => clearTimeout(timer);
   }, [reduceMotion]);
 
-  return authStatus === 'loading' || !minDelayDone;
+  return authStatus === 'loading' || (!reduceMotion && !minDelayDone);
 }

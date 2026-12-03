@@ -198,3 +198,67 @@ export function isRefillLow(
 ): boolean {
   return enabled && remainingUnits <= thresholdUnits;
 }
+
+export type MedicineSupplyForecast = {
+  dailyUsage: number;
+  daysRemaining: number;
+  daysUntilBuy: number;
+  buyDateIso: string;
+  buyDateLabel: string;
+  runOutDateIso: string;
+};
+
+export function calculateMedicineSupply(
+  stockUnits: number,
+  refillThreshold: number | null,
+  schedules: readonly {
+    doseUnits: number;
+    scheduleRule: string;
+    isActive: 0 | 1;
+  }[],
+  now = new Date()
+): MedicineSupplyForecast {
+  let dailyUsage = 0;
+  for (const sched of schedules) {
+    if (!sched.isActive) continue;
+    const parsed = parseScheduleRule(sched.scheduleRule);
+    const freq = parsed.ok ? parsed.data.frequency : 'daily';
+    const dosesPerDay =
+      freq === 'twice_daily' ? 2 : freq === 'weekly' ? 1 / 7 : 1;
+    dailyUsage += Math.max(1, sched.doseUnits) * dosesPerDay;
+  }
+  if (dailyUsage <= 0) dailyUsage = 1;
+
+  const safeStock = Math.max(0, stockUnits);
+  const threshold = refillThreshold ?? 5;
+  const daysRemaining = Math.floor(safeStock / dailyUsage);
+  const daysUntilBuy = Math.max(
+    0,
+    Math.floor((safeStock - threshold) / dailyUsage)
+  );
+
+  const buyDate = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + daysUntilBuy
+  );
+  const runOutDate = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + daysRemaining
+  );
+
+  const buyDateLabel =
+    daysUntilBuy === 0
+      ? 'Today'
+      : buyDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+  return {
+    dailyUsage,
+    daysRemaining,
+    daysUntilBuy,
+    buyDateIso: localIsoDate(buyDate),
+    buyDateLabel,
+    runOutDateIso: localIsoDate(runOutDate),
+  };
+}

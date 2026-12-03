@@ -99,16 +99,19 @@ export function useVault() {
   }, [loadAll]);
 
   useEffect(() => {
-    if (focused) {
-      void reload();
-    } else {
-      setRevealed(null);
-      setPendingRevealId(null);
-      setReauthPassword('');
-      setPreviewItemId(null);
-      setEditorOpen(false);
-      setMoveFolderItemId(null);
-    }
+    const t = setTimeout(() => {
+      if (focused) {
+        void reload();
+      } else {
+        setRevealed(null);
+        setPendingRevealId(null);
+        setReauthPassword('');
+        setPreviewItemId(null);
+        setEditorOpen(false);
+        setMoveFolderItemId(null);
+      }
+    }, 0);
+    return () => clearTimeout(t);
   }, [focused, reload]);
 
   useEffect(() => {

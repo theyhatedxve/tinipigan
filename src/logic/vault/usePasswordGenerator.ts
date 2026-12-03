@@ -73,7 +73,10 @@ export function usePasswordGenerator() {
   }, [options]);
 
   useEffect(() => {
-    void regenerate();
+    const t = setTimeout(() => {
+      void regenerate();
+    }, 0);
+    return () => clearTimeout(t);
   }, [regenerate]);
 
   function clampLength(next: number) {

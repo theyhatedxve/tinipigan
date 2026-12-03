@@ -44,7 +44,11 @@ export function useActivityLog() {
   }, []);
 
   useEffect(() => {
-    if (focused) void reload();
+    if (!focused) return;
+    const t = setTimeout(() => {
+      void reload();
+    }, 0);
+    return () => clearTimeout(t);
   }, [focused, reload]);
 
   const filteredEntries = useMemo(() => {

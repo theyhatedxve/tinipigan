@@ -87,7 +87,11 @@ export function useFavorites() {
   }, []);
 
   useEffect(() => {
-    if (focused) void reload();
+    if (!focused) return;
+    const t = setTimeout(() => {
+      void reload();
+    }, 0);
+    return () => clearTimeout(t);
   }, [focused, reload]);
 
   async function removeFavorite(

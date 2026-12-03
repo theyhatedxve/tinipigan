@@ -57,7 +57,10 @@ export function useBackupRestore() {
 
   useEffect(() => {
     if (!isFocused) return;
-    refreshHistory();
+    const t = setTimeout(() => {
+      void refreshHistory();
+    }, 0);
+    return () => clearTimeout(t);
   }, [isFocused]);
 
   async function handleExportBackup() {

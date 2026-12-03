@@ -79,7 +79,10 @@ export function useFolders() {
 
   useEffect(() => {
     if (!isFocused) return;
-    void refreshFolders();
+    const t = setTimeout(() => {
+      void refreshFolders();
+    }, 0);
+    return () => clearTimeout(t);
   }, [isFocused, refreshFolders]);
 
   const folders = useMemo(() => {

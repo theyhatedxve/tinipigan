@@ -99,7 +99,7 @@ export function useCalendar() {
     });
   }
 
-  const now = Date.now();
+  const [now] = useState(() => Date.now());
   const filteredEvents = events.filter((event) => {
     if (filter === 'upcoming') return event.endAt >= now;
     if (filter === 'today') return isEventOnToday(event.startAt, event.endAt, now);

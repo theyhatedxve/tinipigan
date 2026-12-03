@@ -50,7 +50,10 @@ export function useRecordOrganization(
 
   useEffect(() => {
     if (!enabled || !isFocused) return;
-    refreshOrganization();
+    const t = setTimeout(() => {
+      void refreshOrganization();
+    }, 0);
+    return () => clearTimeout(t);
   }, [enabled, isFocused, recordType, recordId]);
 
   async function handleToggleFolder(folderId: string) {

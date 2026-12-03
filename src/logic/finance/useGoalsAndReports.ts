@@ -74,7 +74,11 @@ export function useGoals() {
   }, [loadAll]);
 
   useEffect(() => {
-    if (focused) void reload();
+    if (!focused) return;
+    const t = setTimeout(() => {
+      void reload();
+    }, 0);
+    return () => clearTimeout(t);
   }, [focused, reload]);
 
   async function addGoal() {
@@ -244,7 +248,11 @@ export function useFinanceReports() {
   }, [kind, month, search]);
 
   useEffect(() => {
-    if (focused) void runReport();
+    if (!focused) return;
+    const t = setTimeout(() => {
+      void runReport();
+    }, 0);
+    return () => clearTimeout(t);
   }, [focused, runReport]);
 
   return {

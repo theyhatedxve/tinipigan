@@ -95,7 +95,11 @@ export function useMedicine() {
   }, [loadAll]);
 
   useEffect(() => {
-    if (focused) void reload();
+    if (!focused) return;
+    const t = setTimeout(() => {
+      void reload();
+    }, 0);
+    return () => clearTimeout(t);
   }, [focused, reload]);
 
   async function addMedication() {
@@ -307,5 +311,6 @@ export function useMedicine() {
     toggleSchedule,
     actOnDose,
     enableReminders,
+    reload,
   };
 }

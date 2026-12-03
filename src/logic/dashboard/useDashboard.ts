@@ -76,7 +76,6 @@ export function useDashboard() {
   // Live 1-second tick for World Clocks while Dashboard is focused.
   useEffect(() => {
     if (!isFocused) return;
-    setNow(new Date());
     const timer = setInterval(() => {
       setNow(new Date());
     }, 1000);
@@ -105,11 +104,14 @@ export function useDashboard() {
     formatWorldClockReading(city, now)
   );
 
-  function formatBackupDetail(lastBackupAt: number | null): string {
+  function formatBackupDetail(
+    lastBackupAt: number | null,
+    nowMs: number
+  ): string {
     if (!lastBackupAt) return 'Not backed up yet';
     const diffDays = Math.max(
       0,
-      Math.floor((Date.now() - lastBackupAt) / (24 * 60 * 60 * 1000))
+      Math.floor((nowMs - lastBackupAt) / (24 * 60 * 60 * 1000))
     );
     if (diffDays === 0) return 'Backed up today';
     if (diffDays === 1) return 'Backed up 1 day ago';
@@ -120,7 +122,7 @@ export function useDashboard() {
   const protectionChecks = [
     {
       label: 'Backup',
-      detail: formatBackupDetail(overview.lastBackupAt),
+      detail: formatBackupDetail(overview.lastBackupAt, now.getTime()),
       ready: overview.lastBackupAt !== null,
       onPress: () => router.push('/settings/backup'),
     },

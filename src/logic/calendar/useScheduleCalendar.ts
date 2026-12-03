@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { getActiveDatabase } from '../database/connection';
 import { DEFAULT_CURRENCY_CODE } from '../finance/moneyMath';
+import { listMedicationsWithSchedules } from '../medicine/medicineRepository';
+import { calculateMedicineSupply } from '../medicine/medicineRules';
 import { createRecordId } from '../utils/id';
 import {
   formatDateInput,
@@ -24,6 +26,14 @@ export type CalendarIncomeItem = {
   currencyCode: string;
   occurredAt: number;
   memo: string | null;
+};
+
+export type CalendarMedicineRefill = {
+  id: string;
+  name: string;
+  stockUnits: number;
+  daysRemaining: number;
+  buyDateIso: string;
 };
 
 export function toDateKey(date: Date): string {
@@ -137,6 +147,9 @@ export function useScheduleCalendar() {
   const [searchQuery, setSearchQuery] = useState('');
   const [tasks, setTasks] = useState<TaskSummary[]>([]);
   const [incomes, setIncomes] = useState<CalendarIncomeItem[]>([]);
+  const [medicineRefills, setMedicineRefills] = useState<
+    CalendarMedicineRefill[]
+  >([]);
   const [isLoading, setIsLoading] = useState(true);
 
   // Add Task Pop-up Modal state (identical to TasksScreen)
@@ -151,18 +164,41 @@ export function useScheduleCalendar() {
   const [formError, setFormError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
-    const [tasksRes, incomeList] = await Promise.all([
+    const [tasksRes, incomeList, medsRes] = await Promise.all([
       listTasks(),
       loadPostedIncomeItems(),
+      listMedicationsWithSchedules(),
     ]);
     if (tasksRes.ok) setTasks(tasksRes.data);
     setIncomes(incomeList);
+    if (medsRes.ok) {
+      const refills: CalendarMedicineRefill[] = medsRes.data
+        .filter((m) => m.isActive === 1)
+        .map((m) => {
+          const supply = calculateMedicineSupply(
+            m.stockUnits,
+            m.refillThreshold,
+            m.schedules
+          );
+          return {
+            id: m.id,
+            name: m.displayName,
+            stockUnits: m.stockUnits,
+            daysRemaining: supply.daysRemaining,
+            buyDateIso: supply.buyDateIso,
+          };
+        });
+      setMedicineRefills(refills);
+    }
     setIsLoading(false);
   }, []);
 
   useEffect(() => {
     if (!isFocused) return;
-    void refresh();
+    const t = setTimeout(() => {
+      void refresh();
+    }, 0);
+    return () => clearTimeout(t);
   }, [isFocused, refresh]);
 
   const filteredTasks = useMemo(() => {
@@ -207,6 +243,18 @@ export function useScheduleCalendar() {
     }
     return map;
   }, [filteredIncomes]);
+
+  const medicineRefillsByDate = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const map = new Map<string, CalendarMedicineRefill[]>();
+    for (const refill of medicineRefills) {
+      if (q && !refill.name.toLowerCase().includes(q)) continue;
+      const arr = map.get(refill.buyDateIso) ?? [];
+      arr.push(refill);
+      map.set(refill.buyDateIso, arr);
+    }
+    return map;
+  }, [medicineRefills, searchQuery]);
 
   // Period range for summary cards
   const periodStats = useMemo(() => {
@@ -419,6 +467,7 @@ export function useScheduleCalendar() {
     yearMonths,
     tasksByDate,
     incomeByDate,
+    medicineRefillsByDate,
     periodHeading,
     periodStats,
     stepPeriod,

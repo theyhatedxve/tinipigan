@@ -253,8 +253,6 @@ export function NoteEditorScreen({ noteId }: NoteEditorScreenProps) {
     );
   }
 
-  let numberedCounter = 0;
-
   return (
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView
@@ -578,12 +576,14 @@ export function NoteEditorScreen({ noteId }: NoteEditorScreenProps) {
             {/* Body: Live Per-Word Rich Text Editor */}
             <View style={styles.richEditorContainer}>
               {blocks.map((block, index) => {
+                let currentNum = 0;
                 if (block.type === 'numbered') {
-                  numberedCounter += 1;
-                } else {
-                  numberedCounter = 0;
+                  currentNum = 1;
+                  for (let k = index - 1; k >= 0; k -= 1) {
+                    if (blocks[k]?.type === 'numbered') currentNum += 1;
+                    else break;
+                  }
                 }
-                const currentNum = numberedCounter;
                 const plainText = getBlockPlainText(block);
 
                 return (

@@ -44,7 +44,11 @@ export function useDoseHistory() {
   }, [filter, load]);
 
   useEffect(() => {
-    if (focused) void reload();
+    if (!focused) return;
+    const t = setTimeout(() => {
+      void reload();
+    }, 0);
+    return () => clearTimeout(t);
   }, [focused, reload]);
 
   async function markTakenLate(occurrenceId: string) {

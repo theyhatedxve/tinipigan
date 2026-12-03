@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { router, useIsFocused } from 'expo-router';
 import {
   ActivityIndicator,
-  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -239,7 +238,10 @@ function Overview({
 
   useEffect(() => {
     if (!isFocused) return;
-    void refreshEnvelopes();
+    const t = setTimeout(() => {
+      void refreshEnvelopes();
+    }, 0);
+    return () => clearTimeout(t);
   }, [isFocused, refreshEnvelopes]);
 
   async function handleCreateEnvelope() {

@@ -1,28 +1,23 @@
 import { StyleSheet } from 'react-native';
 
-import {
-  radius,
-  scaleFontSize,
-  spacing,
-  typography,
-  type ThemeColors,
-} from './theme';
+import { scaleFontSize, type ThemeColors } from './theme';
 
 export function getMedicineStyles(
   palette: ThemeColors,
   largeText: boolean,
   isDark = false
 ) {
-  const size = (value: number) => scaleFontSize(value, largeText);
-  const ctaPurple = '#7525D8';
-  const heroBg = isDark ? '#201733' : '#F3ECFD';
-  const heroBorder = isDark ? '#382759' : '#DDD1F3';
-  const chipIdleBg = isDark ? '#211932' : '#F3EEF9';
-  const chipActiveBg = isDark ? '#332154' : '#EADCFB';
-  const dueBadgeBg = isDark ? '#3D2E10' : '#FCEBB6';
-  const dueBadgeText = isDark ? '#F7D070' : '#7C4700';
-  const takenBadgeBg = isDark ? '#143322' : '#D9FBE2';
-  const takenBadgeText = isDark ? '#6EE7B7' : '#1B6E36';
+  const size = (v: number) => scaleFontSize(v, largeText);
+  const purple = palette.primary;
+  const softBg = isDark ? '#1E1630' : '#F3EEF9';
+  const inputBg = isDark ? '#1A1328' : '#F6F3FB';
+  const amberBg = isDark ? '#3B2D12' : '#FEF3C7';
+  const amberBorder = isDark ? '#8C6718' : '#F59E0B';
+  const amberText = isDark ? '#FBBF24' : '#92400E';
+  const emeraldBg = isDark ? '#122B1E' : '#ECFDF3';
+  const emeraldText = isDark ? '#4ADE80' : '#15803D';
+  const dangerBg = isDark ? '#351420' : '#FFF1F2';
+  const dangerText = isDark ? '#FB7185' : '#BE123C';
 
   return StyleSheet.create({
     safeArea: {
@@ -32,244 +27,591 @@ export function getMedicineStyles(
     header: {
       flexDirection: 'row',
       alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: 18,
+      paddingTop: 12,
+      paddingBottom: 8,
       gap: 12,
-      paddingHorizontal: 20,
-      paddingTop: 14,
-      paddingBottom: 10,
     },
-    backIconButton: {
-      width: 48,
-      height: 48,
-      borderRadius: 16,
+    headerLeft: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      flex: 1,
+    },
+    backBtn: {
+      width: 44,
+      height: 44,
+      borderRadius: 15,
       backgroundColor: palette.surface,
       borderWidth: 1,
       borderColor: palette.border,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    title: {
-      color: palette.text,
-      fontSize: size(28),
-      fontWeight: '800',
-      letterSpacing: -0.4,
+    headerTitleWrap: {
       flex: 1,
+      gap: 2,
     },
-    subHeaderText: {
-      color: palette.muted,
-      fontSize: size(14),
-      fontWeight: '500',
-      marginTop: -6,
-    },
-    content: {
-      paddingHorizontal: 20,
-      paddingTop: 4,
-      paddingBottom: 32,
-      gap: 16,
-    },
-    heroCard: {
-      backgroundColor: heroBg,
-      borderRadius: 24,
-      borderWidth: 1,
-      borderColor: heroBorder,
-      padding: 20,
-      gap: 8,
-    },
-    heroTitle: {
+    title: {
       color: palette.text,
       fontSize: size(24),
       fontWeight: '800',
       letterSpacing: -0.4,
     },
-    heroSubtitle: {
+    subtitle: {
       color: palette.muted,
-      fontSize: size(15),
+      fontSize: size(12),
       fontWeight: '500',
     },
-    dueBadge: {
-      alignSelf: 'flex-start',
-      backgroundColor: dueBadgeBg,
-      paddingHorizontal: 16,
-      paddingVertical: 7,
-      borderRadius: 12,
-      marginTop: 6,
-    },
-    dueBadgeText: {
-      color: dueBadgeText,
-      fontSize: size(13),
-      fontWeight: '700',
-    },
-    takenBadge: {
-      alignSelf: 'flex-start',
-      backgroundColor: takenBadgeBg,
-      paddingHorizontal: 18,
-      paddingVertical: 7,
-      borderRadius: 12,
-      marginTop: 6,
-    },
-    takenBadgeText: {
-      color: takenBadgeText,
-      fontSize: size(13),
-      fontWeight: '700',
-    },
-    doseCard: {
-      backgroundColor: palette.surface,
-      borderRadius: 22,
-      borderWidth: 1,
-      borderColor: palette.border,
-      paddingHorizontal: 16,
-      paddingVertical: 14,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 14,
-    },
-    doseIconTile: {
+    addBtn: {
       width: 44,
       height: 44,
-      borderRadius: 14,
-      backgroundColor: palette.primaryLight,
+      borderRadius: 15,
+      backgroundColor: purple,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    doseTextWrap: {
-      flex: 1,
-      gap: 3,
-    },
-    stockCard: {
-      backgroundColor: palette.surface,
-      borderRadius: 22,
-      borderWidth: 1,
-      borderColor: palette.border,
+    scrollContent: {
       paddingHorizontal: 18,
-      paddingVertical: 16,
-      gap: 6,
-    },
-    stockRow: {
-      flexDirection: 'row',
-      alignItems: 'baseline',
-      justifyContent: 'space-between',
-      gap: 10,
-    },
-    stockName: {
-      color: palette.muted,
-      fontSize: size(15),
-      fontWeight: '500',
-      flexShrink: 1,
-    },
-    stockCount: {
-      color: palette.text,
-      fontSize: size(15),
-      fontWeight: '700',
-      fontVariant: ['tabular-nums'],
-    },
-    logSummaryCard: {
-      backgroundColor: palette.surface,
-      borderRadius: 22,
-      borderWidth: 1,
-      borderColor: palette.border,
-      padding: 20,
+      paddingTop: 6,
+      paddingBottom: 40,
       gap: 14,
     },
-    logMedName: {
-      color: palette.text,
-      fontSize: size(21),
-      fontWeight: '800',
-      letterSpacing: -0.3,
+    // Highlight "Take Medicine" Hero Spotlight
+    heroCard: {
+      backgroundColor: isDark ? '#2B104E' : '#34115A',
+      borderRadius: 26,
+      padding: 20,
+      gap: 14,
+      overflow: 'hidden',
     },
-    logRow: {
+    heroOrb: {
+      position: 'absolute',
+      top: -36,
+      right: -30,
+      width: 132,
+      height: 132,
+      borderRadius: 66,
+      backgroundColor: 'rgba(255, 255, 255, 0.09)',
+    },
+    heroTopRow: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      gap: 12,
-    },
-    logRowDivided: {
-      paddingTop: 12,
-      borderTopWidth: 1,
-      borderTopColor: palette.border,
-    },
-    logRowLabel: {
-      color: palette.muted,
-      fontSize: size(15),
-      fontWeight: '500',
-    },
-    logRowValue: {
-      color: palette.text,
-      fontSize: size(15),
-      fontWeight: '700',
-      fontVariant: ['tabular-nums'],
-    },
-    noticeCard: {
-      backgroundColor: heroBg,
-      borderRadius: 22,
-      borderWidth: 1,
-      borderColor: heroBorder,
-      padding: 18,
       gap: 8,
     },
-    noticeTitle: {
-      color: palette.text,
-      fontSize: size(17),
+    heroBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: 999,
+      backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    },
+    heroBadgeText: {
+      color: '#FFFFFF',
+      fontSize: size(11),
       fontWeight: '800',
+      letterSpacing: 0.5,
+      textTransform: 'uppercase',
     },
-    noticeBody: {
-      color: palette.muted,
-      fontSize: size(15),
-      lineHeight: size(22),
+    heroStockBadge: {
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: 999,
+      backgroundColor: 'rgba(255, 255, 255, 0.14)',
     },
-    footerBar: {
-      paddingHorizontal: 20,
-      paddingTop: 10,
-      paddingBottom: 18,
-      gap: 10,
-      backgroundColor: palette.background,
+    heroStockBadgeLow: {
+      backgroundColor: '#D97706',
     },
-    ctaButton: {
-      minHeight: 54,
+    heroStockText: {
+      color: '#FFFFFF',
+      fontSize: size(11),
+      fontWeight: '800',
+      fontVariant: ['tabular-nums'],
+    },
+    heroMedRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 14,
+    },
+    heroPillIcon: {
+      width: 52,
+      height: 52,
       borderRadius: 18,
-      backgroundColor: ctaPurple,
+      backgroundColor: 'rgba(255, 255, 255, 0.16)',
       alignItems: 'center',
       justifyContent: 'center',
-      paddingHorizontal: 20,
     },
-    ctaButtonLabel: {
+    heroMedName: {
       color: '#FFFFFF',
-      fontSize: size(16),
+      fontSize: size(22),
+      fontWeight: '800',
+      letterSpacing: -0.4,
+    },
+    heroMedSub: {
+      color: '#D8C7F2',
+      fontSize: size(13),
+      fontWeight: '500',
+      marginTop: 2,
+    },
+    heroTakeBtn: {
+      height: 50,
+      borderRadius: 16,
+      backgroundColor: '#FFFFFF',
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+    },
+    heroTakeBtnText: {
+      color: '#34115A',
+      fontSize: size(15),
+      fontWeight: '800',
+    },
+    heroSecondaryRow: {
+      flexDirection: 'row',
+      gap: 10,
+    },
+    heroGhostBtn: {
+      flex: 1,
+      height: 40,
+      borderRadius: 12,
+      backgroundColor: 'rgba(255, 255, 255, 0.14)',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    heroGhostText: {
+      color: '#FFFFFF',
+      fontSize: size(13),
       fontWeight: '700',
     },
-    secondaryFullButton: {
-      minHeight: 52,
+    kpiRow: {
+      flexDirection: 'row',
+      gap: 10,
+    },
+    kpiCard: {
+      flex: 1,
+      backgroundColor: palette.surface,
       borderRadius: 18,
+      borderWidth: 1,
+      borderColor: palette.border,
+      padding: 14,
+      gap: 6,
+    },
+    kpiLabel: {
+      color: palette.muted,
+      fontSize: size(11),
+      fontWeight: '700',
+      textTransform: 'uppercase',
+      letterSpacing: 0.5,
+    },
+    kpiValue: {
+      color: palette.text,
+      fontSize: size(18),
+      fontWeight: '800',
+      fontVariant: ['tabular-nums'],
+    },
+    kpiTrack: {
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: softBg,
+      overflow: 'hidden',
+    },
+    kpiFill: {
+      height: '100%',
+      borderRadius: 3,
+      backgroundColor: emeraldText,
+    },
+    searchRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
       backgroundColor: palette.surface,
       borderWidth: 1,
       borderColor: palette.border,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: 20,
+      borderRadius: 16,
+      paddingHorizontal: 14,
+      height: 46,
+      gap: 10,
     },
-    secondaryFullLabel: {
+    searchInput: {
+      flex: 1,
       color: palette.text,
-      fontSize: size(16),
-      fontWeight: '700',
+      fontSize: size(14),
+      paddingVertical: 0,
     },
-    collapsibleCard: {
+    lowStockBanner: {
+      backgroundColor: amberBg,
+      borderWidth: 1,
+      borderColor: amberBorder,
+      borderRadius: 18,
+      paddingHorizontal: 15,
+      paddingVertical: 13,
+      gap: 6,
+    },
+    lowStockTop: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    lowStockDot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: amberText,
+    },
+    lowStockTitle: {
+      color: amberText,
+      fontSize: size(14),
+      fontWeight: '800',
+      flex: 1,
+    },
+    lowStockBody: {
+      color: amberText,
+      fontSize: size(12),
+      fontWeight: '500',
+    },
+    // Collapsible Tasks-Style Section Cards
+    sectionCard: {
       backgroundColor: palette.surface,
       borderRadius: 20,
       borderWidth: 1,
       borderColor: palette.border,
       overflow: 'hidden',
     },
-    collapsibleHeader: {
+    sectionHeader: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       paddingHorizontal: 16,
-      paddingVertical: 14,
+      paddingVertical: 13,
+      backgroundColor: softBg,
     },
-    collapsibleBody: {
+    sectionHeaderLeft: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      flex: 1,
+    },
+    sectionDot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+    },
+    sectionTitle: {
+      color: palette.text,
+      fontSize: size(15),
+      fontWeight: '800',
+    },
+    sectionCount: {
+      color: palette.muted,
+      fontSize: size(13),
+      fontWeight: '700',
+      fontVariant: ['tabular-nums'],
+    },
+    sectionPlusBtn: {
+      width: 30,
+      height: 30,
+      borderRadius: 9,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    emptySectionText: {
+      color: palette.muted,
+      fontSize: size(13),
+      textAlign: 'center',
+      paddingVertical: 20,
       paddingHorizontal: 16,
-      paddingBottom: 16,
+    },
+    // Dose & Medicine Rows
+    itemRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      paddingHorizontal: 15,
+      paddingVertical: 14,
+      gap: 12,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: palette.border,
+    },
+    checkCircle: {
+      width: 24,
+      height: 24,
+      borderRadius: 8,
+      borderWidth: 2,
+      borderColor: palette.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginTop: 2,
+    },
+    checkCircleDone: {
+      backgroundColor: emeraldText,
+      borderColor: emeraldText,
+    },
+    itemBody: {
+      flex: 1,
+      gap: 5,
+    },
+    itemTitleRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 8,
+    },
+    itemTitle: {
+      color: palette.text,
+      fontSize: size(15),
+      fontWeight: '800',
+      flex: 1,
+    },
+    itemTitleDone: {
+      color: palette.muted,
+      textDecorationLine: 'line-through',
+    },
+    itemSub: {
+      color: palette.muted,
+      fontSize: size(12),
+      fontWeight: '500',
+    },
+    pillRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: 6,
+      marginTop: 2,
+    },
+    timePill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: 8,
+      backgroundColor: softBg,
+    },
+    timePillText: {
+      color: palette.primary,
+      fontSize: size(11),
+      fontWeight: '700',
+      fontVariant: ['tabular-nums'],
+    },
+    stockPill: {
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: 8,
+      backgroundColor: emeraldBg,
+    },
+    stockPillText: {
+      color: emeraldText,
+      fontSize: size(11),
+      fontWeight: '700',
+      fontVariant: ['tabular-nums'],
+    },
+    stockPillLow: {
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: 8,
+      backgroundColor: amberBg,
+    },
+    stockPillLowText: {
+      color: amberText,
+      fontSize: size(11),
+      fontWeight: '800',
+      fontVariant: ['tabular-nums'],
+    },
+    quickActionRow: {
+      flexDirection: 'row',
+      gap: 8,
+      marginTop: 6,
+    },
+    quickPillBtn: {
+      paddingHorizontal: 11,
+      paddingVertical: 5,
+      borderRadius: 9,
+      backgroundColor: softBg,
+    },
+    quickPillBtnPrimary: {
+      backgroundColor: purple,
+    },
+    quickPillText: {
+      color: palette.text,
+      fontSize: size(12),
+      fontWeight: '700',
+    },
+    quickPillTextPrimary: {
+      color: '#FFFFFF',
+    },
+    moreBtn: {
+      width: 32,
+      height: 32,
+      borderRadius: 10,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    infoBanner: {
+      backgroundColor: emeraldBg,
+      borderRadius: 14,
+      padding: 12,
+    },
+    infoBannerText: {
+      color: emeraldText,
+      fontSize: size(13),
+      fontWeight: '600',
+    },
+    errorBanner: {
+      backgroundColor: dangerBg,
+      borderRadius: 14,
+      padding: 12,
+    },
+    errorBannerText: {
+      color: dangerText,
+      fontSize: size(13),
+      fontWeight: '600',
+    },
+    // Modals
+    modalBackdrop: {
+      flex: 1,
+      backgroundColor: 'rgba(14, 8, 28, 0.56)',
+      justifyContent: 'center',
+      paddingHorizontal: 16,
+      paddingVertical: 24,
+    },
+    modalCard: {
+      backgroundColor: palette.surface,
+      borderRadius: 24,
+      borderWidth: 1,
+      borderColor: palette.border,
+      maxHeight: '90%',
+      overflow: 'hidden',
+    },
+    modalHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: 20,
+      paddingVertical: 16,
+      borderBottomWidth: 1,
+      borderBottomColor: palette.border,
+    },
+    modalTitle: {
+      color: palette.text,
+      fontSize: size(18),
+      fontWeight: '800',
+      flex: 1,
+    },
+    modalBody: {
+      paddingHorizontal: 20,
+      paddingVertical: 16,
+      gap: 14,
+    },
+    modalFooter: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      gap: 10,
+      paddingHorizontal: 20,
+      paddingVertical: 14,
       borderTopWidth: 1,
       borderTopColor: palette.border,
-      paddingTop: 14,
+    },
+    twoCol: {
+      flexDirection: 'row',
+      gap: 10,
+    },
+    fieldGroup: {
+      gap: 6,
+    },
+    fieldLabel: {
+      color: palette.muted,
+      fontSize: size(11),
+      fontWeight: '700',
+      letterSpacing: 0.6,
+      textTransform: 'uppercase',
+    },
+    input: {
+      height: 46,
+      borderRadius: 14,
+      backgroundColor: inputBg,
+      borderWidth: 1,
+      borderColor: palette.border,
+      paddingHorizontal: 14,
+      color: palette.text,
+      fontSize: size(14),
+    },
+    chipRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+    },
+    chip: {
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: 12,
+      backgroundColor: inputBg,
+      borderWidth: 1,
+      borderColor: palette.border,
+    },
+    chipActive: {
+      backgroundColor: palette.primaryLight,
+      borderColor: purple,
+    },
+    chipText: {
+      color: palette.text,
+      fontSize: size(13),
+      fontWeight: '600',
+    },
+    chipTextActive: {
+      color: palette.primary,
+      fontWeight: '800',
+    },
+    btnSecondary: {
+      height: 44,
+      paddingHorizontal: 18,
+      borderRadius: 14,
+      backgroundColor: softBg,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    btnSecondaryText: {
+      color: palette.text,
+      fontSize: size(14),
+      fontWeight: '700',
+    },
+    btnPrimary: {
+      height: 44,
+      paddingHorizontal: 22,
+      borderRadius: 14,
+      backgroundColor: purple,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    btnPrimaryText: {
+      color: '#FFFFFF',
+      fontSize: size(14),
+      fontWeight: '700',
+    },
+    menuRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      paddingVertical: 13,
+      paddingHorizontal: 10,
+      borderRadius: 14,
+    },
+    menuRowText: {
+      color: palette.text,
+      fontSize: size(15),
+      fontWeight: '700',
+    },
+    menuRowDanger: {
+      color: dangerText,
+      fontSize: size(15),
+      fontWeight: '700',
+    },
+    content: {
+      paddingHorizontal: 18,
+      paddingTop: 6,
+      paddingBottom: 40,
       gap: 14,
     },
     section: {
@@ -277,20 +619,48 @@ export function getMedicineStyles(
     },
     sectionHeading: {
       color: palette.text,
-      fontSize: size(20),
+      fontSize: size(18),
       fontWeight: '800',
-      letterSpacing: -0.3,
     },
-    group: {
-      backgroundColor: palette.surface,
-      borderRadius: 20,
+    form: {
+      gap: 12,
+      padding: 16,
+      borderRadius: 18,
       borderWidth: 1,
       borderColor: palette.border,
-      paddingHorizontal: 16,
+      backgroundColor: palette.surface,
+    },
+    field: {
+      gap: 6,
+    },
+    label: {
+      color: palette.text,
+      fontSize: size(14),
+      fontWeight: '700',
+    },
+    muted: {
+      color: palette.muted,
+      fontSize: size(14),
+    },
+    error: {
+      color: palette.danger,
+      fontSize: size(14),
+    },
+    warningText: {
+      color: palette.warning,
+      fontSize: size(14),
+      fontWeight: '600',
+    },
+    group: {
+      borderRadius: 18,
+      borderWidth: 1,
+      borderColor: palette.border,
+      backgroundColor: palette.surface,
+      paddingHorizontal: 14,
     },
     row: {
-      paddingVertical: 14,
-      gap: 4,
+      paddingVertical: 12,
+      gap: 6,
     },
     dividedRow: {
       borderTopWidth: StyleSheet.hairlineWidth,
@@ -298,42 +668,16 @@ export function getMedicineStyles(
     },
     rowTop: {
       flexDirection: 'row',
-      alignItems: 'flex-start',
-      justifyContent: 'space-between',
       flexWrap: 'wrap',
-      gap: spacing.sm,
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      gap: 8,
     },
     rowTitle: {
+      flexShrink: 1,
       color: palette.text,
       fontSize: size(16),
       fontWeight: '700',
-      flexShrink: 1,
-    },
-    muted: {
-      color: palette.muted,
-      fontSize: size(14),
-    },
-    label: {
-      color: palette.text,
-      fontSize: size(14),
-      fontWeight: '700',
-    },
-    form: {
-      gap: 14,
-    },
-    field: {
-      gap: 6,
-    },
-    input: {
-      minHeight: 50,
-      color: palette.text,
-      fontSize: size(15),
-      backgroundColor: palette.surface,
-      borderWidth: 1,
-      borderColor: palette.border,
-      borderRadius: 16,
-      paddingVertical: 12,
-      paddingHorizontal: 16,
     },
     choices: {
       flexDirection: 'row',
@@ -341,74 +685,49 @@ export function getMedicineStyles(
       gap: 8,
     },
     choice: {
-      minHeight: 42,
-      justifyContent: 'center',
+      minHeight: 44,
+      paddingHorizontal: 12,
       borderRadius: 14,
-      backgroundColor: chipIdleBg,
-      paddingVertical: 8,
-      paddingHorizontal: 14,
+      borderWidth: 1,
+      borderColor: palette.border,
+      backgroundColor: palette.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     selected: {
-      backgroundColor: chipActiveBg,
+      backgroundColor: palette.primaryLight,
+      borderColor: purple,
     },
     action: {
-      minHeight: 42,
-      justifyContent: 'center',
-      alignSelf: 'flex-start',
-      borderRadius: 14,
-      backgroundColor: chipIdleBg,
+      minHeight: 48,
       paddingHorizontal: 14,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: palette.border,
+      backgroundColor: palette.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     primary: {
       minHeight: 48,
-      justifyContent: 'center',
+      paddingHorizontal: 14,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: purple,
+      backgroundColor: palette.primaryLight,
       alignItems: 'center',
-      backgroundColor: ctaPurple,
-      borderRadius: 16,
-      paddingHorizontal: 18,
-      paddingVertical: 12,
-    },
-    primaryLabel: {
-      color: '#FFFFFF',
-      fontSize: size(15),
-      fontWeight: '700',
+      justifyContent: 'center',
     },
     actionLabel: {
       color: palette.text,
       fontSize: size(14),
       fontWeight: '700',
     },
-    selectedLabel: {
-      color: palette.primary,
-      fontSize: size(14),
-      fontWeight: '700',
+    disabled: {
+      opacity: 0.5,
     },
-    pressed: { opacity: 0.85 },
-    disabled: { opacity: 0.5 },
-    error: {
-      color: palette.danger,
-      fontSize: size(typography.body),
-      fontWeight: '600',
-    },
-    warningText: {
-      color: dueBadgeText,
-      fontSize: size(16),
-      fontWeight: '700',
-    },
-    warningBox: {
-      backgroundColor: dueBadgeBg,
-      borderWidth: 1,
-      borderColor: palette.warning,
-      borderRadius: 20,
-      padding: 16,
-      gap: 8,
-    },
-    scheduleBox: {
-      marginTop: spacing.xs,
-      paddingTop: spacing.xs,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: palette.border,
-      gap: spacing.xs,
+    pressed: {
+      opacity: 0.82,
     },
   });
 }

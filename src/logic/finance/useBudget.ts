@@ -2,7 +2,7 @@ import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { createRecordId } from '../utils/id';
-import { fail, type ActionResult } from '../utils/result';
+import { type ActionResult } from '../utils/result';
 import {
   closeBudgetPeriodAndRollover,
   createBudgetPeriod,

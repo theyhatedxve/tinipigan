@@ -35,10 +35,10 @@ export function useSpendingCalculator() {
   useEffect(() => {
     if (!focused) return;
     let active = true;
-    setLoading(true);
-    setError('');
 
     async function loadWallets() {
+      setLoading(true);
+      setError('');
       const result = await listAccountBalances(false);
       if (!active) return;
       if (!result.ok) {
@@ -52,38 +52,40 @@ export function useSpendingCalculator() {
       setLoading(false);
     }
 
-    void loadWallets();
+    const t = setTimeout(() => {
+      void loadWallets();
+    }, 0);
     return () => {
       active = false;
+      clearTimeout(t);
     };
   }, [focused, walletId]);
 
   const selectedWallet = wallets.find((item) => item.id === walletId) ?? null;
 
   useEffect(() => {
-    if (!focused || !selectedWallet) {
-      setEnvelopes([]);
-      return;
-    }
-
     let active = true;
-    async function loadEnvelopesForCurrency() {
-      if (!selectedWallet) return;
-      const result = await loadBudget(
-        currentMonthString(),
-        selectedWallet.currencyCode
-      );
-      if (!active) return;
-      if (result.ok) {
-        setEnvelopes(result.data.envelopes);
-      } else {
+    const t = setTimeout(() => {
+      if (!focused || !selectedWallet) {
         setEnvelopes([]);
+        return;
       }
-    }
-
-    void loadEnvelopesForCurrency();
+      void (async () => {
+        const result = await loadBudget(
+          currentMonthString(),
+          selectedWallet.currencyCode
+        );
+        if (!active) return;
+        if (result.ok) {
+          setEnvelopes(result.data.envelopes);
+        } else {
+          setEnvelopes([]);
+        }
+      })();
+    }, 0);
     return () => {
       active = false;
+      clearTimeout(t);
     };
   }, [focused, selectedWallet]);
 

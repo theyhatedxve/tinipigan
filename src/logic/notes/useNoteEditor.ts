@@ -188,8 +188,8 @@ export function useNoteEditor(routeNoteId?: string) {
   useEffect(() => {
     if (!hasUnsavedChanges) return;
 
-    setSaveStatus('saving');
     const timer = setTimeout(() => {
+      setSaveStatus('saving');
       void persistCurrentDraft();
     }, AUTOSAVE_DELAY_MS);
 
