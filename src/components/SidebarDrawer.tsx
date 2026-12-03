@@ -1,5 +1,5 @@
 import { router, type Href } from 'expo-router';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon, type AppIconName } from './AppIcon';
@@ -130,18 +130,29 @@ export function SidebarDrawer({
                 <View
                   style={[
                     styles.brandIconWrap,
-                    { backgroundColor: preferences.avatarColor },
+                    {
+                      backgroundColor: preferences.avatarColor,
+                      overflow: 'hidden',
+                    },
                   ]}
                 >
-                  <Text
-                    style={{
-                      color: '#FFFFFF',
-                      fontSize: 15,
-                      fontWeight: '800',
-                    }}
-                  >
-                    {preferences.avatarInitials}
-                  </Text>
+                  {preferences.avatarUri ? (
+                    <Image
+                      source={{ uri: preferences.avatarUri }}
+                      style={{ width: '100%', height: '100%' }}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <Text
+                      style={{
+                        color: '#FFFFFF',
+                        fontSize: 15,
+                        fontWeight: '800',
+                      }}
+                    >
+                      {preferences.avatarInitials}
+                    </Text>
+                  )}
                 </View>
                 <View>
                   <Text style={styles.brandTitle} numberOfLines={1}>

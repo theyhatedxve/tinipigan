@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -80,7 +80,9 @@ export function NoteEditorScreen({ noteId }: NoteEditorScreenProps) {
   const [showMoveFolderModal, setShowMoveFolderModal] = useState(false);
 
   const initializedBlocks = useRef(false);
-  const inputRefs = useRef<Record<string, TextInput | null>>({});
+  const inputRefs = useRef<
+    Record<string, ComponentRef<typeof TextInput> | null>
+  >({});
 
   useEffect(() => {
     if (isLoading || initializedBlocks.current) return;

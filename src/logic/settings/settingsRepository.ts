@@ -14,6 +14,7 @@ export type AppPreferences = {
   displayName: string;
   avatarColor: string;
   avatarInitials: string;
+  avatarUri: string | null;
   accentColor: AccentPreset;
   fontSize: FontSizePreset;
   websiteIcons: boolean;
@@ -29,6 +30,7 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   displayName: 'Tinipigan User',
   avatarColor: '#7525D8',
   avatarInitials: 'TU',
+  avatarUri: null,
   accentColor: 'purple',
   fontSize: 'medium',
   websiteIcons: true,
@@ -92,6 +94,10 @@ export async function loadAppPreferences(): Promise<AppPreferences> {
         typeof parsed.avatarInitials === 'string' && parsed.avatarInitials.trim()
           ? parsed.avatarInitials.trim().slice(0, 2).toUpperCase()
           : DEFAULT_APP_PREFERENCES.avatarInitials,
+      avatarUri:
+        typeof parsed.avatarUri === 'string' && parsed.avatarUri.trim()
+          ? parsed.avatarUri.trim()
+          : null,
       accentColor,
       fontSize,
       websiteIcons:

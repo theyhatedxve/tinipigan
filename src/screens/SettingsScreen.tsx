@@ -1,9 +1,11 @@
 import Constants from 'expo-constants';
+import * as FileSystem from 'expo-file-system/legacy';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   KeyboardAvoidingView,
   Linking,
   Modal,
@@ -165,6 +167,62 @@ export function SettingsScreen({ section }: { section?: SettingsSection } = {}) 
       avatarInitials: computeInitials(clean),
     });
     showOk('Profile updated on this device.');
+  }
+
+  async function handlePickAvatarPhoto() {
+    try {
+      // Dynamic require so app stays crash-free before expo-image-picker native rebuild
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const ImagePicker = require('expo-image-picker') as {
+        requestMediaLibraryPermissionsAsync: () => Promise<{
+          granted: boolean;
+        }>;
+        launchImageLibraryAsync: (opts: {
+          mediaTypes?: string[];
+          allowsEditing?: boolean;
+          aspect?: [number, number];
+          quality?: number;
+        }) => Promise<{
+          canceled: boolean;
+          assets?: { uri: string }[];
+        }>;
+      };
+
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        showErr('Allow photo library permission to choose a profile picture.');
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+
+      if (result.canceled || !result.assets?.[0]?.uri) return;
+
+      const sourceUri = result.assets[0].uri;
+      const destUri = `${FileSystem.documentDirectory ?? ''}profile-avatar-${Date.now()}.jpg`;
+      let savedUri = sourceUri;
+      if (FileSystem.documentDirectory) {
+        await FileSystem.copyAsync({ from: sourceUri, to: destUri });
+        savedUri = destUri;
+      }
+
+      await updatePreferences({ avatarUri: savedUri });
+      showOk('Profile picture updated on this device.');
+    } catch {
+      showErr(
+        'Install expo-image-picker and rebuild Android to pick photos from gallery.'
+      );
+    }
+  }
+
+  async function handleRemoveAvatarPhoto() {
+    await updatePreferences({ avatarUri: null });
+    showOk('Profile picture removed.');
   }
 
   async function handleRegenerateRecovery() {
@@ -384,12 +442,23 @@ export function SettingsScreen({ section }: { section?: SettingsSection } = {}) 
                 <View
                   style={[
                     styles.hubHeroAvatar,
-                    { backgroundColor: preferences.avatarColor },
+                    {
+                      backgroundColor: preferences.avatarColor,
+                      overflow: 'hidden',
+                    },
                   ]}
                 >
-                  <Text style={styles.avatarText}>
-                    {preferences.avatarInitials}
-                  </Text>
+                  {preferences.avatarUri ? (
+                    <Image
+                      source={{ uri: preferences.avatarUri }}
+                      style={{ width: '100%', height: '100%' }}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <Text style={styles.avatarText}>
+                      {preferences.avatarInitials}
+                    </Text>
+                  )}
                 </View>
                 <View style={styles.hubTextCol}>
                   <Text style={styles.hubHeroName} numberOfLines={1}>
@@ -507,12 +576,7 @@ export function SettingsScreen({ section }: { section?: SettingsSection } = {}) 
             <Text style={styles.hubSectionLabel}>Workspace &amp; system</Text>
             <View style={styles.hubMenuGroup}>
               {hubItems
-                .filter(
-                  (item) =>
-                    item.id === 'account' ||
-                    item.id === 'data' ||
-                    item.id === 'about'
-                )
+                .filter((item) => item.id === 'data' || item.id === 'about')
                 .map((item, idx) => (
                   <Pressable
                     key={item.id}
@@ -586,29 +650,82 @@ export function SettingsScreen({ section }: { section?: SettingsSection } = {}) 
               <View style={{ flex: 1 }}>
                 <Text style={styles.rowTitle}>Profile picture</Text>
                 <Text style={styles.rowSub}>
-                  Shown in the sidebar and dashboard. Stored only on this
-                  device.
+                  Shown in the sidebar and Settings. Stored only on this device.
                 </Text>
               </View>
-              <View
-                style={[
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Change profile picture"
+                onPress={() => void handlePickAvatarPhoto()}
+                style={({ pressed }) => [
                   styles.avatarCircle,
-                  { backgroundColor: preferences.avatarColor },
+                  {
+                    backgroundColor: preferences.avatarColor,
+                    overflow: 'hidden',
+                  },
+                  pressed && styles.pressed,
                 ]}
               >
-                <Text style={styles.avatarText}>
-                  {preferences.avatarInitials}
-                </Text>
-              </View>
+                {preferences.avatarUri ? (
+                  <Image
+                    source={{ uri: preferences.avatarUri }}
+                    style={{ width: '100%', height: '100%' }}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <Text style={styles.avatarText}>
+                    {preferences.avatarInitials}
+                  </Text>
+                )}
+              </Pressable>
+            </View>
+
+            <View style={styles.chipRow}>
+              <Pressable
+                onPress={() => void handlePickAvatarPhoto()}
+                style={({ pressed }) => [
+                  styles.secondaryBtn,
+                  { flex: 1 },
+                  pressed && styles.pressed,
+                ]}
+              >
+                <AppIcon name="pencil" size={14} color={palette.primary} />
+                <Text style={styles.secondaryBtnText}>Choose photo</Text>
+              </Pressable>
+              {preferences.avatarUri ? (
+                <Pressable
+                  onPress={() => void handleRemoveAvatarPhoto()}
+                  style={({ pressed }) => [
+                    styles.secondaryBtn,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <AppIcon name="trash" size={14} color={palette.danger} />
+                  <Text
+                    style={[
+                      styles.secondaryBtnText,
+                      { color: palette.danger },
+                    ]}
+                  >
+                    Remove
+                  </Text>
+                </Pressable>
+              ) : null}
             </View>
 
             <View style={styles.avatarSwatchRow}>
               {AVATAR_COLORS.map((hex) => {
-                const selected = preferences.avatarColor === hex;
+                const selected =
+                  !preferences.avatarUri && preferences.avatarColor === hex;
                 return (
                   <Pressable
                     key={hex}
-                    onPress={() => void updatePreferences({ avatarColor: hex })}
+                    onPress={() =>
+                      void updatePreferences({
+                        avatarColor: hex,
+                        avatarUri: null,
+                      })
+                    }
                     style={[
                       styles.avatarSwatch,
                       { backgroundColor: hex },
@@ -653,12 +770,23 @@ export function SettingsScreen({ section }: { section?: SettingsSection } = {}) 
               <View
                 style={[
                   styles.avatarCircle,
-                  { backgroundColor: preferences.avatarColor },
+                  {
+                    backgroundColor: preferences.avatarColor,
+                    overflow: 'hidden',
+                  },
                 ]}
               >
-                <Text style={styles.avatarText}>
-                  {computeInitials(nameDraft || preferences.displayName)}
-                </Text>
+                {preferences.avatarUri ? (
+                  <Image
+                    source={{ uri: preferences.avatarUri }}
+                    style={{ width: '100%', height: '100%' }}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <Text style={styles.avatarText}>
+                    {computeInitials(nameDraft || preferences.displayName)}
+                  </Text>
+                )}
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.eyebrow}>Profile preview</Text>
@@ -1109,45 +1237,59 @@ export function SettingsScreen({ section }: { section?: SettingsSection } = {}) 
                   <Text style={styles.rowSub}>
                     Current v{updater.currentVersion}
                     {updater.release
-                      ? ` · Latest v${updater.release.version}`
+                      ? ` · Latest v${updater.release.latestVersion}`
                       : ''}
                   </Text>
                 </View>
                 <Pressable
-                  disabled={updater.status === 'checking'}
-                  onPress={() => void updater.checkForUpdates()}
+                  accessibilityRole="button"
+                  accessibilityLabel="Check for and download updates"
+                  accessibilityState={{ disabled: updater.isBusy }}
+                  disabled={updater.isBusy}
+                  onPress={() => void updater.startAutoUpdate()}
                   style={({ pressed }) => [
                     styles.secondaryBtn,
                     pressed && styles.pressed,
                   ]}
                 >
-                  {updater.status === 'checking' ? (
+                  {updater.phase === 'checking' ? (
                     <ActivityIndicator size="small" color={palette.primary} />
                   ) : (
-                    <Text style={styles.secondaryBtnText}>Check</Text>
+                    <Text style={styles.secondaryBtnText}>Check &amp; update</Text>
                   )}
                 </Pressable>
               </View>
 
-              {updater.status === 'available' && updater.release ? (
+              {updater.phase === 'up_to_date' ? (
+                <Text style={styles.rowSub}>Tinipigan is up to date.</Text>
+              ) : null}
+
+              {updater.phase === 'downloading' ? (
+                <Text style={styles.rowSub}>
+                  Downloading update… {Math.round(updater.progress.fraction * 100)}%
+                  {updater.release
+                    ? ` (${formatMegabytes(updater.release.apkSizeBytes)})`
+                    : ''}
+                </Text>
+              ) : null}
+
+              {updater.phase === 'ready_to_install' ? (
                 <Pressable
-                  onPress={() => void updater.downloadAndInstall()}
+                  accessibilityRole="button"
+                  onPress={() => void updater.installDownloadedApk()}
                   style={({ pressed }) => [
                     styles.primaryBtn,
                     pressed && styles.pressed,
                   ]}
                 >
                   <AppIcon name="download" size={16} color="#FFFFFF" />
-                  <Text style={styles.primaryBtnText}>
-                    Download v{updater.release.version} (
-                    {formatMegabytes(updater.release.apkSizeBytes)})
-                  </Text>
+                  <Text style={styles.primaryBtnText}>Open installer</Text>
                 </Pressable>
               ) : null}
 
-              {updater.status === 'downloading' ? (
-                <Text style={styles.rowSub}>
-                  Downloading update… {Math.round(updater.downloadProgress * 100)}%
+              {updater.errorMessage ? (
+                <Text accessibilityRole="alert" style={styles.rowSub}>
+                  {updater.errorMessage}
                 </Text>
               ) : null}
             </View>

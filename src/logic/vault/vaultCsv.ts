@@ -104,14 +104,12 @@ export async function importVaultFromCsv(
     const res = await createVaultItem({
       itemType: 'login',
       title,
-      payload: {
-        secret,
-        username: username || undefined,
-        url: url || undefined,
-        notes: notes || undefined,
-        tags,
-        folderId: null,
-      },
+      secret,
+      username: username || undefined,
+      url: url || undefined,
+      notes: notes || undefined,
+      tags,
+      folderId: null,
     });
     if (res.ok) imported += 1;
   }
