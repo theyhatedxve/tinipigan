@@ -467,7 +467,11 @@ export function CashflowTrackerScreen({ kind }: { kind: CashflowKind }) {
                     return (
                       <Pressable
                         key={cur}
-                        onPress={() => vm.setFormCurrency(cur)}
+                        disabled={isIncome && vm.editingId !== null}
+                        accessibilityState={{
+                          disabled: isIncome && vm.editingId !== null,
+                        }}
+                        onPress={() => vm.changeFormCurrency(cur)}
                         style={[
                           styles.currencyPill,
                           active && styles.currencyPillActive,
@@ -558,19 +562,19 @@ export function CashflowTrackerScreen({ kind }: { kind: CashflowKind }) {
               </View>
 
               {/* Envelope Allocation (Income) or Envelope Deduction (Expense) */}
-              {isIncome && !vm.editingId ? (
+              {isIncome ? (
                 <View style={styles.fieldGroup}>
                   <Text style={styles.fieldLabel}>
                     Put into envelopes (optional)
                   </Text>
                   <View style={styles.envelopeSplitBox}>
-                    {vm.nonExtraEnvelopes.length === 0 ? (
+                    {vm.incomeEnvelopes.length === 0 ? (
                       <Text style={styles.recordNotes}>
                         No custom envelopes yet. Any unallocated income is
                         automatically placed in Extra Money.
                       </Text>
                     ) : (
-                      vm.nonExtraEnvelopes.map((env) => (
+                      vm.incomeEnvelopes.map((env) => (
                         <View key={env.id} style={styles.envelopeSplitRow}>
                           <View
                             style={[
@@ -585,6 +589,7 @@ export function CashflowTrackerScreen({ kind }: { kind: CashflowKind }) {
                             {env.name}
                           </Text>
                           <TextInput
+                            editable={!env.readOnly}
                             value={vm.envelopeSplits[env.id] ?? ''}
                             onChangeText={(val) =>
                               vm.setEnvelopeSplit(env.id, val)

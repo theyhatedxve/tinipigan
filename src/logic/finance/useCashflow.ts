@@ -5,18 +5,22 @@ import { Alert } from 'react-native';
 import type { IncomeMonthPoint } from '../dashboard/dashboardOverview';
 import {
   deleteCashflowRecord,
+  ENVELOPE_PALETTE,
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
   listCashflowRecords,
+  listIncomeEnvelopeChoices,
   loadLiteralEnvelopes,
   saveExpenseRecord,
   saveIncomeRecord,
   type CashflowKind,
   type CashflowRecord,
+  type IncomeEnvelopeChoice,
   type LiteralEnvelopeCard,
 } from './cashflowRepository';
 import {
   DEFAULT_CURRENCY_CODE,
+  formatMinorToInput,
   parseMoneyInputToMinor,
 } from './moneyMath';
 
@@ -42,13 +46,14 @@ function parseIsoDate(raw: string): number | null {
     0,
     0
   );
-  return Number.isFinite(d.getTime()) ? d.getTime() : null;
+  return formatIso(d.getTime()) === raw.trim() ? d.getTime() : null;
 }
 
 export function useCashflow(kind: CashflowKind) {
   const isFocused = useIsFocused();
   const [records, setRecords] = useState<CashflowRecord[]>([]);
   const [envelopes, setEnvelopes] = useState<LiteralEnvelopeCard[]>([]);
+  const [incomeChoices, setIncomeChoices] = useState<IncomeEnvelopeChoice[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -82,19 +87,19 @@ export function useCashflow(kind: CashflowKind) {
   const [formError, setFormError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
-    const [listRes, envRes] = await Promise.all([
+    const [listRes, envRes, choicesRes] = await Promise.all([
       listCashflowRecords(kind),
       loadLiteralEnvelopes(DEFAULT_CURRENCY_CODE),
+      kind === 'income' ? listIncomeEnvelopeChoices() : Promise.resolve(null),
     ]);
-    if (listRes.ok) {
-      setRecords(listRes.data);
-      setErrorMessage(null);
-    } else {
-      setErrorMessage(listRes.error);
-    }
-    if (envRes.ok) {
-      setEnvelopes(envRes.data.envelopes);
-    }
+
+    if (listRes.ok) setRecords(listRes.data);
+    if (envRes.ok) setEnvelopes(envRes.data.envelopes);
+    if (choicesRes?.ok) setIncomeChoices(choicesRes.data);
+
+    setErrorMessage(
+      !listRes.ok ? listRes.error : choicesRes && !choicesRes.ok ? choicesRes.error : null
+    );
     setIsLoading(false);
   }, [kind]);
 
@@ -184,17 +189,40 @@ export function useCashflow(kind: CashflowKind) {
     [envelopes]
   );
 
-  const extraMoneyPreviewMinor = useMemo(() => {
-    const parsed = parseMoneyInputToMinor(formAmount, false, formCurrency);
-    if (!parsed.ok) return 0;
-    let allocated = 0;
-    for (const env of nonExtraEnvelopes) {
-      const val = envelopeSplits[env.id] ?? '';
-      const p = parseMoneyInputToMinor(val, false, formCurrency);
-      if (p.ok && p.data > 0) allocated += p.data;
+  const incomeEnvelopes = incomeChoices
+    .filter((envelope) => envelope.currencyCode === formCurrency)
+    .map((envelope) => ({ ...envelope, readOnly: false }));
+
+  const editingRecord = records.find((record) => record.id === editingId);
+  for (const allocation of editingRecord?.incomeAllocations ?? []) {
+    if (!incomeEnvelopes.some((envelope) => envelope.id === allocation.envelopeId)) {
+      incomeEnvelopes.push({
+        id: allocation.envelopeId,
+        name: allocation.name,
+        currencyCode: formCurrency,
+        colorToken: ENVELOPE_PALETTE[0],
+        readOnly: true,
+      });
     }
-    return Math.max(0, parsed.data - allocated);
-  }, [formAmount, formCurrency, nonExtraEnvelopes, envelopeSplits]);
+  }
+
+  function changeFormCurrency(currencyCode: string) {
+    if (currencyCode === formCurrency || (kind === 'income' && editingId)) return;
+    if (kind === 'income') setEnvelopeSplits({});
+    setFormCurrency(currencyCode);
+  }
+
+  const extraMoneyPreviewMinor = useMemo(() => {
+    const amount = parseMoneyInputToMinor(formAmount, false, formCurrency);
+    if (!amount.ok) return 0;
+
+    let allocated = 0;
+    for (const value of Object.values(envelopeSplits)) {
+      const parsed = parseMoneyInputToMinor(value, false, formCurrency);
+      if (parsed.ok) allocated += parsed.data;
+    }
+    return Math.max(0, amount.data - allocated);
+  }, [formAmount, formCurrency, envelopeSplits]);
 
   function openNewModal() {
     setFormError(null);
@@ -217,12 +245,17 @@ export function useCashflow(kind: CashflowKind) {
     setFormError(null);
     setEditingId(rec.id);
     setFormSource(rec.source);
-    setFormAmount((rec.amountMinor / 100).toFixed(2));
+    setFormAmount(formatMinorToInput(rec.amountMinor, rec.currencyCode));
     setFormCurrency(rec.currencyCode);
     setFormCategory(rec.categoryName);
     setFormDate(formatIso(rec.occurredAt));
     setFormNotes(rec.notes);
-    setEnvelopeSplits({});
+    setEnvelopeSplits(Object.fromEntries(
+      rec.incomeAllocations.map((allocation) => [
+        allocation.envelopeId,
+        formatMinorToInput(allocation.amountMinor, rec.currencyCode),
+      ])
+    ));
     setSelectedExpenseEnvelopeId(null);
     setFormOpen(true);
   }
@@ -246,16 +279,17 @@ export function useCashflow(kind: CashflowKind) {
     try {
       if (kind === 'income') {
         const allocations: { envelopeId: string; amountMinor: number }[] = [];
-        for (const env of nonExtraEnvelopes) {
-          const raw = envelopeSplits[env.id]?.trim();
-          if (!raw) continue;
-          const p = parseMoneyInputToMinor(raw, false, formCurrency);
-          if (!p.ok || p.data < 0) {
-            setFormError(`Invalid amount for ${env.name}.`);
+        for (const [envelopeId, value] of Object.entries(envelopeSplits)) {
+          if (!value.trim()) continue;
+
+          const parsed = parseMoneyInputToMinor(value, false, formCurrency);
+          if (!parsed.ok) {
+            const name = incomeEnvelopes.find((envelope) => envelope.id === envelopeId)?.name;
+            setFormError(`Invalid amount for ${name ?? 'this envelope'}.`);
             return;
           }
-          if (p.data > 0) {
-            allocations.push({ envelopeId: env.id, amountMinor: p.data });
+          if (parsed.data > 0) {
+            allocations.push({ envelopeId, amountMinor: parsed.data });
           }
         }
 
@@ -325,6 +359,7 @@ export function useCashflow(kind: CashflowKind) {
     records: filteredRecords,
     envelopes,
     nonExtraEnvelopes,
+    incomeEnvelopes,
     extraMoneyPreviewMinor,
     stats,
     searchQuery,
@@ -344,7 +379,7 @@ export function useCashflow(kind: CashflowKind) {
     formAmount,
     setFormAmount,
     formCurrency,
-    setFormCurrency,
+    changeFormCurrency,
     formCategory,
     setFormCategory,
     formDate,

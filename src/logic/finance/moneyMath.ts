@@ -141,15 +141,19 @@ export function formatMinorToMoney(
 }
 
 // Format integer minor units into plain decimal text for editing inputs (e.g., 123456 -> "1234.56").
-export function formatMinorToInput(amountMinor: number): string {
+export function formatMinorToInput(
+  amountMinor: number,
+  currencyCode: string = DEFAULT_CURRENCY_CODE
+): string {
   const safeMinor = Number.isSafeInteger(amountMinor)
     ? amountMinor
     : Math.trunc(amountMinor);
-  const isNegative = safeMinor < 0;
-  const absMinor = Math.abs(safeMinor);
-  const wholePart = Math.trunc(absMinor / 100);
-  const centavosPart = String(absMinor % 100).padStart(2, '0');
-  return `${isNegative ? '-' : ''}${wholePart}.${centavosPart}`;
+  const absoluteMinor = Math.abs(safeMinor);
+  const digits = currencyFractionDigits(currencyCode.trim().toUpperCase());
+  const scale = 10 ** digits;
+  const whole = Math.trunc(absoluteMinor / scale);
+  const fraction = digits ? `.${String(absoluteMinor % scale).padStart(digits, '0')}` : '';
+  return `${safeMinor < 0 ? '-' : ''}${whole}${fraction}`;
 }
 
 // Divide totalMinor across basis points (10,000 = 100.00%) with exact centavo conservation.

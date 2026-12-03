@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 
 import { toggleFavorite } from '../favorites/favoritesRepository';
@@ -160,7 +160,7 @@ export function useNoteEditor(routeNoteId?: string) {
       body !== lastSavedSnapshot.body ||
       isPinned !== lastSavedSnapshot.isPinned);
 
-  async function persistCurrentDraft(): Promise<boolean> {
+  const persistCurrentDraft = useCallback(async (): Promise<boolean> => {
     if (isLoading || notFound || isBlankUntouchedNewNote) return true;
 
     setSaveStatus('saving');
@@ -183,7 +183,7 @@ export function useNoteEditor(routeNoteId?: string) {
     setLastSavedSnapshot({ title, body, isPinned });
     setSaveStatus('saved');
     return true;
-  }
+  }, [isBlankUntouchedNewNote, isLoading, isPinned, notFound, noteId, title, body]);
 
   useEffect(() => {
     if (!hasUnsavedChanges) return;
@@ -194,7 +194,7 @@ export function useNoteEditor(routeNoteId?: string) {
     }, AUTOSAVE_DELAY_MS);
 
     return () => clearTimeout(timer);
-  }, [title, body, isPinned, hasUnsavedChanges]);
+  }, [hasUnsavedChanges, persistCurrentDraft]);
 
   useEffect(() => {
     if (!hasUnsavedChanges) return;
@@ -207,7 +207,7 @@ export function useNoteEditor(routeNoteId?: string) {
 
     const subscription = AppState.addEventListener('change', handleAppState);
     return () => subscription.remove();
-  }, [title, body, isPinned, hasUnsavedChanges]);
+  }, [hasUnsavedChanges, persistCurrentDraft]);
 
   async function handleBack() {
     if (hasUnsavedChanges) {

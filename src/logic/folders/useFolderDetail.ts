@@ -1,5 +1,5 @@
 import { router, useIsFocused } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { createRecordId } from '../utils/id';
 import {
@@ -55,7 +55,7 @@ export function useFolderDetail(routeFolderId?: string) {
   const [notFound, setNotFound] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  async function reloadFolderState() {
+  const reloadFolderState = useCallback(async () => {
     const foldersResult = await listFolders();
     if (foldersResult.ok) {
       setAllFolders(foldersResult.data);
@@ -92,7 +92,7 @@ export function useFolderDetail(routeFolderId?: string) {
 
     setErrorMessage(null);
     setIsLoading(false);
-  }
+  }, [folderId, isCreatingNew]);
 
   useEffect(() => {
     if (!isFocused) return;
@@ -100,7 +100,7 @@ export function useFolderDetail(routeFolderId?: string) {
       void reloadFolderState();
     }, 0);
     return () => clearTimeout(t);
-  }, [isFocused, folderId, isCreatingNew]);
+  }, [isFocused, reloadFolderState]);
 
   async function handleSaveFolder() {
     if (isSaving) return;

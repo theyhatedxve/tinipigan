@@ -1,5 +1,5 @@
 import { router, useIsFocused } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import {
   getRecordRoute,
@@ -32,7 +32,7 @@ export function useRecordOrganization(
   const [pickableRecords, setPickableRecords] = useState<PickableRecord[]>([]);
   const [showLinkPicker, setShowLinkPicker] = useState(false);
 
-  async function refreshOrganization() {
+  const refreshOrganization = useCallback(async () => {
     if (!enabled || !recordId) return;
 
     const [foldersRes, assignedRes, linksRes, pickableRes] = await Promise.all([
@@ -46,7 +46,7 @@ export function useRecordOrganization(
     if (assignedRes.ok) setAssignedFolderIds(assignedRes.data);
     if (linksRes.ok) setLinkedRecords(linksRes.data);
     if (pickableRes.ok) setPickableRecords(pickableRes.data);
-  }
+  }, [enabled, recordId, recordType]);
 
   useEffect(() => {
     if (!enabled || !isFocused) return;
@@ -54,7 +54,7 @@ export function useRecordOrganization(
       void refreshOrganization();
     }, 0);
     return () => clearTimeout(t);
-  }, [enabled, isFocused, recordType, recordId]);
+  }, [enabled, isFocused, refreshOrganization]);
 
   async function handleToggleFolder(folderId: string) {
     const isAssigned = assignedFolderIds.includes(folderId);
