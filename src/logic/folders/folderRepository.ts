@@ -3,10 +3,14 @@ import { runInTransaction } from '../database/transactions';
 import { createRecordId } from '../utils/id';
 import { fail, ok, type ActionResult } from '../utils/result';
 import {
+  DEFAULT_FOLDER_COLOR,
   MAX_FOLDER_NAME_LENGTH,
+  decodeFolderColorToken,
+  encodeFolderColorToken,
   normalizeLinkEndpoints,
   wouldCreateFolderCycle,
   type FolderItemRecord,
+  type FolderScope,
   type FolderSummary,
   type LinkedRecordItem,
   type OrganizableRecordType,
@@ -18,6 +22,8 @@ type FolderRow = {
   name: string;
   parent_folder_id: string | null;
   parent_folder_name: string | null;
+  color_token: string | null;
+  is_favorite: number;
   item_count: number;
   child_folder_count: number;
   created_at: number;
@@ -51,6 +57,11 @@ const FOLDER_SELECT_SQL = `
     f.name,
     f.parent_folder_id,
     pf.name AS parent_folder_name,
+    f.color_token,
+    EXISTS(
+      SELECT 1 FROM favorites fav
+      WHERE fav.target_type = 'folder' AND fav.target_id = f.id AND fav.deleted_at IS NULL
+    ) AS is_favorite,
     f.created_at,
     f.updated_at,
     (SELECT COUNT(*) FROM folders cf
@@ -73,11 +84,15 @@ const FOLDER_SELECT_SQL = `
 `;
 
 function mapRowToFolder(row: FolderRow): FolderSummary {
+  const decoded = decodeFolderColorToken(row.color_token);
   return {
     id: row.id,
     name: row.name,
     parentFolderId: row.parent_folder_id,
     parentFolderName: row.parent_folder_name,
+    scope: decoded.scope,
+    colorHex: decoded.colorHex,
+    isFavorite: Boolean(row.is_favorite),
     itemCount: Number(row.item_count) || 0,
     childFolderCount: Number(row.child_folder_count) || 0,
     createdAt: row.created_at,
@@ -124,6 +139,8 @@ export async function saveFolder(input: {
   id: string;
   name: string;
   parentFolderId: string | null;
+  scope?: FolderScope;
+  colorHex?: string;
 }): Promise<ActionResult<string>> {
   const db = getActiveDatabase();
   if (!db) return fail('Database is locked.');
@@ -146,6 +163,11 @@ export async function saveFolder(input: {
     return fail('Cannot move a folder inside itself or its subfolder.');
   }
 
+  const existing = allFoldersResult.data.find((f) => f.id === input.id);
+  const scope = input.scope ?? existing?.scope ?? 'notes';
+  const colorHex =
+    input.colorHex ?? existing?.colorHex ?? DEFAULT_FOLDER_COLOR;
+  const colorToken = encodeFolderColorToken(scope, colorHex);
   const now = Date.now();
 
   try {
@@ -153,21 +175,66 @@ export async function saveFolder(input: {
       `INSERT INTO folders (
          id, created_at, updated_at, deleted_at,
          name, parent_folder_id, sort_order, color_token
-       ) VALUES (?, ?, ?, NULL, ?, ?, 0, NULL)
+       ) VALUES (?, ?, ?, NULL, ?, ?, 0, ?)
        ON CONFLICT(id) DO UPDATE SET
          updated_at = excluded.updated_at,
          deleted_at = NULL,
          name = excluded.name,
-         parent_folder_id = excluded.parent_folder_id;`,
+         parent_folder_id = excluded.parent_folder_id,
+         color_token = excluded.color_token;`,
       input.id,
       now,
       now,
       cleanName,
-      input.parentFolderId
+      input.parentFolderId,
+      colorToken
     );
     return ok(input.id);
   } catch {
     return fail('Could not save folder.');
+  }
+}
+
+export async function renameFolder(
+  id: string,
+  name: string
+): Promise<ActionResult<void>> {
+  const db = getActiveDatabase();
+  if (!db) return fail('Database is locked.');
+  const cleanName = name.trim().slice(0, MAX_FOLDER_NAME_LENGTH);
+  if (!cleanName) return fail('Folder name cannot be empty.');
+
+  try {
+    await db.runAsync(
+      'UPDATE folders SET name = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL;',
+      cleanName,
+      Date.now(),
+      id
+    );
+    return ok();
+  } catch {
+    return fail('Could not rename folder.');
+  }
+}
+
+export async function updateFolderColor(
+  id: string,
+  scope: FolderScope,
+  colorHex: string
+): Promise<ActionResult<void>> {
+  const db = getActiveDatabase();
+  if (!db) return fail('Database is locked.');
+
+  try {
+    await db.runAsync(
+      'UPDATE folders SET color_token = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL;',
+      encodeFolderColorToken(scope, colorHex),
+      Date.now(),
+      id
+    );
+    return ok();
+  } catch {
+    return fail('Could not update folder color.');
   }
 }
 
