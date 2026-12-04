@@ -52,6 +52,13 @@ function UnlockedGoalsScreen() {
   const totalTargetMinor = goalsState.goals
     .filter((g) => g.currencyCode === primaryCurrency)
     .reduce((sum, g) => sum + g.targetMinor, 0);
+  const overallPct =
+    totalTargetMinor > 0
+      ? Math.min(100, Math.round((totalSavedMinor / totalTargetMinor) * 100))
+      : 0;
+  const completedCount = goalsState.goals.filter(
+    (g) => g.status === 'completed' || g.percentComplete >= 100
+  ).length;
 
   function goBack() {
     if (router.canGoBack()) router.back();
@@ -107,17 +114,78 @@ function UnlockedGoalsScreen() {
       >
         {/* Hero Summary */}
         <View style={styles.heroCard}>
-          <Text style={styles.heroEyebrow}>
-            Total earmarked · {primaryCurrency}
-          </Text>
+          <View style={styles.heroWaveOuter} />
+          <View style={styles.heroWaveInner} />
+
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+            }}
+          >
+            <Text style={styles.heroEyebrow}>
+              Total earmarked · {primaryCurrency}
+            </Text>
+            <View
+              style={{
+                backgroundColor: 'rgba(255, 255, 255, 0.16)',
+                paddingHorizontal: 10,
+                paddingVertical: 3,
+                borderRadius: 999,
+              }}
+            >
+              <Text
+                style={{
+                  color: '#FFFFFF',
+                  fontSize: 11,
+                  fontWeight: '800',
+                  fontVariant: ['tabular-nums'],
+                }}
+              >
+                {overallPct}% reached
+              </Text>
+            </View>
+          </View>
+
           <Text style={styles.heroAmount}>
             {formatMinorToMoney(totalSavedMinor, primaryCurrency)}
           </Text>
-          <Text style={styles.heroSub}>
-            {goalsState.goals.length === 0
-              ? 'No active savings goals yet'
-              : `${goalsState.goals.length} active ${goalsState.goals.length === 1 ? 'goal' : 'goals'} · Target ${formatMinorToMoney(totalTargetMinor, primaryCurrency)}`}
-          </Text>
+
+          <View
+            style={{
+              height: 6,
+              borderRadius: 3,
+              backgroundColor: 'rgba(255, 255, 255, 0.16)',
+              overflow: 'hidden',
+            }}
+          >
+            <View
+              style={{
+                height: '100%',
+                width: `${overallPct}%`,
+                borderRadius: 3,
+                backgroundColor: overallPct >= 100 ? '#4ADE80' : '#C084FC',
+              }}
+            />
+          </View>
+
+          <View style={styles.heroStatsRow}>
+            <View style={styles.heroStatTile}>
+              <Text style={styles.heroStatLabel}>Total target</Text>
+              <Text style={styles.heroStatValue} numberOfLines={1}>
+                {formatMinorToMoney(totalTargetMinor, primaryCurrency)}
+              </Text>
+            </View>
+            <View style={styles.heroStatTile}>
+              <Text style={styles.heroStatLabel}>Goals</Text>
+              <Text style={styles.heroStatValue} numberOfLines={1}>
+                {goalsState.goals.length} active
+                {completedCount > 0 ? ` · ${completedCount} done` : ''}
+              </Text>
+            </View>
+          </View>
         </View>
 
         {goalsState.busy ? (
@@ -168,13 +236,41 @@ function UnlockedGoalsScreen() {
           goalsState.goals.map((goal) => {
             const pct = Math.min(100, Math.max(0, goal.percentComplete));
             const done = goal.status === 'completed' || pct >= 100;
+            const remainingMinor = Math.max(0, goal.targetMinor - goal.savedMinor);
+            const accentColor = done
+              ? isDark
+                ? '#4ADE80'
+                : '#16A34A'
+              : '#7525D8';
             return (
-              <View key={goal.id} style={styles.card}>
+              <View
+                key={goal.id}
+                style={[
+                  styles.card,
+                  { borderLeftWidth: 4, borderLeftColor: accentColor },
+                ]}
+              >
                 <View style={styles.activityTop}>
+                  <View
+                    style={[
+                      styles.cardIconTile,
+                      done && {
+                        backgroundColor: isDark ? '#122B1E' : '#ECFDF3',
+                      },
+                    ]}
+                  >
+                    <AppIcon
+                      name={done ? 'check-circle' : 'trending-up'}
+                      size={17}
+                      color={accentColor}
+                    />
+                  </View>
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={styles.bentoTitle}>{goal.name}</Text>
                     <Text style={styles.rowMeta}>
-                      {goal.targetDate ? `Target ${goal.targetDate}` : 'No deadline'}
+                      {goal.targetDate
+                        ? `Target ${goal.targetDate}`
+                        : 'No deadline'}
                       {goal.linkedEnvelopeName
                         ? ` · ${goal.linkedEnvelopeName}`
                         : ''}
@@ -183,17 +279,23 @@ function UnlockedGoalsScreen() {
                   <View
                     style={[
                       styles.kindPill,
-                      done ? styles.kindPillIncome : { backgroundColor: isDark ? '#2B1B46' : '#F3E8FF' },
+                      done
+                        ? styles.kindPillIncome
+                        : { backgroundColor: isDark ? '#2B1B46' : '#F3E8FF' },
                     ]}
                   >
                     <Text
                       style={
                         done
                           ? styles.kindPillTextIncome
-                          : { color: palette.primary, fontSize: 12, fontWeight: '800' }
+                          : {
+                              color: palette.primary,
+                              fontSize: 12,
+                              fontWeight: '800',
+                            }
                       }
                     >
-                      {goal.percentComplete}%
+                      {done ? 'Reached' : `${goal.percentComplete}%`}
                     </Text>
                   </View>
                 </View>
@@ -209,10 +311,15 @@ function UnlockedGoalsScreen() {
 
                 <View style={styles.activityTop}>
                   <Text style={styles.rowAmount}>
-                    {formatMinorToMoney(goal.savedMinor, goal.currencyCode)}
+                    {formatMinorToMoney(goal.savedMinor, goal.currencyCode)}{' '}
+                    <Text style={styles.rowMeta}>
+                      / {formatMinorToMoney(goal.targetMinor, goal.currencyCode)}
+                    </Text>
                   </Text>
                   <Text style={styles.rowMeta}>
-                    of {formatMinorToMoney(goal.targetMinor, goal.currencyCode)}
+                    {done
+                      ? 'Goal complete'
+                      : `${formatMinorToMoney(remainingMinor, goal.currencyCode)} left`}
                   </Text>
                 </View>
 

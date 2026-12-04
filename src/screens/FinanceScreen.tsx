@@ -38,6 +38,10 @@ import {
   type AccountBalance,
   type FinanceCategory,
 } from '../logic/finance/financeCatalog';
+import {
+  listSavingsGoals,
+  type SavingsGoalView,
+} from '../logic/finance/goalsRepository';
 import type { AccountType, CategoryKind } from '../logic/finance/financeTypes';
 import {
   DEFAULT_CURRENCY_CODE,
@@ -280,6 +284,7 @@ function Overview({
   const isFocused = useIsFocused();
   const [envelopeSnapshot, setEnvelopeSnapshot] =
     useState<EnvelopeOverviewSnapshot | null>(null);
+  const [savingsGoals, setSavingsGoals] = useState<SavingsGoalView[]>([]);
   const [newEnvOpen, setNewEnvOpen] = useState(false);
   const [newEnvName, setNewEnvName] = useState('');
   const [newEnvColor, setNewEnvColor] = useState<string>(ENVELOPE_PALETTE[1]);
@@ -306,10 +311,12 @@ function Overview({
   const currencyCode = primaryCurrency?.currencyCode ?? DEFAULT_CURRENCY_CODE;
 
   const refreshEnvelopes = useCallback(async () => {
-    const res = await loadLiteralEnvelopes(currencyCode);
-    if (res.ok) {
-      setEnvelopeSnapshot(res.data);
-    }
+    const [envRes, goalsRes] = await Promise.all([
+      loadLiteralEnvelopes(currencyCode),
+      listSavingsGoals(false),
+    ]);
+    if (envRes.ok) setEnvelopeSnapshot(envRes.data);
+    if (goalsRes.ok) setSavingsGoals(goalsRes.data);
   }, [currencyCode]);
 
   useEffect(() => {
@@ -388,6 +395,9 @@ function Overview({
     (sum, w) => sum + w.balanceMinor,
     0
   );
+  const savingsTotalMinor = savingsGoals
+    .filter((g) => g.currencyCode === currencyCode)
+    .reduce((sum, g) => sum + g.savedMinor, 0);
   // Wallet opening balances + income - expenses automatically reflected in Available Balance
   const availableBalanceMinor =
     activeWallets.length > 0 ? walletsTotalMinor : envelopesTotalMinor;
@@ -449,6 +459,12 @@ function Overview({
             </Text>
             <Text style={styles.heroStatValue} numberOfLines={1}>
               {displayMoney(walletsTotalMinor, currencyCode)}
+            </Text>
+          </View>
+          <View style={styles.heroStatCol}>
+            <Text style={styles.heroStatLabel}>Savings</Text>
+            <Text style={styles.heroStatValue} numberOfLines={1}>
+              {displayMoney(savingsTotalMinor, currencyCode)}
             </Text>
           </View>
         </View>
@@ -914,6 +930,90 @@ function Overview({
           </View>
         )}
       </View>
+
+      {/* Savings Goals Reflection Section */}
+      {savingsGoals.length > 0 ? (
+        <View style={styles.section}>
+          <View style={styles.sectionHeaderRow}>
+            <View style={styles.sectionTitleCluster}>
+              <View style={styles.sectionIconTile}>
+                <AppIcon name="trending-up" size={15} color={incomeColor} />
+              </View>
+              <Text accessibilityRole="header" style={styles.sectionEyebrow}>
+                Savings
+              </Text>
+              <View style={styles.sectionCountPill}>
+                <Text style={styles.sectionCountText}>
+                  {savingsGoals.length}
+                </Text>
+              </View>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/finance/goals')}
+              style={({ pressed }) => [
+                styles.sectionPillBtn,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={styles.sectionPillBtnText}>Manage</Text>
+              <AppIcon name="chevron-right" size={14} color="#7525D8" />
+            </Pressable>
+          </View>
+
+          {savingsGoals.map((goal) => {
+            const pct = Math.min(100, Math.max(0, goal.percentComplete));
+            const done = goal.status === 'completed' || pct >= 100;
+            return (
+              <Pressable
+                key={goal.id}
+                accessibilityRole="button"
+                onPress={() => router.push('/finance/goals')}
+                style={({ pressed }) => [
+                  styles.envelopeCard,
+                  {
+                    borderLeftWidth: 4,
+                    borderLeftColor: done ? incomeColor : '#7525D8',
+                  },
+                  pressed && styles.pressed,
+                ]}
+              >
+                <View style={styles.envelopeTopRow}>
+                  <Text style={styles.envelopeName} numberOfLines={1}>
+                    {goal.name}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.envelopeLeftText,
+                      done && { color: incomeColor },
+                    ]}
+                  >
+                    {done ? 'Reached' : `${goal.percentComplete}%`}
+                  </Text>
+                </View>
+
+                <View style={styles.progressTrack}>
+                  <View
+                    style={[
+                      styles.progressFill,
+                      {
+                        width: `${pct}%`,
+                        backgroundColor: done ? incomeColor : '#7525D8',
+                      },
+                    ]}
+                  />
+                </View>
+
+                <Text style={styles.envelopeSpentText}>
+                  {displayMoney(goal.savedMinor, goal.currencyCode)} of{' '}
+                  {displayMoney(goal.targetMinor, goal.currencyCode)}
+                  {goal.targetDate ? ` · Target ${goal.targetDate}` : ''}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
 
       <Modal
         visible={newWalletOpen}
