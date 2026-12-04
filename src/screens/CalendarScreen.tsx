@@ -71,28 +71,88 @@ export function CalendarScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.screenContainer}>
-        {/* Header */}
-        <View style={styles.headerRow}>
-          <View style={styles.headerTextGroup}>
-            <Text accessibilityRole="header" style={styles.headerTitle}>
-              Calendar
-            </Text>
-            <Text style={styles.headerSubtitle}>
-              Tasks and income across your schedule.
-            </Text>
+        {/* Deep Purple Calendar Hero */}
+        <View style={styles.heroCard}>
+          <View style={styles.heroWaveOuter} />
+
+          <View style={styles.headerRow}>
+            <View style={styles.headerTextGroup}>
+              <Text accessibilityRole="header" style={styles.headerTitle}>
+                Calendar
+              </Text>
+              <Text style={styles.headerSubtitle}>
+                Tasks, income &amp; refills across your schedule.
+              </Text>
+            </View>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Add task from calendar"
+              onPress={() => cal.openAddTaskModal()}
+              style={({ pressed }) => [
+                styles.addIconButton,
+                pressed && styles.primaryActionPressed,
+              ]}
+            >
+              <AppIcon name="plus" color="#FFFFFF" size={20} />
+            </Pressable>
           </View>
 
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Add task from calendar"
-            onPress={() => cal.openAddTaskModal()}
-            style={({ pressed }) => [
-              styles.addIconButton,
-              pressed && styles.primaryActionPressed,
-            ]}
-          >
-            <AppIcon name="plus" color="#FFFFFF" size={20} />
-          </Pressable>
+          {/* Week / Month / Year + < Today > Controls */}
+          <View style={styles.controlsRow}>
+            <View style={styles.segmentedWrap}>
+              {VIEW_MODES.map((m) => {
+                const active = cal.viewMode === m.key;
+                return (
+                  <Pressable
+                    key={m.key}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    onPress={() => cal.setViewMode(m.key)}
+                    style={[
+                      styles.segmentedBtn,
+                      active && styles.segmentedBtnActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.segmentedText,
+                        active && styles.segmentedTextActive,
+                      ]}
+                    >
+                      {m.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <View style={styles.navCluster}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Previous period"
+                onPress={() => cal.stepPeriod(-1)}
+                style={styles.navStepBtn}
+              >
+                <AppIcon name="chevron-left" color="#FFFFFF" size={16} />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={cal.jumpToToday}
+                style={styles.todayBtn}
+              >
+                <Text style={styles.todayBtnText}>Today</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Next period"
+                onPress={() => cal.stepPeriod(1)}
+                style={styles.navStepBtn}
+              >
+                <AppIcon name="chevron-right" color="#FFFFFF" size={16} />
+              </Pressable>
+            </View>
+          </View>
         </View>
 
         {/* Search */}
@@ -119,62 +179,6 @@ export function CalendarScreen() {
           ) : null}
         </View>
 
-        {/* Week / Month / Year + < Today > Controls */}
-        <View style={styles.controlsRow}>
-          <View style={styles.segmentedWrap}>
-            {VIEW_MODES.map((m) => {
-              const active = cal.viewMode === m.key;
-              return (
-                <Pressable
-                  key={m.key}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  onPress={() => cal.setViewMode(m.key)}
-                  style={[
-                    styles.segmentedBtn,
-                    active && styles.segmentedBtnActive,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.segmentedText,
-                      active && styles.segmentedTextActive,
-                    ]}
-                  >
-                    {m.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          <View style={styles.navCluster}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Previous period"
-              onPress={() => cal.stepPeriod(-1)}
-              style={styles.navStepBtn}
-            >
-              <AppIcon name="chevron-left" color={palette.text} size={16} />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={cal.jumpToToday}
-              style={styles.todayBtn}
-            >
-              <Text style={styles.todayBtnText}>Today</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Next period"
-              onPress={() => cal.stepPeriod(1)}
-              style={styles.navStepBtn}
-            >
-              <AppIcon name="chevron-right" color={palette.text} size={16} />
-            </Pressable>
-          </View>
-        </View>
-
         {cal.isLoading ? (
           <View style={styles.centerState}>
             <ActivityIndicator color={palette.primary} size="large" />
@@ -189,10 +193,12 @@ export function CalendarScreen() {
             <View style={styles.calendarCard}>
               <View style={styles.periodBar}>
                 <Text style={styles.periodTitle}>{cal.periodHeading}</Text>
-                <Text style={styles.periodCounts}>
-                  {cal.periodStats.openCount} open ·{' '}
-                  {cal.periodStats.completedCount} done
-                </Text>
+                <View style={styles.periodCountsPill}>
+                  <Text style={styles.periodCounts}>
+                    {cal.periodStats.openCount} open ·{' '}
+                    {cal.periodStats.completedCount} done
+                  </Text>
+                </View>
               </View>
 
               {/* MONTH VIEW */}
@@ -475,7 +481,9 @@ export function CalendarScreen() {
             {/* Snapshot Card 1: This month / week / year */}
             <View style={styles.snapshotCard}>
               <View style={styles.snapshotHeader}>
-                <AppIcon name="calendar" color={palette.primary} size={17} />
+                <View style={styles.snapshotIconTile}>
+                  <AppIcon name="calendar" color={palette.primary} size={16} />
+                </View>
                 <Text style={styles.snapshotTitle}>{snapshotTitle}</Text>
               </View>
 
@@ -505,7 +513,9 @@ export function CalendarScreen() {
             {/* Snapshot Card 2: Upcoming tasks */}
             <View style={styles.snapshotCard}>
               <View style={styles.snapshotHeader}>
-                <AppIcon name="clock" color={palette.primary} size={17} />
+                <View style={styles.snapshotIconTile}>
+                  <AppIcon name="clock" color={palette.primary} size={16} />
+                </View>
                 <Text style={styles.snapshotTitle}>Upcoming tasks</Text>
               </View>
 
