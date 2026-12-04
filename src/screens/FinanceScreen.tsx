@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { router, useIsFocused } from 'expo-router';
 import {
   ActivityIndicator,
+  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -10,7 +11,10 @@ import {
   View,
   type TextInputProps,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { AppIcon } from '../components/AppIcon';
@@ -19,10 +23,14 @@ import { usePreferences } from '../context/PreferencesContext';
 import {
   createLiteralEnvelope,
   ENVELOPE_PALETTE,
+  EXPENSE_CATEGORIES,
   loadLiteralEnvelopes,
+  saveExpenseRecord,
   type EnvelopeOverviewSnapshot,
   type LiteralEnvelopeCard,
 } from '../logic/finance/cashflowRepository';
+import { postTransaction } from '../logic/finance/transactionRepository';
+import { createRecordId } from '../logic/utils/id';
 import {
   createAccount,
   type AccountBalance,
@@ -47,6 +55,70 @@ import { getFinanceStyles } from '../styles/finance.styles';
 
 type Styles = ReturnType<typeof getFinanceStyles>;
 type Finance = ReturnType<typeof useFinance>;
+
+const WALLET_PRESETS: {
+  name: string;
+  type: AccountType;
+  bg: string;
+  accent?: string;
+}[] = [
+  { name: 'GCash', type: 'ewallet', bg: '#007DFE' },
+  { name: 'Maya', type: 'ewallet', bg: '#00B25A' },
+  { name: 'MariBank', type: 'bank', bg: '#F95E1B' },
+  { name: 'Atome', type: 'ewallet', bg: '#1F242D', accent: '#E2F632' },
+  { name: 'Landbank', type: 'bank', bg: '#007A3D' },
+  { name: 'BDO', type: 'bank', bg: '#0033A0' },
+  { name: 'BPI', type: 'bank', bg: '#B11116' },
+  { name: 'GoTyme', type: 'bank', bg: '#00A8B5' },
+  { name: 'UnionBank', type: 'bank', bg: '#F37021' },
+  { name: 'Metrobank', type: 'bank', bg: '#1E3A8A' },
+  { name: 'Cash', type: 'cash', bg: '#15803D' },
+];
+
+function walletBrandTheme(
+  name: string,
+  type: AccountType
+): { bg: string; badgeText: string; monogram: string } {
+  const n = name.trim().toLowerCase();
+  let bg =
+    type === 'cash'
+      ? '#15803D'
+      : type === 'bank'
+        ? '#1E40AF'
+        : type === 'ewallet'
+          ? '#7525D8'
+          : '#475569';
+  let badgeText = '#FFFFFF';
+
+  if (n.includes('gcash')) bg = '#007DFE';
+  else if (n.includes('maya')) bg = '#00B25A';
+  else if (n.includes('maribank') || n.includes('seabank')) bg = '#F95E1B';
+  else if (n.includes('atome')) {
+    bg = '#1F242D';
+    badgeText = '#E2F632';
+  } else if (n.includes('landbank')) bg = '#007A3D';
+  else if (n.includes('bdo')) bg = '#0033A0';
+  else if (n.includes('bpi')) bg = '#B11116';
+  else if (n.includes('unionbank') || n === 'ub') bg = '#F37021';
+  else if (n.includes('metrobank')) bg = '#1E3A8A';
+  else if (n.includes('gotyme')) bg = '#00A8B5';
+  else if (n.includes('rcbc')) bg = '#0C4A6E';
+  else if (n.includes('pnb')) bg = '#1D4ED8';
+  else if (n.includes('chinabank')) bg = '#991B1B';
+  else if (n.includes('security')) bg = '#0F3D75';
+  else if (n.includes('shopee')) bg = '#EE4D2D';
+  else if (n.includes('grab')) bg = '#00B14F';
+  else if (n.includes('coins')) bg = '#0B5ED7';
+  else if (n.includes('paypal')) bg = '#003087';
+
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const monogram =
+    words.length >= 2
+      ? `${words[0][0]}${words[1][0]}`.toUpperCase()
+      : (words[0]?.slice(0, 2) ?? 'WL').toUpperCase();
+
+  return { bg, badgeText, monogram };
+}
 
 const WALLET_TYPES = [
   { id: 'cash', name: 'Cash' },
@@ -195,11 +267,13 @@ function Overview({
   finance,
   paletteMuted,
   isDark,
+  refreshTick,
 }: {
   styles: Styles;
   finance: Finance;
   paletteMuted: string;
   isDark: boolean;
+  refreshTick: number;
 }) {
   const isFocused = useIsFocused();
   const [envelopeSnapshot, setEnvelopeSnapshot] =
@@ -242,7 +316,7 @@ function Overview({
       void refreshEnvelopes();
     }, 0);
     return () => clearTimeout(t);
-  }, [isFocused, refreshEnvelopes]);
+  }, [isFocused, refreshEnvelopes, refreshTick]);
 
   async function handleCreateEnvelope() {
     if (savingEnv) return;
@@ -322,31 +396,6 @@ function Overview({
   function displayMoney(minor: number, code: string): string {
     if (hideBalance) return '₱ ******';
     return formatMinorToMoney(minor, code);
-  }
-
-  function walletAccent(type: AccountType): { bg: string; color: string } {
-    if (type === 'cash') {
-      return {
-        bg: isDark ? '#122B1E' : '#ECFDF3',
-        color: isDark ? '#4ADE80' : '#15803D',
-      };
-    }
-    if (type === 'bank') {
-      return {
-        bg: isDark ? '#172554' : '#EFF6FF',
-        color: isDark ? '#60A5FA' : '#2563EB',
-      };
-    }
-    if (type === 'ewallet') {
-      return {
-        bg: isDark ? '#2B1B46' : '#F3E8FF',
-        color: isDark ? '#C084FC' : '#7525D8',
-      };
-    }
-    return {
-      bg: isDark ? '#27272A' : '#F4F4F5',
-      color: isDark ? '#D4D4D8' : '#52525B',
-    };
   }
 
   return (
@@ -804,9 +853,12 @@ function Overview({
             />
           </View>
         ) : (
-          <View style={styles.walletList}>
+          <View style={styles.walletGrid}>
             {finance.wallets.map((wallet) => {
-              const accent = walletAccent(wallet.accountType);
+              const brand = walletBrandTheme(wallet.name, wallet.accountType);
+              const typeLabel =
+                WALLET_TYPES.find((t) => t.id === wallet.accountType)?.name ??
+                wallet.accountType;
               return (
                 <Pressable
                   key={wallet.id}
@@ -819,45 +871,41 @@ function Overview({
                     })
                   }
                   style={({ pressed }) => [
-                    styles.walletCard,
+                    styles.walletSquareCard,
+                    { backgroundColor: brand.bg },
                     pressed && styles.pressed,
                   ]}
                 >
-                  <View
-                    style={[
-                      styles.walletIconBox,
-                      { backgroundColor: accent.bg },
-                    ]}
-                  >
-                    <AppIcon name="budget" size={20} color={accent.color} />
+                  <View style={styles.walletCardGlow} />
+
+                  <View style={styles.walletSquareTop}>
+                    <View style={styles.walletMonogramBox}>
+                      <Text
+                        style={[
+                          styles.walletMonogramText,
+                          { color: brand.badgeText },
+                        ]}
+                      >
+                        {brand.monogram}
+                      </Text>
+                    </View>
+                    <View style={styles.walletTypeBadge}>
+                      <Text style={styles.walletTypeText}>{typeLabel}</Text>
+                    </View>
                   </View>
 
-                  <View style={styles.walletMid}>
-                    <View style={styles.walletTitleRow}>
-                      <Text style={styles.walletName} numberOfLines={1}>
-                        {wallet.name}
-                      </Text>
-                      <View style={styles.walletTypeBadge}>
-                        <Text style={styles.walletTypeText}>
-                          {WALLET_TYPES.find((t) => t.id === wallet.accountType)
-                            ?.name ?? wallet.accountType}
-                        </Text>
-                      </View>
-                    </View>
-                    <Text style={styles.muted}>
+                  <View style={styles.walletSquareBody}>
+                    <Text style={styles.walletName} numberOfLines={1}>
+                      {wallet.name}
+                    </Text>
+                    <Text style={styles.walletSubText} numberOfLines={1}>
                       {wallet.currencyCode}
                       {wallet.isArchived ? ' · Archived' : ' · Active'}
                     </Text>
+                    <Text style={styles.walletBalance} numberOfLines={1}>
+                      {displayMoney(wallet.balanceMinor, wallet.currencyCode)}
+                    </Text>
                   </View>
-
-                  <Text style={styles.walletBalance}>
-                    {displayMoney(wallet.balanceMinor, wallet.currencyCode)}
-                  </Text>
-                  <AppIcon
-                    name="chevron-right"
-                    size={16}
-                    color={paletteMuted}
-                  />
                 </Pressable>
               );
             })}
@@ -881,11 +929,59 @@ function Overview({
             </View>
 
             <View style={styles.field}>
+              <Text style={styles.label}>Popular wallets</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.walletPresetScroll}
+              >
+                {WALLET_PRESETS.map((preset) => {
+                  const selected =
+                    wName.trim().toLowerCase() === preset.name.toLowerCase();
+                  return (
+                    <Pressable
+                      key={preset.name}
+                      onPress={() => {
+                        setWName(preset.name);
+                        setWType(preset.type);
+                      }}
+                      style={[
+                        styles.walletPresetChip,
+                        selected && {
+                          backgroundColor: preset.bg,
+                          borderColor: preset.bg,
+                        },
+                      ]}
+                    >
+                      <View
+                        style={[
+                          styles.walletPresetDot,
+                          {
+                            backgroundColor:
+                              preset.accent ?? (selected ? '#FFFFFF' : preset.bg),
+                          },
+                        ]}
+                      />
+                      <Text
+                        style={[
+                          styles.walletPresetText,
+                          selected && { color: '#FFFFFF' },
+                        ]}
+                      >
+                        {preset.name}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </View>
+
+            <View style={styles.field}>
               <Text style={styles.label}>Wallet name</Text>
               <TextInput
                 value={wName}
                 onChangeText={setWName}
-                placeholder="e.g. Cash, BPI, GCash"
+                placeholder="e.g. GCash, Maya, MariBank, BDO"
                 placeholderTextColor={paletteMuted}
                 style={styles.input}
                 maxLength={120}
@@ -1509,9 +1605,152 @@ export function FinanceScreen({ page, id }: ScreenProps) {
 }
 
 function UnlockedFinanceScreen({ page, id }: ScreenProps) {
+  const insets = useSafeAreaInsets();
   const { palette, isDark, preferences } = usePreferences();
   const styles = getFinanceStyles(palette, preferences.largeText, isDark);
   const finance = useFinance(page);
+  const [refreshTick, setRefreshTick] = useState(0);
+  const [fabMenuOpen, setFabMenuOpen] = useState(false);
+  const [quickModal, setQuickModal] = useState<
+    'expense' | 'receipt' | 'transfer' | null
+  >(null);
+
+  const [qSource, setQSource] = useState('');
+  const [qAmount, setQAmount] = useState('');
+  const [qCategory, setQCategory] = useState<string>(EXPENSE_CATEGORIES[0]);
+  const [qNotes, setQNotes] = useState('');
+  const [qReceiptUri, setQReceiptUri] = useState<string | null>(null);
+  const [qFromWalletId, setQFromWalletId] = useState('');
+  const [qToWalletId, setQToWalletId] = useState('');
+  const [qError, setQError] = useState<string | null>(null);
+  const [qSaving, setQSaving] = useState(false);
+
+  const primaryCurrency =
+    finance.summary?.currencies[0]?.currencyCode ?? DEFAULT_CURRENCY_CODE;
+  const activeWallets = finance.wallets.filter((w) => !w.isArchived);
+
+  function openQuickModal(kind: 'expense' | 'receipt' | 'transfer') {
+    setFabMenuOpen(false);
+    setQSource('');
+    setQAmount('');
+    setQCategory(EXPENSE_CATEGORIES[0]);
+    setQNotes('');
+    setQReceiptUri(null);
+    setQFromWalletId(activeWallets[0]?.id ?? '');
+    setQToWalletId(activeWallets[1]?.id ?? '');
+    setQError(null);
+    setQuickModal(kind);
+  }
+
+  async function pickReceiptImage(fromCamera: boolean) {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const ImagePicker = require('expo-image-picker') as {
+        requestCameraPermissionsAsync: () => Promise<{ granted: boolean }>;
+        requestMediaLibraryPermissionsAsync: () => Promise<{ granted: boolean }>;
+        launchCameraAsync: (opts: {
+          quality?: number;
+        }) => Promise<{ canceled: boolean; assets?: { uri: string }[] }>;
+        launchImageLibraryAsync: (opts: {
+          mediaTypes?: string[];
+          quality?: number;
+        }) => Promise<{ canceled: boolean; assets?: { uri: string }[] }>;
+      };
+      const perm = fromCamera
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        setQError('Allow camera or photo permission to scan a receipt.');
+        return;
+      }
+      const res = fromCamera
+        ? await ImagePicker.launchCameraAsync({ quality: 0.75 })
+        : await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ['images'],
+            quality: 0.75,
+          });
+      if (!res.canceled && res.assets?.[0]?.uri) {
+        setQReceiptUri(res.assets[0].uri);
+        setQError(null);
+      }
+    } catch {
+      setQError('Receipt capture requires expo-image-picker in the build.');
+    }
+  }
+
+  async function handleSaveQuickExpense() {
+    if (qSaving) return;
+    const parsed = parseMoneyInputToMinor(qAmount, false, primaryCurrency);
+    if (!parsed.ok) {
+      setQError(parsed.error);
+      return;
+    }
+    setQSaving(true);
+    setQError(null);
+    const noteText =
+      quickModal === 'receipt'
+        ? [qNotes.trim(), qReceiptUri ? 'Receipt attached' : 'Scanned receipt']
+            .filter(Boolean)
+            .join(' · ')
+        : qNotes.trim();
+    const res = await saveExpenseRecord({
+      source: qSource.trim() || qCategory,
+      amountMinor: parsed.data,
+      currencyCode: primaryCurrency,
+      categoryName: qCategory,
+      occurredAt: Date.now(),
+      notes: noteText,
+    });
+    setQSaving(false);
+    if (!res.ok) {
+      setQError(res.error);
+      return;
+    }
+    setQuickModal(null);
+    setRefreshTick((t) => t + 1);
+    finance.retry();
+  }
+
+  async function handleSaveQuickTransfer() {
+    if (qSaving) return;
+    if (!qFromWalletId || !qToWalletId) {
+      setQError('Select both source and destination wallets.');
+      return;
+    }
+    if (qFromWalletId === qToWalletId) {
+      setQError('Choose two different wallets for transfer.');
+      return;
+    }
+    const fromWallet = activeWallets.find((w) => w.id === qFromWalletId);
+    const parsed = parseMoneyInputToMinor(
+      qAmount,
+      false,
+      fromWallet?.currencyCode ?? primaryCurrency
+    );
+    if (!parsed.ok) {
+      setQError(parsed.error);
+      return;
+    }
+    setQSaving(true);
+    setQError(null);
+    const res = await postTransaction({
+      kind: 'transfer',
+      accountId: qFromWalletId,
+      destinationAccountId: qToWalletId,
+      amountMinor: parsed.data,
+      occurredAt: Date.now(),
+      requestId: createRecordId(),
+      memo: qNotes.trim() || undefined,
+    });
+    setQSaving(false);
+    if (!res.ok) {
+      setQError(res.error);
+      return;
+    }
+    setQuickModal(null);
+    setRefreshTick((t) => t + 1);
+    finance.retry();
+  }
   const wallet =
     page === 'walletEdit'
       ? finance.wallets.find((item) => item.id === id)
@@ -1602,6 +1841,7 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
                 finance={finance}
                 paletteMuted={palette.muted}
                 isDark={isDark}
+                refreshTick={refreshTick}
               />
             )
           : null}
@@ -1641,34 +1881,337 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
       </ScrollView>
 
       {page === 'overview' ? (
-        <View style={styles.footerBar}>
-          <View style={styles.footerSplitRow}>
+        <>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Quick budget actions"
+            onPress={() => setFabMenuOpen((prev) => !prev)}
+            style={({ pressed }) => [
+              styles.fab,
+              { bottom: Math.max(insets.bottom, 16) + 8 },
+              pressed && styles.pressed,
+            ]}
+          >
+            <AppIcon
+              name={fabMenuOpen ? 'x' : 'plus'}
+              size={24}
+              color="#FFFFFF"
+            />
+          </Pressable>
+
+          {/* FAB Speed-Dial Pop-up Menu */}
+          <Modal
+            visible={fabMenuOpen}
+            transparent
+            animationType="fade"
+            onRequestClose={() => setFabMenuOpen(false)}
+          >
             <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Open Income Tracker"
-              onPress={() => router.push('/finance/income')}
-              style={({ pressed }) => [
-                styles.secondaryFullButton,
-                { flex: 1 },
-                pressed && styles.pressed,
+              style={[
+                styles.fabMenuBackdrop,
+                { paddingBottom: Math.max(insets.bottom, 16) + 78 },
               ]}
+              onPress={() => setFabMenuOpen(false)}
             >
-              <Text style={styles.secondaryFullLabel}>+ Income</Text>
+              <Pressable
+                style={styles.fabMenuSheet}
+                onPress={() => undefined}
+              >
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => openQuickModal('expense')}
+                  style={({ pressed }) => [
+                    styles.fabMenuItem,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.fabMenuIcon,
+                      { backgroundColor: isDark ? '#351420' : '#FFF1F2' },
+                    ]}
+                  >
+                    <AppIcon
+                      name="trending-down"
+                      size={18}
+                      color={isDark ? '#FB7185' : '#BE123C'}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.fabMenuTitle}>Add expense</Text>
+                    <Text style={styles.fabMenuSub}>
+                      Quick log to Extra Money
+                    </Text>
+                  </View>
+                </Pressable>
+
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => openQuickModal('receipt')}
+                  style={({ pressed }) => [
+                    styles.fabMenuItem,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.fabMenuIcon,
+                      { backgroundColor: isDark ? '#2B1B46' : '#F3E8FF' },
+                    ]}
+                  >
+                    <AppIcon
+                      name="notes"
+                      size={18}
+                      color={isDark ? '#C084FC' : '#7525D8'}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.fabMenuTitle}>Scan receipt</Text>
+                    <Text style={styles.fabMenuSub}>
+                      Capture &amp; log expense
+                    </Text>
+                  </View>
+                </Pressable>
+
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => openQuickModal('transfer')}
+                  style={({ pressed }) => [
+                    styles.fabMenuItem,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.fabMenuIcon,
+                      { backgroundColor: isDark ? '#172554' : '#EFF6FF' },
+                    ]}
+                  >
+                    <AppIcon
+                      name="refresh-cw"
+                      size={18}
+                      color={isDark ? '#60A5FA' : '#2563EB'}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.fabMenuTitle}>Transfer funds</Text>
+                    <Text style={styles.fabMenuSub}>Move between wallets</Text>
+                  </View>
+                </Pressable>
+              </Pressable>
             </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Open Expense Tracker"
-              onPress={() => router.push('/finance/expenses')}
-              style={({ pressed }) => [
-                styles.ctaButton,
-                { flex: 1 },
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={styles.ctaButtonLabel}>+ Expense</Text>
-            </Pressable>
-          </View>
-        </View>
+          </Modal>
+
+          {/* Quick Add Expense / Scan Receipt / Transfer Pop-up Modal */}
+          <Modal
+            visible={quickModal !== null}
+            transparent
+            animationType="fade"
+            onRequestClose={() => setQuickModal(null)}
+          >
+            <View style={styles.modalBackdrop}>
+              <View style={styles.modalCard}>
+                <View style={styles.modalHeader}>
+                  <Text style={styles.modalTitle}>
+                    {quickModal === 'receipt'
+                      ? 'Scan receipt'
+                      : quickModal === 'transfer'
+                        ? 'Transfer funds'
+                        : 'Add expense'}
+                  </Text>
+                  <Pressable onPress={() => setQuickModal(null)}>
+                    <AppIcon name="x" size={18} color={palette.muted} />
+                  </Pressable>
+                </View>
+
+                <ScrollView
+                  showsVerticalScrollIndicator={false}
+                  keyboardShouldPersistTaps="handled"
+                  contentContainerStyle={{ gap: 14 }}
+                >
+                  {quickModal === 'receipt' ? (
+                    <View style={{ gap: 10 }}>
+                      <View style={styles.receiptPreviewBox}>
+                        {qReceiptUri ? (
+                          <Image
+                            source={{ uri: qReceiptUri }}
+                            style={styles.receiptPreviewImg}
+                            resizeMode="cover"
+                          />
+                        ) : (
+                          <>
+                            <AppIcon
+                              name="notes"
+                              size={24}
+                              color={palette.primary}
+                            />
+                            <Text style={styles.muted}>
+                              Capture or choose a receipt photo
+                            </Text>
+                          </>
+                        )}
+                      </View>
+                      <View style={styles.receiptActionRow}>
+                        <Action
+                          styles={styles}
+                          label="Take photo"
+                          onPress={() => void pickReceiptImage(true)}
+                        />
+                        <Action
+                          styles={styles}
+                          label="Choose photo"
+                          onPress={() => void pickReceiptImage(false)}
+                        />
+                      </View>
+                    </View>
+                  ) : null}
+
+                  {quickModal === 'transfer' ? (
+                    <>
+                      {activeWallets.length < 2 ? (
+                        <Text style={styles.muted}>
+                          Add at least two active wallets to transfer funds.
+                        </Text>
+                      ) : (
+                        <>
+                          <Choices
+                            styles={styles}
+                            label="From wallet"
+                            items={activeWallets.map((w) => ({
+                              id: w.id,
+                              name: w.name,
+                            }))}
+                            selected={qFromWalletId}
+                            onChange={setQFromWalletId}
+                            disabled={qSaving}
+                          />
+                          <Choices
+                            styles={styles}
+                            label="To wallet"
+                            items={activeWallets
+                              .filter((w) => w.id !== qFromWalletId)
+                              .map((w) => ({ id: w.id, name: w.name }))}
+                            selected={qToWalletId}
+                            onChange={setQToWalletId}
+                            disabled={qSaving}
+                          />
+                        </>
+                      )}
+
+                      <View style={styles.field}>
+                        <Text style={styles.label}>
+                          Amount ({primaryCurrency})
+                        </Text>
+                        <TextInput
+                          value={qAmount}
+                          onChangeText={setQAmount}
+                          placeholder="0.00"
+                          placeholderTextColor={palette.muted}
+                          keyboardType="decimal-pad"
+                          style={styles.input}
+                        />
+                      </View>
+
+                      <View style={styles.field}>
+                        <Text style={styles.label}>Memo (optional)</Text>
+                        <TextInput
+                          value={qNotes}
+                          onChangeText={setQNotes}
+                          placeholder="e.g. Move to GCash"
+                          placeholderTextColor={palette.muted}
+                          style={styles.input}
+                          maxLength={120}
+                        />
+                      </View>
+                    </>
+                  ) : (
+                    <>
+                      <View style={styles.field}>
+                        <Text style={styles.label}>
+                          Amount ({primaryCurrency})
+                        </Text>
+                        <TextInput
+                          value={qAmount}
+                          onChangeText={setQAmount}
+                          placeholder="0.00"
+                          placeholderTextColor={palette.muted}
+                          keyboardType="decimal-pad"
+                          style={styles.input}
+                        />
+                      </View>
+
+                      <View style={styles.field}>
+                        <Text style={styles.label}>Merchant / Title</Text>
+                        <TextInput
+                          value={qSource}
+                          onChangeText={setQSource}
+                          placeholder="e.g. Coffee, Grab, Groceries"
+                          placeholderTextColor={palette.muted}
+                          style={styles.input}
+                          maxLength={120}
+                        />
+                      </View>
+
+                      <Choices
+                        styles={styles}
+                        label="Category"
+                        items={EXPENSE_CATEGORIES.map((c) => ({
+                          id: c,
+                          name: c,
+                        }))}
+                        selected={qCategory}
+                        onChange={setQCategory}
+                        disabled={qSaving}
+                      />
+
+                      <View style={styles.field}>
+                        <Text style={styles.label}>Notes (optional)</Text>
+                        <TextInput
+                          value={qNotes}
+                          onChangeText={setQNotes}
+                          placeholder="Add details..."
+                          placeholderTextColor={palette.muted}
+                          style={styles.input}
+                          maxLength={160}
+                        />
+                      </View>
+                    </>
+                  )}
+
+                  {qError ? <Text style={styles.error}>{qError}</Text> : null}
+                </ScrollView>
+
+                <View style={styles.modalFooter}>
+                  <Action
+                    styles={styles}
+                    label="Cancel"
+                    onPress={() => setQuickModal(null)}
+                  />
+                  <Action
+                    styles={styles}
+                    label={
+                      qSaving
+                        ? 'Saving...'
+                        : quickModal === 'transfer'
+                          ? 'Transfer'
+                          : 'Save expense'
+                    }
+                    primary
+                    disabled={
+                      qSaving ||
+                      (quickModal === 'transfer' && activeWallets.length < 2)
+                    }
+                    onPress={() =>
+                      void (quickModal === 'transfer'
+                        ? handleSaveQuickTransfer()
+                        : handleSaveQuickExpense())
+                    }
+                  />
+                </View>
+              </View>
+            </View>
+          </Modal>
+        </>
       ) : null}
     </SafeAreaView>
   );
