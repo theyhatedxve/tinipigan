@@ -9,7 +9,6 @@ export function getFinanceToolsStyles(
 ) {
   const size = (v: number) => scaleFontSize(v, largeText);
   const purple = '#7525D8';
-  const heroBg = isDark ? '#2B104E' : '#34115A';
   const softBg = isDark ? '#1E1630' : '#F3EEF9';
   const segBg = isDark ? '#1A1328' : '#EFEAF8';
 
@@ -394,10 +393,55 @@ export function getFinanceToolsStyles(
       justifyContent: 'center',
     },
     heroCard: {
-      backgroundColor: heroBg,
-      borderRadius: 24,
+      backgroundColor: '#2B0D4F',
+      borderRadius: 26,
       padding: 20,
-      gap: 6,
+      gap: 10,
+      overflow: 'hidden',
+    },
+    heroStatsRow: {
+      flexDirection: 'row',
+      gap: 10,
+      marginTop: 6,
+    },
+    heroStatTile: {
+      flex: 1,
+      backgroundColor: 'rgba(255, 255, 255, 0.11)',
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: 'rgba(255, 255, 255, 0.14)',
+      paddingHorizontal: 12,
+      paddingVertical: 9,
+      gap: 2,
+    },
+    heroStatLabel: {
+      color: '#D5C6F0',
+      fontSize: size(10),
+      fontWeight: '700',
+      letterSpacing: 0.5,
+      textTransform: 'uppercase',
+    },
+    heroStatValue: {
+      color: '#FFFFFF',
+      fontSize: size(15),
+      fontWeight: '800',
+      fontVariant: ['tabular-nums'],
+    },
+    cardHeaderRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      paddingBottom: 8,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: palette.border,
+    },
+    cardIconTile: {
+      width: 32,
+      height: 32,
+      borderRadius: 10,
+      backgroundColor: softBg,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     heroEyebrow: {
       color: '#D8C7F2',
