@@ -539,6 +539,7 @@ export type SaveIncomeInput = {
   categoryName: string;
   occurredAt: number;
   notes: string;
+  accountId?: string | null;
   allocations: { envelopeId: string; amountMinor: number }[];
 };
 
@@ -684,23 +685,37 @@ export async function saveIncomeRecord(
     }
 
     if (existing) {
-      await db.runAsync(
-        `UPDATE financial_transactions
-         SET updated_at = ?, amount_minor = ?, occurred_at = ?, merchant = ?, memo = ?
-         WHERE id = ?;`,
-        now, input.amountMinor, input.occurredAt, source, memo, id
-      );
-      await db.runAsync(
-        'UPDATE ledger_entries SET signed_amount_minor = ? WHERE transaction_id = ?;',
-        input.amountMinor, id
-      );
+      if (input.accountId) {
+        await db.runAsync(
+          `UPDATE financial_transactions
+           SET updated_at = ?, account_id = ?, amount_minor = ?, occurred_at = ?, merchant = ?, memo = ?
+           WHERE id = ?;`,
+          now, input.accountId, input.amountMinor, input.occurredAt, source, memo, id
+        );
+        await db.runAsync(
+          'UPDATE ledger_entries SET account_id = ?, signed_amount_minor = ? WHERE transaction_id = ?;',
+          input.accountId, input.amountMinor, id
+        );
+      } else {
+        await db.runAsync(
+          `UPDATE financial_transactions
+           SET updated_at = ?, amount_minor = ?, occurred_at = ?, merchant = ?, memo = ?
+           WHERE id = ?;`,
+          now, input.amountMinor, input.occurredAt, source, memo, id
+        );
+        await db.runAsync(
+          'UPDATE ledger_entries SET signed_amount_minor = ? WHERE transaction_id = ?;',
+          input.amountMinor, id
+        );
+      }
       await db.runAsync(
         `UPDATE transaction_splits SET category_id = ?, amount_minor = ?, memo = ?
          WHERE transaction_id = ?;`,
         categoryId, input.amountMinor, memo, id
       );
     } else {
-      const accountId = await ensureDefaultAccount(db, input.currencyCode);
+      const accountId =
+        input.accountId || (await ensureDefaultAccount(db, input.currencyCode));
       await db.runAsync(
         `INSERT INTO financial_transactions (
            id, created_at, updated_at, account_id, transaction_type, status,
@@ -744,6 +759,7 @@ export type SaveExpenseInput = {
   categoryName: string;
   occurredAt: number;
   notes: string;
+  accountId?: string | null;
   envelopeId?: string | null;
 };
 
@@ -755,7 +771,8 @@ export async function saveExpenseRecord(
   }
 
   return runSessionWrite(async (db) => {
-    const accountId = await ensureDefaultAccount(db, input.currencyCode);
+    const accountId =
+      input.accountId || (await ensureDefaultAccount(db, input.currencyCode));
     const categoryId = await ensureCategory(db, input.categoryName, 'expense');
     const periodId = await ensureOpenPeriod(db, input.currencyCode);
     // Automatically deduct from Extra Money envelope unless user explicitly chose another envelope
@@ -778,10 +795,11 @@ export async function saveExpenseRecord(
 
       await db.runAsync(
         `UPDATE financial_transactions
-         SET updated_at = ?, amount_minor = ?, currency_code = ?, occurred_at = ?,
+         SET updated_at = ?, account_id = ?, amount_minor = ?, currency_code = ?, occurred_at = ?,
              merchant = ?, memo = ?
          WHERE id = ?;`,
         now,
+        accountId,
         input.amountMinor,
         input.currencyCode,
         input.occurredAt,
@@ -790,8 +808,9 @@ export async function saveExpenseRecord(
         input.id
       );
       await db.runAsync(
-        `UPDATE ledger_entries SET signed_amount_minor = ?, currency_code = ?
+        `UPDATE ledger_entries SET account_id = ?, signed_amount_minor = ?, currency_code = ?
          WHERE transaction_id = ?;`,
+        accountId,
         -input.amountMinor,
         input.currencyCode,
         input.id

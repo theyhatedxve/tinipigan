@@ -19,6 +19,10 @@ import {
   type LiteralEnvelopeCard,
 } from './cashflowRepository';
 import {
+  listAccountBalances,
+  type AccountBalance,
+} from './financeCatalog';
+import {
   DEFAULT_CURRENCY_CODE,
   formatMinorToInput,
   parseMoneyInputToMinor,
@@ -52,6 +56,7 @@ function parseIsoDate(raw: string): number | null {
 export function useCashflow(kind: CashflowKind) {
   const isFocused = useIsFocused();
   const [records, setRecords] = useState<CashflowRecord[]>([]);
+  const [wallets, setWallets] = useState<AccountBalance[]>([]);
   const [envelopes, setEnvelopes] = useState<LiteralEnvelopeCard[]>([]);
   const [incomeChoices, setIncomeChoices] = useState<IncomeEnvelopeChoice[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -84,18 +89,21 @@ export function useCashflow(kind: CashflowKind) {
   const [selectedExpenseEnvelopeId, setSelectedExpenseEnvelopeId] = useState<
     string | null
   >(null);
+  const [selectedWalletId, setSelectedWalletId] = useState<string>('');
   const [formError, setFormError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
-    const [listRes, envRes, choicesRes] = await Promise.all([
+    const [listRes, envRes, choicesRes, walletRes] = await Promise.all([
       listCashflowRecords(kind),
       loadLiteralEnvelopes(DEFAULT_CURRENCY_CODE),
       kind === 'income' ? listIncomeEnvelopeChoices() : Promise.resolve(null),
+      listAccountBalances(false),
     ]);
 
     if (listRes.ok) setRecords(listRes.data);
     if (envRes.ok) setEnvelopes(envRes.data.envelopes);
     if (choicesRes?.ok) setIncomeChoices(choicesRes.data);
+    if (walletRes.ok) setWallets(walletRes.data);
 
     setErrorMessage(
       !listRes.ok ? listRes.error : choicesRes && !choicesRes.ok ? choicesRes.error : null
@@ -237,6 +245,7 @@ export function useCashflow(kind: CashflowKind) {
     setFormNotes('');
     setEnvelopeSplits({});
     setSelectedExpenseEnvelopeId(null);
+    setSelectedWalletId(wallets[0]?.id ?? '');
     setFormOpen(true);
   }
 
@@ -257,6 +266,7 @@ export function useCashflow(kind: CashflowKind) {
       ])
     ));
     setSelectedExpenseEnvelopeId(null);
+    setSelectedWalletId('');
     setFormOpen(true);
   }
 
@@ -301,6 +311,7 @@ export function useCashflow(kind: CashflowKind) {
           categoryName: formCategory,
           occurredAt,
           notes: formNotes,
+          accountId: selectedWalletId || undefined,
           allocations,
         });
         if (!res.ok) {
@@ -316,6 +327,7 @@ export function useCashflow(kind: CashflowKind) {
           categoryName: formCategory,
           occurredAt,
           notes: formNotes,
+          accountId: selectedWalletId || undefined,
           envelopeId: selectedExpenseEnvelopeId,
         });
         if (!res.ok) {
@@ -357,6 +369,9 @@ export function useCashflow(kind: CashflowKind) {
 
   return {
     records: filteredRecords,
+    wallets,
+    selectedWalletId,
+    setSelectedWalletId,
     envelopes,
     nonExtraEnvelopes,
     incomeEnvelopes,

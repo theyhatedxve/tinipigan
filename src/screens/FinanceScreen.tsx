@@ -24,8 +24,10 @@ import {
   createLiteralEnvelope,
   ENVELOPE_PALETTE,
   EXPENSE_CATEGORIES,
+  INCOME_CATEGORIES,
   loadLiteralEnvelopes,
   saveExpenseRecord,
+  saveIncomeRecord,
   type EnvelopeOverviewSnapshot,
   type LiteralEnvelopeCard,
 } from '../logic/finance/cashflowRepository';
@@ -1612,12 +1614,13 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
   const [refreshTick, setRefreshTick] = useState(0);
   const [fabMenuOpen, setFabMenuOpen] = useState(false);
   const [quickModal, setQuickModal] = useState<
-    'expense' | 'receipt' | 'transfer' | null
+    'income' | 'expense' | 'receipt' | 'transfer' | null
   >(null);
 
   const [qSource, setQSource] = useState('');
   const [qAmount, setQAmount] = useState('');
   const [qCategory, setQCategory] = useState<string>(EXPENSE_CATEGORIES[0]);
+  const [qWalletId, setQWalletId] = useState('');
   const [qNotes, setQNotes] = useState('');
   const [qReceiptUri, setQReceiptUri] = useState<string | null>(null);
   const [qFromWalletId, setQFromWalletId] = useState('');
@@ -1629,11 +1632,16 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
     finance.summary?.currencies[0]?.currencyCode ?? DEFAULT_CURRENCY_CODE;
   const activeWallets = finance.wallets.filter((w) => !w.isArchived);
 
-  function openQuickModal(kind: 'expense' | 'receipt' | 'transfer') {
+  function openQuickModal(
+    kind: 'income' | 'expense' | 'receipt' | 'transfer'
+  ) {
     setFabMenuOpen(false);
     setQSource('');
     setQAmount('');
-    setQCategory(EXPENSE_CATEGORIES[0]);
+    setQCategory(
+      kind === 'income' ? INCOME_CATEGORIES[0] : EXPENSE_CATEGORIES[0]
+    );
+    setQWalletId(activeWallets[0]?.id ?? '');
     setQNotes('');
     setQReceiptUri(null);
     setQFromWalletId(activeWallets[0]?.id ?? '');
@@ -1678,7 +1686,7 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
     }
   }
 
-  async function handleSaveQuickExpense() {
+  async function handleSaveQuickCashflow() {
     if (qSaving) return;
     const parsed = parseMoneyInputToMinor(qAmount, false, primaryCurrency);
     if (!parsed.ok) {
@@ -1693,14 +1701,27 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
             .filter(Boolean)
             .join(' · ')
         : qNotes.trim();
-    const res = await saveExpenseRecord({
-      source: qSource.trim() || qCategory,
-      amountMinor: parsed.data,
-      currencyCode: primaryCurrency,
-      categoryName: qCategory,
-      occurredAt: Date.now(),
-      notes: noteText,
-    });
+    const res =
+      quickModal === 'income'
+        ? await saveIncomeRecord({
+            source: qSource.trim() || qCategory,
+            amountMinor: parsed.data,
+            currencyCode: primaryCurrency,
+            categoryName: qCategory,
+            occurredAt: Date.now(),
+            notes: noteText,
+            accountId: qWalletId || undefined,
+            allocations: [],
+          })
+        : await saveExpenseRecord({
+            source: qSource.trim() || qCategory,
+            amountMinor: parsed.data,
+            currencyCode: primaryCurrency,
+            categoryName: qCategory,
+            occurredAt: Date.now(),
+            notes: noteText,
+            accountId: qWalletId || undefined,
+          });
     setQSaving(false);
     if (!res.ok) {
       setQError(res.error);
@@ -1919,6 +1940,34 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
               >
                 <Pressable
                   accessibilityRole="button"
+                  onPress={() => openQuickModal('income')}
+                  style={({ pressed }) => [
+                    styles.fabMenuItem,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.fabMenuIcon,
+                      { backgroundColor: isDark ? '#122B1E' : '#ECFDF3' },
+                    ]}
+                  >
+                    <AppIcon
+                      name="trending-up"
+                      size={18}
+                      color={isDark ? '#4ADE80' : '#15803D'}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.fabMenuTitle}>Add income</Text>
+                    <Text style={styles.fabMenuSub}>
+                      Quick log earnings
+                    </Text>
+                  </View>
+                </Pressable>
+
+                <Pressable
+                  accessibilityRole="button"
                   onPress={() => openQuickModal('expense')}
                   style={({ pressed }) => [
                     styles.fabMenuItem,
@@ -2013,11 +2062,13 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
               <View style={styles.modalCard}>
                 <View style={styles.modalHeader}>
                   <Text style={styles.modalTitle}>
-                    {quickModal === 'receipt'
-                      ? 'Scan receipt'
-                      : quickModal === 'transfer'
-                        ? 'Transfer funds'
-                        : 'Add expense'}
+                    {quickModal === 'income'
+                      ? 'Add income'
+                      : quickModal === 'receipt'
+                        ? 'Scan receipt'
+                        : quickModal === 'transfer'
+                          ? 'Transfer funds'
+                          : 'Add expense'}
                   </Text>
                   <Pressable onPress={() => setQuickModal(null)}>
                     <AppIcon name="x" size={18} color={palette.muted} />
@@ -2141,21 +2192,50 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
                       </View>
 
                       <View style={styles.field}>
-                        <Text style={styles.label}>Merchant / Title</Text>
+                        <Text style={styles.label}>
+                          {quickModal === 'income'
+                            ? 'Source / Title'
+                            : 'Merchant / Title'}
+                        </Text>
                         <TextInput
                           value={qSource}
                           onChangeText={setQSource}
-                          placeholder="e.g. Coffee, Grab, Groceries"
+                          placeholder={
+                            quickModal === 'income'
+                              ? 'e.g. Salary, Freelance, Bonus'
+                              : 'e.g. Coffee, Grab, Groceries'
+                          }
                           placeholderTextColor={palette.muted}
                           style={styles.input}
                           maxLength={120}
                         />
                       </View>
 
+                      {activeWallets.length > 0 ? (
+                        <Choices
+                          styles={styles}
+                          label={
+                            quickModal === 'income'
+                              ? 'Receive in wallet'
+                              : 'Pay from wallet'
+                          }
+                          items={activeWallets.map((w) => ({
+                            id: w.id,
+                            name: w.name,
+                          }))}
+                          selected={qWalletId}
+                          onChange={setQWalletId}
+                          disabled={qSaving}
+                        />
+                      ) : null}
+
                       <Choices
                         styles={styles}
                         label="Category"
-                        items={EXPENSE_CATEGORIES.map((c) => ({
+                        items={(quickModal === 'income'
+                          ? INCOME_CATEGORIES
+                          : EXPENSE_CATEGORIES
+                        ).map((c) => ({
                           id: c,
                           name: c,
                         }))}
@@ -2194,7 +2274,9 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
                         ? 'Saving...'
                         : quickModal === 'transfer'
                           ? 'Transfer'
-                          : 'Save expense'
+                          : quickModal === 'income'
+                            ? 'Save income'
+                            : 'Save expense'
                     }
                     primary
                     disabled={
@@ -2204,7 +2286,7 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
                     onPress={() =>
                       void (quickModal === 'transfer'
                         ? handleSaveQuickTransfer()
-                        : handleSaveQuickExpense())
+                        : handleSaveQuickCashflow())
                     }
                   />
                 </View>

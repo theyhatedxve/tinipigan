@@ -554,6 +554,38 @@ export function CashflowTrackerScreen({ kind }: { kind: CashflowKind }) {
                 </View>
               </View>
 
+              {vm.wallets.length > 0 ? (
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.fieldLabel}>
+                    {isIncome ? 'Receive in wallet' : 'Pay from wallet'}
+                  </Text>
+                  <View style={styles.quickChipRow}>
+                    {vm.wallets.map((wallet) => {
+                      const active = vm.selectedWalletId === wallet.id;
+                      return (
+                        <Pressable
+                          key={wallet.id}
+                          onPress={() => vm.setSelectedWalletId(wallet.id)}
+                          style={[
+                            styles.catChip,
+                            active && styles.catChipActive,
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.catChipText,
+                              active && styles.catChipTextActive,
+                            ]}
+                          >
+                            {wallet.name}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+              ) : null}
+
               <View style={styles.fieldGroup}>
                 <Text style={styles.fieldLabel}>Category</Text>
                 <View style={styles.quickChipRow}>
