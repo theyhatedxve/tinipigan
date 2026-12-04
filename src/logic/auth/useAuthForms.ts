@@ -1,17 +1,65 @@
+import * as FileSystem from 'expo-file-system/legacy';
 import { useState } from 'react';
+
 import { useAuth } from '../../context/AuthContext';
+import { usePreferences } from '../../context/PreferencesContext';
+import {
+  DEFAULT_APP_PREFERENCES,
+  saveAppPreferences,
+} from '../settings/settingsRepository';
 import { MIN_PASSWORD_LENGTH } from './authService';
 
-// Form state and validation for creating the master password.
+export type SetupStep = 'profile' | 'password';
+
+export function computeProfileInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'TI';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
+export function getPasswordStrength(password: string): {
+  score: number;
+  label: string;
+} {
+  if (!password) return { score: 0, label: 'At least 8 characters' };
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return { score: 1, label: 'Too short' };
+  }
+  let score = 2;
+  if (password.length >= 12) score += 1;
+  if (/[A-Z]/.test(password) && /[a-z]/.test(password) && /[\d\W]/.test(password)) {
+    score += 1;
+  }
+  const labels = ['', 'Too short', 'Fair', 'Good', 'Strong'];
+  return { score, label: labels[score] ?? 'Strong' };
+}
+
+// Two-step onboarding: Step 1 Profile -> Step 2 Master Password.
 export function useSetupPasswordForm() {
   const { biometricAvailable, setupPassword } = useAuth();
+  const { reloadPreferences } = usePreferences();
+
+  const [step, setStep] = useState<SetupStep>('profile');
+  const [displayName, setDisplayNameValue] = useState('');
+  const [avatarColor, setAvatarColor] = useState('#7525D8');
+  const [avatarUri, setAvatarUri] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
+
   const [password, setPasswordValue] = useState('');
   const [confirmPassword, setConfirmPasswordValue] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [enableBio, setEnableBio] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  function setDisplayName(value: string) {
+    setDisplayNameValue(value);
+    if (nameError) setNameError(null);
+    if (errorMessage) setErrorMessage(null);
+  }
 
   function setPassword(value: string) {
     setPasswordValue(value);
@@ -23,6 +71,55 @@ export function useSetupPasswordForm() {
     setConfirmPasswordValue(value);
     if (confirmError) setConfirmError(null);
     if (errorMessage) setErrorMessage(null);
+  }
+
+  function handleContinueToPassword() {
+    const clean = displayName.trim();
+    if (!clean) {
+      setNameError('Enter your name so Tinipigan can personalize your space.');
+      return;
+    }
+    setNameError(null);
+    setErrorMessage(null);
+    setStep('password');
+  }
+
+  async function handlePickPhoto() {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const ImagePicker = require('expo-image-picker') as {
+        requestMediaLibraryPermissionsAsync: () => Promise<{ granted: boolean }>;
+        launchImageLibraryAsync: (opts: {
+          mediaTypes?: string[];
+          allowsEditing?: boolean;
+          aspect?: [number, number];
+          quality?: number;
+        }) => Promise<{ canceled: boolean; assets?: { uri: string }[] }>;
+      };
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        setErrorMessage('Allow photo permission to choose a profile picture.');
+        return;
+      }
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+      if (res.canceled || !res.assets?.[0]?.uri) return;
+      const src = res.assets[0].uri;
+      let saved = src;
+      if (FileSystem.documentDirectory) {
+        const dest = `${FileSystem.documentDirectory}profile-avatar-${Date.now()}.jpg`;
+        await FileSystem.copyAsync({ from: src, to: dest });
+        saved = dest;
+      }
+      setAvatarUri(saved);
+      setErrorMessage(null);
+    } catch {
+      setErrorMessage('Photo picker requires expo-image-picker in the build.');
+    }
   }
 
   async function handleSubmit() {
@@ -43,23 +140,47 @@ export function useSetupPasswordForm() {
 
     setIsLoading(true);
     const result = await setupPassword(password, enableBio);
-    setIsLoading(false);
 
     if (!result.ok) {
+      setIsLoading(false);
       setErrorMessage(result.error);
       return;
     }
 
+    const cleanName = displayName.trim() || DEFAULT_APP_PREFERENCES.displayName;
+    await saveAppPreferences({
+      ...DEFAULT_APP_PREFERENCES,
+      displayName: cleanName,
+      avatarColor,
+      avatarInitials: computeProfileInitials(cleanName),
+      avatarUri,
+    });
+    await reloadPreferences();
+
+    setIsLoading(false);
     setPasswordValue('');
     setConfirmPasswordValue('');
   }
 
   return {
+    step,
+    setStep,
+    displayName,
+    setDisplayName,
+    avatarColor,
+    setAvatarColor,
+    avatarUri,
+    clearAvatarUri: () => setAvatarUri(null),
+    nameError,
+    handlePickPhoto,
+    handleContinueToPassword,
     biometricAvailable,
     password,
     setPassword,
     confirmPassword,
     setConfirmPassword,
+    showPassword,
+    toggleShowPassword: () => setShowPassword((prev) => !prev),
     enableBio,
     setEnableBio,
     isLoading,

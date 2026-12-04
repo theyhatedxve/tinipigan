@@ -1324,20 +1324,29 @@ export function SettingsScreen({ section }: { section?: SettingsSection } = {}) 
         {activeTab === 'about' ? (
           <View style={styles.card}>
             <View style={styles.cardRow}>
+              <View
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 12,
+                  overflow: 'hidden',
+                  backgroundColor: '#FFFFFF',
+                  borderWidth: 1,
+                  borderColor: palette.border,
+                }}
+              >
+                <Image
+                  source={require('../../assets/analytics-ribbon-icon.png')}
+                  style={{ width: '100%', height: '100%' }}
+                  resizeMode="cover"
+                />
+              </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.rowTitle}>App</Text>
+                <Text style={styles.rowTitle}>Tinipigan</Text>
                 <Text style={styles.rowSub}>
-                  Tinipigan encrypted Personal Life OS.
+                  Encrypted Personal Life OS · Local-first
                 </Text>
               </View>
-              <Text
-                style={[
-                  styles.rowTitle,
-                  { color: palette.primary, fontSize: 18 },
-                ]}
-              >
-                Tinipigan
-              </Text>
             </View>
 
             <View style={[styles.cardDivider, styles.cardRow]}>
