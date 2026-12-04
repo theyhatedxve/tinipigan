@@ -70,7 +70,9 @@ function StatusSectionCard({
           <Text accessibilityRole="header" style={styles.sectionHeading}>
             {title}
           </Text>
-          <Text style={styles.sectionCount}>{items.length}</Text>
+          <View style={styles.sectionCountBadge}>
+            <Text style={styles.sectionCount}>{items.length}</Text>
+          </View>
           <AppIcon
             name={expanded ? 'chevron-down' : 'chevron-right'}
             color={mutedColor}
@@ -157,6 +159,8 @@ export function TasksScreen() {
   const todoTasks = tasks.filter((item) => item.status === 'open');
   const inProgressTasks = tasks.filter((item) => item.status === 'in_progress');
   const completedTasks = tasks.filter((item) => item.status === 'done');
+  const donePct =
+    tasks.length > 0 ? Math.round((completedTasks.length / tasks.length) * 100) : 0;
 
   const editingTaskObj = editingTaskId
     ? tasks.find((t) => t.id === editingTaskId) ?? null
@@ -165,28 +169,54 @@ export function TasksScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.screenContainer}>
-        <View style={styles.headerRow}>
-          <View style={styles.headerTextGroup}>
-            <Text accessibilityRole="header" style={styles.headerTitle}>
-              My Tasks
-            </Text>
-            <Text style={styles.headerSubtitle}>
-              You have {activeCount} open {activeCount === 1 ? 'task' : 'tasks'}.
-              Stay focused and complete them one at a time.
-            </Text>
+        {/* Deep Purple Task Hero */}
+        <View style={styles.heroCard}>
+          <View style={styles.heroWaveOuter} />
+
+          <View style={styles.headerRow}>
+            <View style={styles.headerTextGroup}>
+              <Text accessibilityRole="header" style={styles.headerTitle}>
+                My Tasks
+              </Text>
+              <Text style={styles.headerSubtitle}>
+                {activeCount} open {activeCount === 1 ? 'task' : 'tasks'} ·{' '}
+                {donePct}% completed
+              </Text>
+            </View>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Create new task"
+              onPress={() => openNewTaskModal('open')}
+              style={({ pressed }) => [
+                styles.addIconButton,
+                pressed && styles.newTaskButtonPressed,
+              ]}
+            >
+              <AppIcon name="plus" color="#FFFFFF" size={20} />
+            </Pressable>
           </View>
 
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Create new task"
-            onPress={() => openNewTaskModal('open')}
-            style={({ pressed }) => [
-              styles.addIconButton,
-              pressed && styles.newTaskButtonPressed,
-            ]}
-          >
-            <AppIcon name="plus" color="#FFFFFF" size={20} />
-          </Pressable>
+          <View style={styles.heroStatsRow}>
+            <View style={styles.heroStatTile}>
+              <Text style={styles.heroStatLabel}>To Do</Text>
+              <Text style={styles.heroStatValue}>{todoTasks.length}</Text>
+            </View>
+            <View style={styles.heroStatTile}>
+              <Text style={styles.heroStatLabel}>In Progress</Text>
+              <Text style={styles.heroStatValue}>{inProgressTasks.length}</Text>
+            </View>
+            <View style={styles.heroStatTile}>
+              <Text style={styles.heroStatLabel}>Done</Text>
+              <Text style={styles.heroStatValue}>{completedTasks.length}</Text>
+            </View>
+          </View>
+
+          <View style={styles.heroProgressTrack}>
+            <View
+              style={[styles.heroProgressFill, { width: `${donePct}%` }]}
+            />
+          </View>
         </View>
 
         {/* Search + Sort Toggle */}

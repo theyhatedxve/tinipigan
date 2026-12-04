@@ -1,10 +1,5 @@
 import { StyleSheet } from 'react-native';
-import {
-  colors,
-  scaleFontSize,
-  spacing,
-  type ThemeColors,
-} from './theme';
+import { colors, scaleFontSize, type ThemeColors } from './theme';
 
 export function getDashboardStyles(
   palette: ThemeColors,
@@ -28,10 +23,39 @@ export function getDashboardStyles(
       backgroundColor: palette.background,
     },
     container: {
-      paddingHorizontal: 18,
-      paddingTop: 14,
+      paddingHorizontal: 16,
+      paddingTop: 12,
       paddingBottom: 36,
       gap: 16,
+    },
+
+    // Deep Purple Command Hero
+    heroCard: {
+      backgroundColor: '#2B0D4F',
+      borderRadius: 26,
+      padding: 18,
+      overflow: 'hidden',
+      gap: 16,
+    },
+    heroWaveOuter: {
+      position: 'absolute',
+      right: -46,
+      top: -42,
+      width: 190,
+      height: 190,
+      borderRadius: 95,
+      borderWidth: 22,
+      borderColor: 'rgba(157, 78, 221, 0.24)',
+    },
+    heroWaveInner: {
+      position: 'absolute',
+      left: -48,
+      bottom: -74,
+      width: 150,
+      height: 150,
+      borderRadius: 75,
+      borderWidth: 16,
+      borderColor: 'rgba(199, 125, 255, 0.16)',
     },
     topNavRow: {
       flexDirection: 'row',
@@ -39,77 +63,78 @@ export function getDashboardStyles(
       justifyContent: 'space-between',
       gap: 12,
     },
-    datePill: {
-      backgroundColor: pillBg,
-      paddingHorizontal: 12,
-      paddingVertical: 7,
-      borderRadius: 12,
-    },
-    datePillText: {
-      fontSize: size(12),
-      fontWeight: '700',
-      letterSpacing: 0.4,
-      color: palette.primary,
-    },
-    greetingBlock: {
-      gap: 4,
-      marginTop: 2,
-    },
-    greetingTitle: {
-      fontSize: size(30),
-      fontWeight: '800',
-      letterSpacing: -0.6,
-      color: palette.text,
-    },
-    greetingSubtitle: {
-      fontSize: size(14),
-      color: palette.muted,
-      fontWeight: '500',
-    },
     headerIconBtn: {
-      width: 44,
-      height: 44,
-      borderRadius: 14,
+      width: 40,
+      height: 40,
+      borderRadius: 13,
+      backgroundColor: 'rgba(255, 255, 255, 0.13)',
       borderWidth: 1,
-      borderColor: palette.border,
-      backgroundColor: palette.surface,
+      borderColor: 'rgba(255, 255, 255, 0.16)',
       alignItems: 'center',
       justifyContent: 'center',
     },
     headerIconBtnPressed: {
       opacity: 0.78,
     },
+    datePill: {
+      backgroundColor: 'rgba(255, 255, 255, 0.13)',
+      borderWidth: 1,
+      borderColor: 'rgba(255, 255, 255, 0.16)',
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 999,
+    },
+    datePillText: {
+      fontSize: size(11),
+      fontWeight: '700',
+      letterSpacing: 0.6,
+      color: '#EAE2FA',
+    },
+    greetingBlock: {
+      gap: 4,
+    },
+    greetingTitle: {
+      fontSize: size(28),
+      fontWeight: '800',
+      letterSpacing: -0.6,
+      color: '#FFFFFF',
+    },
+    greetingSubtitle: {
+      fontSize: size(13),
+      color: '#D5C6F0',
+      fontWeight: '500',
+    },
 
-    // 3-column Totals Row
+    // 3-column Totals Row inside Hero
     totalsRow: {
       flexDirection: 'row',
-      gap: 10,
+      gap: 8,
     },
     totalCard: {
       flex: 1,
-      backgroundColor: palette.surface,
-      borderRadius: 18,
+      backgroundColor: 'rgba(255, 255, 255, 0.11)',
+      borderRadius: 16,
       borderWidth: 1,
-      borderColor: palette.border,
-      paddingHorizontal: 12,
-      paddingVertical: 14,
-      gap: 8,
+      borderColor: 'rgba(255, 255, 255, 0.14)',
+      paddingHorizontal: 11,
+      paddingVertical: 12,
+      gap: 6,
     },
     totalLabelRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 6,
+      gap: 5,
     },
     totalLabel: {
-      fontSize: size(12),
+      fontSize: size(11),
       fontWeight: '600',
-      color: palette.muted,
+      color: '#DDD1F5',
       flexShrink: 1,
     },
     totalCount: {
-      fontSize: size(24),
+      fontSize: size(23),
       fontWeight: '800',
-      color: palette.text,
+      color: '#FFFFFF',
       fontVariant: ['tabular-nums'],
     },
 
@@ -121,9 +146,9 @@ export function getDashboardStyles(
       backgroundColor: amberBg,
       borderWidth: 1,
       borderColor: amberBorder,
-      borderRadius: 14,
+      borderRadius: 16,
       paddingHorizontal: 14,
-      paddingVertical: 11,
+      paddingVertical: 12,
       gap: 10,
     },
     overdueLeft: {
@@ -167,8 +192,16 @@ export function getDashboardStyles(
     widgetHeaderLeft: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
+      gap: 10,
       flex: 1,
+    },
+    widgetIconTile: {
+      width: 34,
+      height: 34,
+      borderRadius: 11,
+      backgroundColor: pillBg,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     widgetTitle: {
       fontSize: size(16),
@@ -221,22 +254,29 @@ export function getDashboardStyles(
     incomeMetricBox: {
       flex: 1,
       backgroundColor: insetBg,
-      borderRadius: 14,
+      borderRadius: 15,
       paddingHorizontal: 12,
-      paddingVertical: 11,
+      paddingVertical: 12,
       gap: 4,
+    },
+    incomeMetricPrimary: {
+      borderWidth: 1,
+      borderColor: isDark ? '#4C2B87' : '#D9C4FA',
     },
     incomeMetricEyebrow: {
       fontSize: size(10),
       fontWeight: '700',
-      letterSpacing: 0.6,
+      letterSpacing: 0.7,
       color: palette.muted,
     },
     incomeMetricValue: {
-      fontSize: size(16),
+      fontSize: size(17),
       fontWeight: '800',
       color: palette.text,
       fontVariant: ['tabular-nums'],
+    },
+    incomeMetricPrimaryValue: {
+      color: palette.primary,
     },
 
     // Recent Credentials
@@ -279,10 +319,10 @@ export function getDashboardStyles(
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: insetBg,
-      borderRadius: 12,
+      borderRadius: 14,
       paddingHorizontal: 12,
-      paddingVertical: 10,
-      gap: 9,
+      paddingVertical: 11,
+      gap: 10,
     },
     taskDotOverdue: {
       width: 8,
@@ -308,9 +348,17 @@ export function getDashboardStyles(
       fontWeight: '600',
       color: palette.text,
     },
+    upcomingDatePill: {
+      backgroundColor: palette.surface,
+      borderWidth: 1,
+      borderColor: palette.border,
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: 8,
+    },
     upcomingDate: {
-      fontSize: size(12),
-      fontWeight: '600',
+      fontSize: size(11),
+      fontWeight: '700',
       color: palette.muted,
       fontVariant: ['tabular-nums'],
     },
@@ -323,7 +371,7 @@ export function getDashboardStyles(
       backgroundColor: insetBg,
       borderRadius: 14,
       paddingHorizontal: 14,
-      paddingVertical: 11,
+      paddingVertical: 12,
       gap: 10,
     },
     clockLeft: {
@@ -352,7 +400,7 @@ export function getDashboardStyles(
       alignItems: 'flex-end',
     },
     clockTime: {
-      fontSize: size(14),
+      fontSize: size(16),
       fontWeight: '800',
       color: palette.text,
       fontVariant: ['tabular-nums'],
@@ -396,7 +444,7 @@ export function getDashboardStyles(
       gap: 14,
     },
     protectionScore: {
-      fontSize: size(22),
+      fontSize: size(24),
       fontWeight: '800',
       color: palette.text,
       fontVariant: ['tabular-nums'],
@@ -404,23 +452,28 @@ export function getDashboardStyles(
     protectionSubLabel: {
       fontSize: size(11),
       color: palette.muted,
+      fontWeight: '600',
     },
     protectionTrack: {
       flex: 1,
-      height: 8,
-      borderRadius: 4,
+      height: 10,
+      borderRadius: 5,
       backgroundColor: trackBg,
       overflow: 'hidden',
     },
     protectionFill: {
       height: '100%',
-      borderRadius: 4,
+      borderRadius: 5,
       backgroundColor: ctaPurple,
     },
     checkRow: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
+      backgroundColor: insetBg,
+      borderRadius: 12,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
       gap: 8,
     },
     checkLeft: {
@@ -429,8 +482,8 @@ export function getDashboardStyles(
       gap: 8,
     },
     checkDot: {
-      width: 7,
-      height: 7,
+      width: 8,
+      height: 8,
       borderRadius: 4,
       backgroundColor: '#16A34A',
     },
@@ -442,9 +495,10 @@ export function getDashboardStyles(
     checkDetail: {
       fontSize: size(12),
       color: palette.muted,
+      fontWeight: '500',
     },
     backupCta: {
-      minHeight: 46,
+      minHeight: 48,
       borderRadius: 14,
       backgroundColor: ctaPurple,
       alignItems: 'center',
@@ -457,23 +511,9 @@ export function getDashboardStyles(
       fontWeight: '700',
     },
 
-    // Empty widget text & Your Space grid
     emptyText: {
       fontSize: size(13),
       color: palette.muted,
-    },
-    sectionTitle: {
-      color: palette.text,
-      fontSize: size(19),
-      fontWeight: '800',
-      letterSpacing: -0.2,
-      marginTop: 4,
-    },
-    grid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      justifyContent: 'space-between',
-      gap: spacing.md + 2,
     },
     pressed: {
       opacity: 0.84,

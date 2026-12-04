@@ -61,78 +61,91 @@ export function DashboardScreen() {
         contentContainerStyle={styles.container}
         showsVerticalScrollIndicator={false}
       >
-        {/* Top Utility Bar */}
-        <View style={styles.topNavRow}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Open sidebar menu"
-            onPress={() => setSidebarOpen(true)}
-            style={({ pressed }) => [
-              styles.headerIconBtn,
-              pressed && styles.headerIconBtnPressed,
-            ]}
-          >
-            <AppIcon name="menu" color={palette.primary} size={20} />
-          </Pressable>
+        {/* Deep Purple Command Hero */}
+        <View style={styles.heroCard}>
+          <View style={styles.heroWaveOuter} />
+          <View style={styles.heroWaveInner} />
 
-          <View style={styles.datePill}>
-            <Text style={styles.datePillText}>{todayPillLabel}</Text>
+          <View style={styles.topNavRow}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open sidebar menu"
+              onPress={() => setSidebarOpen(true)}
+              style={({ pressed }) => [
+                styles.headerIconBtn,
+                pressed && styles.headerIconBtnPressed,
+              ]}
+            >
+              <AppIcon name="menu" color="#FFFFFF" size={20} />
+            </Pressable>
+
+            <View style={styles.datePill}>
+              <Text style={styles.datePillText}>{todayPillLabel}</Text>
+            </View>
           </View>
-        </View>
 
-        {/* Full-Width Greeting Below Menu Bar */}
-        <View style={styles.greetingBlock}>
-          <Text accessibilityRole="header" style={styles.greetingTitle}>
-            {greeting}
-          </Text>
-          <Text style={styles.greetingSubtitle}>
-            Here&apos;s everything across your Life OS.
-          </Text>
-        </View>
+          <View style={styles.greetingBlock}>
+            <Text accessibilityRole="header" style={styles.greetingTitle}>
+              {greeting}
+            </Text>
+            <Text style={styles.greetingSubtitle}>
+              Here&apos;s everything across your Life OS.
+            </Text>
+          </View>
 
-        {/* 3-Column Totals: Credentials, Notes, Tasks */}
-        <View style={styles.totalsRow}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={openVault}
-            style={({ pressed }) => [styles.totalCard, pressed && styles.pressed]}
-          >
-            <View style={styles.totalLabelRow}>
-              <AppIcon name="key-round" color={palette.primary} size={15} />
-              <Text style={styles.totalLabel} numberOfLines={1}>
-                Credentials
-              </Text>
-            </View>
-            <Text style={styles.totalCount}>{counts.vaultItems}</Text>
-          </Pressable>
+          {/* 3-Column Totals: Credentials, Notes, Tasks */}
+          <View style={styles.totalsRow}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={openVault}
+              style={({ pressed }) => [
+                styles.totalCard,
+                pressed && styles.pressed,
+              ]}
+            >
+              <View style={styles.totalLabelRow}>
+                <AppIcon name="key-round" color="#D8B4FE" size={14} />
+                <Text style={styles.totalLabel} numberOfLines={1}>
+                  Credentials
+                </Text>
+              </View>
+              <Text style={styles.totalCount}>{counts.vaultItems}</Text>
+            </Pressable>
 
-          <Pressable
-            accessibilityRole="button"
-            onPress={openNotes}
-            style={({ pressed }) => [styles.totalCard, pressed && styles.pressed]}
-          >
-            <View style={styles.totalLabelRow}>
-              <AppIcon name="notes" color={palette.primary} size={15} />
-              <Text style={styles.totalLabel} numberOfLines={1}>
-                Notes
-              </Text>
-            </View>
-            <Text style={styles.totalCount}>{counts.savedNotes}</Text>
-          </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={openNotes}
+              style={({ pressed }) => [
+                styles.totalCard,
+                pressed && styles.pressed,
+              ]}
+            >
+              <View style={styles.totalLabelRow}>
+                <AppIcon name="notes" color="#D8B4FE" size={14} />
+                <Text style={styles.totalLabel} numberOfLines={1}>
+                  Notes
+                </Text>
+              </View>
+              <Text style={styles.totalCount}>{counts.savedNotes}</Text>
+            </Pressable>
 
-          <Pressable
-            accessibilityRole="button"
-            onPress={openTasks}
-            style={({ pressed }) => [styles.totalCard, pressed && styles.pressed]}
-          >
-            <View style={styles.totalLabelRow}>
-              <AppIcon name="tasks" color={palette.primary} size={15} />
-              <Text style={styles.totalLabel} numberOfLines={1}>
-                Tasks
-              </Text>
-            </View>
-            <Text style={styles.totalCount}>{counts.openTasks}</Text>
-          </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={openTasks}
+              style={({ pressed }) => [
+                styles.totalCard,
+                pressed && styles.pressed,
+              ]}
+            >
+              <View style={styles.totalLabelRow}>
+                <AppIcon name="tasks" color="#D8B4FE" size={14} />
+                <Text style={styles.totalLabel} numberOfLines={1}>
+                  Tasks
+                </Text>
+              </View>
+              <Text style={styles.totalCount}>{counts.openTasks}</Text>
+            </Pressable>
+          </View>
         </View>
 
         {/* Overdue Tasks Alert Strip */}
@@ -162,11 +175,16 @@ export function DashboardScreen() {
           accessibilityRole="button"
           accessibilityLabel="Open Finance and Income Activity"
           onPress={openFinance}
-          style={({ pressed }) => [styles.widgetCard, pressed && styles.pressed]}
+          style={({ pressed }) => [
+            styles.widgetCard,
+            pressed && styles.pressed,
+          ]}
         >
           <View style={styles.widgetHeader}>
             <View style={styles.widgetHeaderLeft}>
-              <AppIcon name="trending-up" color={palette.primary} size={18} />
+              <View style={styles.widgetIconTile}>
+                <AppIcon name="trending-up" color={palette.primary} size={17} />
+              </View>
               <Text style={styles.widgetTitle}>Income Activity</Text>
             </View>
             <View style={styles.livePill}>
@@ -176,9 +194,15 @@ export function DashboardScreen() {
           </View>
 
           <View style={styles.incomeMetricsRow}>
-            <View style={styles.incomeMetricBox}>
+            <View style={[styles.incomeMetricBox, styles.incomeMetricPrimary]}>
               <Text style={styles.incomeMetricEyebrow}>THIS MONTH</Text>
-              <Text style={styles.incomeMetricValue} numberOfLines={1}>
+              <Text
+                style={[
+                  styles.incomeMetricValue,
+                  styles.incomeMetricPrimaryValue,
+                ]}
+                numberOfLines={1}
+              >
                 {formatMinorToMoney(
                   overview.thisMonthIncomeMinor,
                   overview.incomeCurrency
@@ -209,7 +233,9 @@ export function DashboardScreen() {
         <View style={styles.widgetCard}>
           <View style={styles.widgetHeader}>
             <View style={styles.widgetHeaderLeft}>
-              <AppIcon name="key-round" color={palette.primary} size={18} />
+              <View style={styles.widgetIconTile}>
+                <AppIcon name="key-round" color={palette.primary} size={17} />
+              </View>
               <Text style={styles.widgetTitle}>Recent Credentials</Text>
             </View>
             <Pressable accessibilityRole="button" onPress={openVault}>
@@ -259,7 +285,9 @@ export function DashboardScreen() {
         <View style={styles.widgetCard}>
           <View style={styles.widgetHeader}>
             <View style={styles.widgetHeaderLeft}>
-              <AppIcon name="calendar" color={palette.primary} size={18} />
+              <View style={styles.widgetIconTile}>
+                <AppIcon name="calendar" color={palette.primary} size={17} />
+              </View>
               <Text style={styles.widgetTitle}>Upcoming Tasks</Text>
             </View>
             <Pressable accessibilityRole="button" onPress={openTasks}>
@@ -295,7 +323,9 @@ export function DashboardScreen() {
                   <Text style={styles.upcomingTitle} numberOfLines={1}>
                     {task.title}
                   </Text>
-                  <Text style={styles.upcomingDate}>{task.dueDateLabel}</Text>
+                  <View style={styles.upcomingDatePill}>
+                    <Text style={styles.upcomingDate}>{task.dueDateLabel}</Text>
+                  </View>
                 </Pressable>
               ))}
             </View>
@@ -306,7 +336,9 @@ export function DashboardScreen() {
         <View style={styles.widgetCard}>
           <View style={styles.widgetHeader}>
             <View style={styles.widgetHeaderLeft}>
-              <AppIcon name="clock" color={palette.primary} size={18} />
+              <View style={styles.widgetIconTile}>
+                <AppIcon name="clock" color={palette.primary} size={17} />
+              </View>
               <Text style={styles.widgetTitle}>World Clocks</Text>
             </View>
             <View style={styles.livePill}>
@@ -352,7 +384,9 @@ export function DashboardScreen() {
                 style={styles.addCityButton}
               >
                 <Text style={styles.addCityText}>
-                  {showCityPicker ? 'Close city list' : '+ Add city or country →'}
+                  {showCityPicker
+                    ? 'Close city list'
+                    : '+ Add city or country →'}
                 </Text>
               </Pressable>
 
@@ -378,7 +412,13 @@ export function DashboardScreen() {
         <View style={styles.widgetCard}>
           <View style={styles.widgetHeader}>
             <View style={styles.widgetHeaderLeft}>
-              <AppIcon name="shield-check" color={palette.primary} size={18} />
+              <View style={styles.widgetIconTile}>
+                <AppIcon
+                  name="shield-check"
+                  color={palette.primary}
+                  size={17}
+                />
+              </View>
               <Text style={styles.widgetTitle}>Vault Protection</Text>
             </View>
             <View style={styles.readyPill}>
