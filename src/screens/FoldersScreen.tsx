@@ -37,35 +37,38 @@ export function FoldersScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <View style={styles.screenContainer}>
-        {/* Header */}
-        <View style={styles.topBar}>
-          <View style={styles.titleCluster}>
-            <View style={styles.titleRow}>
-              <Text accessibilityRole="header" style={styles.headerTitle}>
-                Folders
+        {/* Deep Purple Folders Hero */}
+        <View style={styles.heroCard}>
+          <View style={styles.heroWaveOuter} />
+
+          <View style={styles.topBar}>
+            <View style={styles.titleCluster}>
+              <View style={styles.titleRow}>
+                <Text accessibilityRole="header" style={styles.headerTitle}>
+                  Folders
+                </Text>
+                <View style={styles.countPill}>
+                  <Text style={styles.countText}>{countLabel}</Text>
+                </View>
+              </View>
+              <Text style={styles.headerSubtitle}>
+                Color-coded groups for credentials &amp; notes.
               </Text>
-              <Text style={styles.countText}>· {countLabel}</Text>
             </View>
-            <Text style={styles.headerSubtitle}>
-              Keep credentials and notes grouped in color-coded folders.
-            </Text>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Create new folder"
+              onPress={vm.openNewFolderModal}
+              style={({ pressed }) => [
+                styles.plusSquareBtn,
+                pressed && styles.primaryActionPressed,
+              ]}
+            >
+              <AppIcon name="plus" size={22} color="#FFFFFF" />
+            </Pressable>
           </View>
 
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Create new folder"
-            onPress={vm.openNewFolderModal}
-            style={({ pressed }) => [
-              styles.plusSquareBtn,
-              pressed && styles.primaryActionPressed,
-            ]}
-          >
-            <AppIcon name="plus" size={22} color="#FFFFFF" />
-          </Pressable>
-        </View>
-
-        {/* Scope Switcher + Sort + Grid/List Toggle */}
-        <View style={styles.controlsRow}>
           <View style={styles.scopeSeg}>
             <Pressable
               accessibilityRole="tab"
@@ -105,53 +108,54 @@ export function FoldersScreen() {
               </Text>
             </Pressable>
           </View>
+        </View>
 
-          <View style={styles.rightControls}>
+        {/* Sort + Grid/List Toggle */}
+        <View style={styles.controlsRow}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={vm.toggleSort}
+            style={({ pressed }) => [
+              styles.sortPill,
+              pressed && styles.cardPressed,
+            ]}
+          >
+            <Text style={styles.sortPillText}>
+              Name {vm.sortAsc ? '↑' : '↓'}
+            </Text>
+          </Pressable>
+
+          <View style={styles.viewToggle}>
             <Pressable
               accessibilityRole="button"
-              onPress={vm.toggleSort}
-              style={({ pressed }) => [
-                styles.sortPill,
-                pressed && styles.cardPressed,
+              accessibilityLabel="Grid view"
+              onPress={() => vm.setViewMode('grid')}
+              style={[
+                styles.viewToggleBtn,
+                vm.viewMode === 'grid' && styles.viewToggleBtnActive,
               ]}
             >
-              <Text style={styles.sortPillText}>
-                Name {vm.sortAsc ? '↑' : '↓'}
-              </Text>
+              <AppIcon
+                name="layout-grid"
+                size={16}
+                color={vm.viewMode === 'grid' ? palette.primary : palette.muted}
+              />
             </Pressable>
-
-            <View style={styles.viewToggle}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Grid view"
-                onPress={() => vm.setViewMode('grid')}
-                style={[
-                  styles.viewToggleBtn,
-                  vm.viewMode === 'grid' && styles.viewToggleBtnActive,
-                ]}
-              >
-                <AppIcon
-                  name="layout-grid"
-                  size={16}
-                  color={vm.viewMode === 'grid' ? palette.primary : palette.muted}
-                />
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="List view"
-                onPress={() => vm.setViewMode('list')}
-                style={[
-                  styles.viewToggleBtn,
-                  vm.viewMode === 'list' && styles.viewToggleBtnActive,
-                ]}
-              >
-                <AppIcon
-                  name="list"
-                  size={16}
-                  color={vm.viewMode === 'list' ? palette.primary : palette.muted}
-                />
-              </Pressable>
-            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="List view"
+              onPress={() => vm.setViewMode('list')}
+              style={[
+                styles.viewToggleBtn,
+                vm.viewMode === 'list' && styles.viewToggleBtnActive,
+              ]}
+            >
+              <AppIcon
+                name="list"
+                size={16}
+                color={vm.viewMode === 'list' ? palette.primary : palette.muted}
+              />
+            </Pressable>
           </View>
         </View>
 
@@ -212,6 +216,10 @@ export function FoldersScreen() {
                     onPress={() => vm.openFolder(folder)}
                     style={({ pressed }) => [
                       styles.gridCard,
+                      {
+                        borderTopWidth: 3,
+                        borderTopColor: folder.colorHex,
+                      },
                       pressed && styles.cardPressed,
                     ]}
                   >
