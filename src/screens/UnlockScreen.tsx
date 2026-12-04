@@ -36,132 +36,174 @@ export function UnlockScreen() {
   const firstName = preferences.displayName.trim().split(/\s+/)[0];
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={['bottom', 'left', 'right']}>
       <KeyboardAvoidingView
         style={styles.keyboardWrap}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
-          contentContainerStyle={[styles.scrollContent, { justifyContent: 'center' }]}
+          contentContainerStyle={styles.unlockScroll}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Brand Hero Card */}
-          <View style={styles.heroCard}>
-            <View style={styles.heroWaveOuter} />
-            <View style={styles.heroWaveInner} />
+          <View>
+            {/* Deep Purple Atmospheric Brand Stage */}
+            <SafeAreaView style={styles.unlockStage} edges={['top']}>
+              <View style={styles.unlockOrbitOuter} />
+              <View style={styles.unlockOrbitInner} />
 
-            <View style={styles.heroTextColumn}>
-              <View style={styles.heroProfileChip}>
-                <AppIcon name="lock" size={12} color="#FFFFFF" />
-                <Text style={styles.heroProfileChipText}>LOCKED SPACE</Text>
-              </View>
-              <Text accessibilityRole="header" style={styles.heroTitle}>
-                {firstName ? `Welcome back,\n${firstName}` : 'Welcome\nback'}
-              </Text>
-              <Text style={styles.heroSubtitle}>
-                Unlock Tinipigan to access your encrypted records.
-              </Text>
-            </View>
-
-            <View style={styles.heroIconTile}>
-              <Image
-                source={APP_ICON}
-                style={styles.heroIconImage}
-                resizeMode="cover"
-                accessibilityIgnoresInvertColors
-              />
-            </View>
-          </View>
-
-          {errorMessage ? (
-            <View style={styles.errorBanner} accessibilityRole="alert">
-              <Text style={styles.errorBannerText}>{errorMessage}</Text>
-            </View>
-          ) : null}
-
-          <View style={styles.formCard}>
-            <View>
-              <Text style={styles.label}>Master password</Text>
-              <View style={styles.passwordInputWrap}>
-                <TextInput
-                  accessibilityLabel="Master password"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  editable={!isLoading}
-                  onChangeText={setPassword}
-                  onSubmitEditing={() => void handlePasswordUnlock()}
-                  placeholder="Enter your password"
-                  placeholderTextColor={palette.muted}
-                  returnKeyType="go"
-                  secureTextEntry={!showPassword}
-                  style={styles.passwordInputInner}
-                  value={password}
+              <View style={styles.unlockIconTile}>
+                <Image
+                  source={APP_ICON}
+                  style={styles.heroIconImage}
+                  resizeMode="cover"
+                  accessibilityIgnoresInvertColors
                 />
+              </View>
+
+              <View style={[styles.heroProfileChip, { alignSelf: 'center', marginBottom: 2 }]}>
+                <AppIcon name="lock" size={11} color="#D8B4FE" />
+                <Text style={styles.heroProfileChipText}>TINIPIGAN VAULT</Text>
+              </View>
+
+              <Text accessibilityRole="header" style={styles.unlockTitle}>
+                {firstName ? `Welcome back, ${firstName}` : 'Welcome back'}
+              </Text>
+              <Text style={styles.unlockSubtitle}>
+                Enter your master password to unlock your private Life OS.
+              </Text>
+            </SafeAreaView>
+
+            {/* Overlapping Elevated Unlock Sheet */}
+            <View style={styles.unlockSheetWrap}>
+              {errorMessage ? (
+                <View style={styles.errorBanner} accessibilityRole="alert">
+                  <Text style={styles.errorBannerText}>{errorMessage}</Text>
+                </View>
+              ) : null}
+
+              <View style={styles.unlockFormCard}>
+                <View style={styles.unlockProfileBar}>
+                  <View
+                    style={[
+                      styles.unlockAvatar,
+                      { backgroundColor: preferences.avatarColor },
+                    ]}
+                  >
+                    {preferences.avatarUri ? (
+                      <Image
+                        source={{ uri: preferences.avatarUri }}
+                        style={styles.heroIconImage}
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <Text style={styles.unlockAvatarInitials}>
+                        {preferences.avatarInitials}
+                      </Text>
+                    )}
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.unlockProfileName} numberOfLines={1}>
+                      {preferences.displayName}
+                    </Text>
+                    <Text style={styles.unlockProfileHint}>
+                      Encrypted on this device
+                    </Text>
+                  </View>
+                </View>
+
+                <View>
+                  <Text style={styles.label}>Master password</Text>
+                  <View style={styles.passwordInputWrap}>
+                    <View style={styles.unlockInputLeading}>
+                      <AppIcon
+                        name="key-round"
+                        size={17}
+                        color={palette.muted}
+                      />
+                    </View>
+                    <TextInput
+                      accessibilityLabel="Master password"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      editable={!isLoading}
+                      onChangeText={setPassword}
+                      onSubmitEditing={() => void handlePasswordUnlock()}
+                      placeholder="Enter your password"
+                      placeholderTextColor={palette.muted}
+                      returnKeyType="go"
+                      secureTextEntry={!showPassword}
+                      style={styles.passwordInputInner}
+                      value={password}
+                    />
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        showPassword ? 'Hide password' : 'Show password'
+                      }
+                      onPress={() => setShowPassword((prev) => !prev)}
+                      style={styles.eyeToggleBtn}
+                    >
+                      <AppIcon
+                        name={showPassword ? 'eye-off' : 'eye'}
+                        size={18}
+                        color={palette.muted}
+                      />
+                    </Pressable>
+                  </View>
+                </View>
+
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={
-                    showPassword ? 'Hide password' : 'Show password'
-                  }
-                  onPress={() => setShowPassword((prev) => !prev)}
-                  style={styles.eyeToggleBtn}
-                >
-                  <AppIcon
-                    name={showPassword ? 'eye-off' : 'eye'}
-                    size={18}
-                    color={palette.muted}
-                  />
-                </Pressable>
-              </View>
-            </View>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: isLoading }}
-              disabled={isLoading}
-              onPress={() => void handlePasswordUnlock()}
-              style={({ pressed }) => [
-                styles.primaryButton,
-                pressed && styles.primaryButtonPressed,
-                isLoading && styles.primaryButtonDisabled,
-              ]}
-            >
-              <Text style={styles.primaryButtonLabel}>
-                {isLoading ? 'Unlocking…' : 'Unlock'}
-              </Text>
-            </Pressable>
-
-            {biometricEnabled ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ disabled: isLoading }}
-                disabled={isLoading}
-                onPress={() => void handleBiometricUnlock()}
-                style={({ pressed }) => [
-                  styles.secondaryChipBtn,
-                  { justifyContent: 'center', minHeight: 48 },
-                  pressed && styles.primaryButtonPressed,
-                ]}
-              >
-                <AppIcon name="shield-check" size={16} color={palette.primary} />
-                <Text
-                  style={[
-                    styles.secondaryChipText,
-                    { color: palette.primary },
+                  accessibilityState={{ disabled: isLoading }}
+                  disabled={isLoading}
+                  onPress={() => void handlePasswordUnlock()}
+                  style={({ pressed }) => [
+                    styles.primaryButton,
+                    pressed && styles.primaryButtonPressed,
+                    isLoading && styles.primaryButtonDisabled,
                   ]}
                 >
-                  Unlock with Biometrics
-                </Text>
-              </Pressable>
-            ) : null}
+                  <Text style={styles.primaryButtonLabel}>
+                    {isLoading ? 'Unlocking…' : 'Unlock'}
+                  </Text>
+                </Pressable>
+
+                {biometricEnabled ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: isLoading }}
+                    disabled={isLoading}
+                    onPress={() => void handleBiometricUnlock()}
+                    style={({ pressed }) => [
+                      styles.secondaryChipBtn,
+                      { justifyContent: 'center', minHeight: 48 },
+                      pressed && styles.primaryButtonPressed,
+                    ]}
+                  >
+                    <AppIcon
+                      name="shield-check"
+                      size={16}
+                      color={palette.primary}
+                    />
+                    <Text
+                      style={[
+                        styles.secondaryChipText,
+                        { color: palette.primary },
+                      ]}
+                    >
+                      Unlock with Biometrics
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            </View>
           </View>
 
-          <View style={styles.footerNotice}>
-            <View style={styles.footerLockIcon} accessible={false}>
-              <AppIcon name="lock" color={palette.muted} size={15} />
-            </View>
-            <Text style={styles.footerNoticeText}>
-              Encrypted locally on this device. No cloud sync.
+          <View style={styles.unlockFooter}>
+            <AppIcon name="lock" color={palette.muted} size={13} />
+            <Text style={styles.unlockFooterText}>
+              Encrypted locally · Zero cloud sync
             </Text>
           </View>
         </ScrollView>
