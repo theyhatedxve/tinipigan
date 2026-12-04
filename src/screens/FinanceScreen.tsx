@@ -313,7 +313,7 @@ function Overview({
   const refreshEnvelopes = useCallback(async () => {
     const [envRes, goalsRes] = await Promise.all([
       loadLiteralEnvelopes(currencyCode),
-      listSavingsGoals(false),
+      listSavingsGoals(),
     ]);
     if (envRes.ok) setEnvelopeSnapshot(envRes.data);
     if (goalsRes.ok) setSavingsGoals(goalsRes.data);
@@ -1832,7 +1832,7 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
     finance.retry();
   }
 
-  async function handleSaveQuickTransfer() {
+  async function handleSaveQuickTransfer(occurredAt: number, requestId: string) {
     if (qSaving) return;
     if (!qFromWalletId || !qToWalletId) {
       setQError('Select both source and destination wallets.');
@@ -1859,8 +1859,8 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
       accountId: qFromWalletId,
       destinationAccountId: qToWalletId,
       amountMinor: parsed.data,
-      occurredAt: Date.now(),
-      requestId: createRecordId(),
+      occurredAt,
+      requestId,
       memo: qNotes.trim() || undefined,
     });
     setQSaving(false);
@@ -2383,11 +2383,13 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
                       qSaving ||
                       (quickModal === 'transfer' && activeWallets.length < 2)
                     }
-                    onPress={() =>
-                      void (quickModal === 'transfer'
-                        ? handleSaveQuickTransfer()
-                        : handleSaveQuickCashflow())
-                    }
+                    onPress={() => {
+                      if (quickModal === 'transfer') {
+                        void handleSaveQuickTransfer(Date.now(), createRecordId());
+                      } else {
+                        void handleSaveQuickCashflow();
+                      }
+                    }}
                   />
                 </View>
               </View>

@@ -31,7 +31,7 @@ export function getFavoritesStyles(
       zIndex: 40,
     },
     heroBgClip: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       borderRadius: 24,
       overflow: 'hidden',
     },
