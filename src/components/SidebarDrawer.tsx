@@ -115,6 +115,47 @@ export function SidebarDrawer({
     }
   }
 
+  function renderNavItem(item: SidebarItem) {
+    return (
+      <Pressable
+        key={item.key}
+        accessibilityRole="button"
+        onPress={() => handleNavigate(item.route, item.active)}
+        style={({ pressed }) => [
+          styles.navItem,
+          item.active && styles.navItemActive,
+          pressed && styles.navItemPressed,
+        ]}
+      >
+        <View style={styles.navItemLeft}>
+          <View
+            style={[
+              styles.navIconTile,
+              item.active && styles.navIconTileActive,
+            ]}
+          >
+            <AppIcon
+              name={item.icon}
+              color={item.active ? '#FFFFFF' : palette.primary}
+              size={17}
+            />
+          </View>
+          <Text
+            style={[styles.navLabel, item.active && styles.navLabelActive]}
+            numberOfLines={1}
+          >
+            {item.label}
+          </Text>
+        </View>
+        {item.count !== undefined && item.count > 0 ? (
+          <View style={styles.countBadge}>
+            <Text style={styles.countBadgeText}>{item.count}</Text>
+          </View>
+        ) : null}
+      </Pressable>
+    );
+  }
+
   return (
     <Modal
       visible={visible}
@@ -125,67 +166,82 @@ export function SidebarDrawer({
       <View style={styles.overlay}>
         <SafeAreaView style={styles.drawer} edges={['top', 'bottom', 'left']}>
           <View style={{ flex: 1 }}>
-            <View style={styles.topHeader}>
-              <View style={styles.brandRow}>
+            {/* Deep Purple Brand Profile Hero */}
+            <View style={styles.heroCard}>
+              <View style={styles.heroGlow} />
+
+              <View style={styles.heroTopRow}>
+                <View style={styles.brandPill}>
+                  <AppIcon name="shield-check" size={11} color="#D8B4FE" />
+                  <Text style={styles.brandPillText}>TINIPIGAN</Text>
+                </View>
+
+                <View style={styles.headerActions}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      isDark ? 'Switch to light theme' : 'Switch to dark theme'
+                    }
+                    onPress={() => setThemeMode(isDark ? 'light' : 'dark')}
+                    style={styles.heroIconBtn}
+                  >
+                    <AppIcon
+                      name={isDark ? 'sun' : 'moon'}
+                      color="#FFFFFF"
+                      size={16}
+                    />
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Close menu"
+                    onPress={onClose}
+                    style={styles.heroIconBtn}
+                  >
+                    <AppIcon name="x" color="#FFFFFF" size={16} />
+                  </Pressable>
+                </View>
+              </View>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Open account settings"
+                onPress={() => {
+                  onClose();
+                  onOpenSettings();
+                }}
+                style={({ pressed }) => [
+                  styles.profileRow,
+                  pressed && styles.navItemPressed,
+                ]}
+              >
                 <View
                   style={[
-                    styles.brandIconWrap,
-                    {
-                      backgroundColor: preferences.avatarColor,
-                      overflow: 'hidden',
-                    },
+                    styles.avatarCircle,
+                    { backgroundColor: preferences.avatarColor },
                   ]}
                 >
                   {preferences.avatarUri ? (
                     <Image
                       source={{ uri: preferences.avatarUri }}
-                      style={{ width: '100%', height: '100%' }}
+                      style={styles.avatarImage}
                       resizeMode="cover"
                     />
                   ) : (
-                    <Text
-                      style={{
-                        color: '#FFFFFF',
-                        fontSize: 15,
-                        fontWeight: '800',
-                      }}
-                    >
+                    <Text style={styles.avatarInitials}>
                       {preferences.avatarInitials}
                     </Text>
                   )}
                 </View>
-                <View>
-                  <Text style={styles.brandTitle} numberOfLines={1}>
+                <View style={styles.profileTextCol}>
+                  <Text style={styles.profileName} numberOfLines={1}>
                     {preferences.displayName}
                   </Text>
-                  <Text style={styles.brandSubtitle}>Tinipigan Life OS</Text>
+                  <Text style={styles.profileMeta} numberOfLines={1}>
+                    Personal Life OS · Encrypted
+                  </Text>
                 </View>
-              </View>
-
-              <View style={styles.headerActions}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    isDark ? 'Switch to light theme' : 'Switch to dark theme'
-                  }
-                  onPress={() => setThemeMode(isDark ? 'light' : 'dark')}
-                  style={styles.smallIconBtn}
-                >
-                  <AppIcon
-                    name={isDark ? 'sun' : 'moon'}
-                    color={palette.primary}
-                    size={18}
-                  />
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Close menu"
-                  onPress={onClose}
-                  style={styles.smallIconBtn}
-                >
-                  <AppIcon name="x" color={palette.muted} size={18} />
-                </Pressable>
-              </View>
+                <AppIcon name="chevron-right" size={16} color="#D5C6F0" />
+              </Pressable>
             </View>
 
             <ScrollView
@@ -194,103 +250,46 @@ export function SidebarDrawer({
             >
               <View style={styles.sectionGroup}>
                 <Text style={styles.sectionEyebrow}>MODULES</Text>
-                {moduleItems.map((item) => (
-                  <Pressable
-                    key={item.key}
-                    accessibilityRole="button"
-                    onPress={() => handleNavigate(item.route, item.active)}
-                    style={({ pressed }) => [
-                      styles.navItem,
-                      item.active && styles.navItemActive,
-                      pressed && styles.navItemPressed,
-                    ]}
-                  >
-                    <View style={styles.navItemLeft}>
-                      <AppIcon
-                        name={item.icon}
-                        color={item.active ? palette.primary : palette.muted}
-                        size={18}
-                      />
-                      <Text
-                        style={[
-                          styles.navLabel,
-                          item.active && styles.navLabelActive,
-                        ]}
-                      >
-                        {item.label}
-                      </Text>
-                    </View>
-                    {item.count !== undefined && item.count > 0 ? (
-                      <View style={styles.countBadge}>
-                        <Text style={styles.countBadgeText}>{item.count}</Text>
-                      </View>
-                    ) : null}
-                  </Pressable>
-                ))}
+                {moduleItems.map(renderNavItem)}
               </View>
 
               <View style={styles.sectionGroup}>
                 <Text style={styles.sectionEyebrow}>TOOLS</Text>
-                {toolItems.map((item) => (
-                  <Pressable
-                    key={item.key}
-                    accessibilityRole="button"
-                    onPress={() => handleNavigate(item.route)}
-                    style={({ pressed }) => [
-                      styles.navItem,
-                      pressed && styles.navItemPressed,
-                    ]}
-                  >
-                    <View style={styles.navItemLeft}>
-                      <AppIcon
-                        name={item.icon}
-                        color={palette.muted}
-                        size={18}
-                      />
-                      <Text style={styles.navLabel}>{item.label}</Text>
-                    </View>
-                    {item.count !== undefined && item.count > 0 ? (
-                      <View style={styles.countBadge}>
-                        <Text style={styles.countBadgeText}>{item.count}</Text>
-                      </View>
-                    ) : null}
-                  </Pressable>
-                ))}
+                {toolItems.map(renderNavItem)}
               </View>
             </ScrollView>
           </View>
 
+          {/* Compact Utility + Lock Footer */}
           <View style={styles.footer}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => handleNavigate('/activity-log')}
-              style={({ pressed }) => [
-                styles.navItem,
-                pressed && styles.navItemPressed,
-              ]}
-            >
-              <View style={styles.navItemLeft}>
-                <AppIcon name="clock" color={palette.muted} size={18} />
-                <Text style={styles.navLabel}>Activity Log</Text>
-              </View>
-            </Pressable>
+            <View style={styles.footerGrid}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => handleNavigate('/activity-log')}
+                style={({ pressed }) => [
+                  styles.footerUtilityBtn,
+                  pressed && styles.navItemPressed,
+                ]}
+              >
+                <AppIcon name="clock" color={palette.primary} size={16} />
+                <Text style={styles.footerUtilityText}>Activity</Text>
+              </Pressable>
 
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                onClose();
-                onOpenSettings();
-              }}
-              style={({ pressed }) => [
-                styles.navItem,
-                pressed && styles.navItemPressed,
-              ]}
-            >
-              <View style={styles.navItemLeft}>
-                <AppIcon name="settings" color={palette.muted} size={18} />
-                <Text style={styles.navLabel}>Settings</Text>
-              </View>
-            </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  onClose();
+                  onOpenSettings();
+                }}
+                style={({ pressed }) => [
+                  styles.footerUtilityBtn,
+                  pressed && styles.navItemPressed,
+                ]}
+              >
+                <AppIcon name="settings" color={palette.primary} size={16} />
+                <Text style={styles.footerUtilityText}>Settings</Text>
+              </Pressable>
+            </View>
 
             <Pressable
               accessibilityRole="button"
@@ -299,14 +298,12 @@ export function SidebarDrawer({
                 onLockNow();
               }}
               style={({ pressed }) => [
-                styles.navItem,
+                styles.lockBtn,
                 pressed && styles.navItemPressed,
               ]}
             >
-              <View style={styles.navItemLeft}>
-                <AppIcon name="lock" color={palette.muted} size={18} />
-                <Text style={styles.navLabel}>Lock</Text>
-              </View>
+              <AppIcon name="lock" color={palette.primary} size={16} />
+              <Text style={styles.lockBtnText}>Lock Tinipigan</Text>
             </Pressable>
           </View>
         </SafeAreaView>
