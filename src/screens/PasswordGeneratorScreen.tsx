@@ -29,12 +29,12 @@ export function PasswordGeneratorScreen() {
   return status === 'unlocked' ? <UnlockedPasswordGeneratorScreen /> : null;
 }
 
-function strengthColor(tone: PasswordStrength['tone'], isDark: boolean): string {
-  if (tone === 'purple') return '#7525D8';
-  if (tone === 'emerald') return isDark ? '#4ADE80' : '#16A34A';
-  if (tone === 'blue') return isDark ? '#60A5FA' : '#2563EB';
-  if (tone === 'amber') return isDark ? '#FBBF24' : '#D97706';
-  return isDark ? '#FB7185' : '#E11D48';
+function strengthColor(tone: PasswordStrength['tone']): string {
+  if (tone === 'purple') return '#C084FC';
+  if (tone === 'emerald') return '#4ADE80';
+  if (tone === 'blue') return '#60A5FA';
+  if (tone === 'amber') return '#FBBF24';
+  return '#FB7185';
 }
 
 function UnlockedPasswordGeneratorScreen() {
@@ -50,7 +50,7 @@ function UnlockedPasswordGeneratorScreen() {
   const lengthRatio =
     (vm.length - MIN_GENERATED_LENGTH) /
     (MAX_GENERATED_LENGTH - MIN_GENERATED_LENGTH);
-  const barColor = strengthColor(vm.strength.tone, isDark);
+  const barColor = strengthColor(vm.strength.tone);
 
   function handleTrackTouch(e: GestureResponderEvent) {
     if (trackWidth <= 0) return;
@@ -64,31 +64,37 @@ function UnlockedPasswordGeneratorScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      <View style={styles.header}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          onPress={vm.goBack}
-          style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
-        >
-          <AppIcon name="arrow-left" size={20} color={palette.text} />
-        </Pressable>
-        <View style={styles.headerText}>
-          <Text accessibilityRole="header" style={styles.title}>
-            Generate Password
-          </Text>
-          <Text style={styles.subtitle}>
-            Create strong passwords and use them when saving a credential.
-          </Text>
-        </View>
-      </View>
-
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Password Output + Strength Card */}
-        <View style={styles.outputCard}>
+        {/* Deep Purple Password Hero */}
+        <View style={styles.heroCard}>
+          <View style={styles.heroWaveOuter} />
+          <View style={styles.heroWaveInner} />
+
+          <View style={styles.header}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              onPress={vm.goBack}
+              style={({ pressed }) => [
+                styles.backBtn,
+                pressed && styles.pressed,
+              ]}
+            >
+              <AppIcon name="arrow-left" size={19} color="#FFFFFF" />
+            </Pressable>
+            <View style={styles.headerText}>
+              <Text accessibilityRole="header" style={styles.title}>
+                Generate Password
+              </Text>
+              <Text style={styles.subtitle}>
+                Strong local entropy · Ready for your Vault.
+              </Text>
+            </View>
+          </View>
+
           <View style={styles.outputRow}>
             <Text selectable style={styles.passwordText}>
               {vm.password || 'Generating...'}
@@ -104,7 +110,7 @@ function UnlockedPasswordGeneratorScreen() {
                   pressed && styles.pressed,
                 ]}
               >
-                <AppIcon name="refresh-cw" size={18} color={palette.primary} />
+                <AppIcon name="refresh-cw" size={18} color="#FFFFFF" />
               </Pressable>
 
               <Pressable
@@ -155,7 +161,9 @@ function UnlockedPasswordGeneratorScreen() {
           <View style={{ gap: 12 }}>
             <View style={styles.lengthHeader}>
               <Text style={styles.lengthLabel}>Length</Text>
-              <Text style={styles.lengthValue}>{vm.length}</Text>
+              <View style={styles.lengthBadge}>
+                <Text style={styles.lengthValue}>{vm.length} chars</Text>
+              </View>
             </View>
 
             <View style={styles.sliderWrap}>
@@ -238,7 +246,9 @@ function UnlockedPasswordGeneratorScreen() {
             <View style={styles.toggleRow}>
               <View style={styles.toggleLeft}>
                 <Text style={styles.toggleTitle}>Uppercase</Text>
-                <Text style={styles.toggleHint}>A-Z</Text>
+                <View style={styles.toggleHintPill}>
+                  <Text style={styles.toggleHint}>A-Z</Text>
+                </View>
               </View>
               <Switch
                 value={vm.uppercase}
@@ -251,7 +261,9 @@ function UnlockedPasswordGeneratorScreen() {
             <View style={styles.toggleRow}>
               <View style={styles.toggleLeft}>
                 <Text style={styles.toggleTitle}>Lowercase</Text>
-                <Text style={styles.toggleHint}>a-z</Text>
+                <View style={styles.toggleHintPill}>
+                  <Text style={styles.toggleHint}>a-z</Text>
+                </View>
               </View>
               <Switch
                 value={vm.lowercase}
@@ -264,7 +276,9 @@ function UnlockedPasswordGeneratorScreen() {
             <View style={styles.toggleRow}>
               <View style={styles.toggleLeft}>
                 <Text style={styles.toggleTitle}>Numbers</Text>
-                <Text style={styles.toggleHint}>0-9</Text>
+                <View style={styles.toggleHintPill}>
+                  <Text style={styles.toggleHint}>0-9</Text>
+                </View>
               </View>
               <Switch
                 value={vm.digits}
@@ -277,7 +291,9 @@ function UnlockedPasswordGeneratorScreen() {
             <View style={[styles.toggleRow, { borderBottomWidth: 0 }]}>
               <View style={styles.toggleLeft}>
                 <Text style={styles.toggleTitle}>Symbols</Text>
-                <Text style={styles.toggleHint}>!@#</Text>
+                <View style={styles.toggleHintPill}>
+                  <Text style={styles.toggleHint}>!@#</Text>
+                </View>
               </View>
               <Switch
                 value={vm.symbols}
@@ -293,7 +309,7 @@ function UnlockedPasswordGeneratorScreen() {
             onPress={vm.useInNewCredential}
             style={({ pressed }) => [styles.useBtn, pressed && styles.pressed]}
           >
-            <AppIcon name="plus" size={18} color={palette.primary} />
+            <AppIcon name="plus" size={18} color="#FFFFFF" />
             <Text style={styles.useBtnText}>Use in new credential</Text>
           </Pressable>
         </View>
