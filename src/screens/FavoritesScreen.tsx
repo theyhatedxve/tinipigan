@@ -81,79 +81,107 @@ function UnlockedFavoritesScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <View style={styles.container}>
-        {/* Header + Dropdown Filter */}
-        <View style={styles.headerRow}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-            onPress={vm.goBack}
-            style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
-          >
-            <AppIcon name="arrow-left" size={20} color={palette.text} />
-          </Pressable>
+        {/* Deep Purple Favorites Hero */}
+        <View style={styles.heroCard}>
+          <View style={styles.heroBgClip} pointerEvents="none">
+            <View style={styles.heroWaveOuter} />
+          </View>
 
-          <Text accessibilityRole="header" style={styles.title}>
-            Favorites
-          </Text>
-
-          <View style={styles.dropdownAnchor}>
+          <View style={styles.headerRow}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Switch favorites category"
-              onPress={() => vm.setDropdownOpen((prev) => !prev)}
+              accessibilityLabel="Go back"
+              onPress={vm.goBack}
               style={({ pressed }) => [
-                styles.dropdownPill,
-                vm.dropdownOpen && styles.dropdownPillOpen,
+                styles.backBtn,
                 pressed && styles.pressed,
               ]}
             >
-              <Text style={styles.dropdownPillText}>{activeMeta.label}</Text>
-              <AppIcon name="chevron-down" size={16} color={palette.muted} />
+              <AppIcon name="arrow-left" size={19} color="#FFFFFF" />
             </Pressable>
 
-            {vm.dropdownOpen ? (
-              <View style={styles.dropdownMenu}>
-                {CATEGORY_OPTIONS.map((opt) => {
-                  const selected = vm.category === opt.id;
-                  return (
-                    <Pressable
-                      key={opt.id}
-                      onPress={() => {
-                        vm.setCategory(opt.id);
-                        vm.setDropdownOpen(false);
-                      }}
-                      style={[
-                        styles.dropdownOption,
-                        selected && styles.dropdownOptionActive,
-                      ]}
-                    >
-                      <Text
+            <Text accessibilityRole="header" style={styles.title}>
+              Favorites
+            </Text>
+
+            <View style={styles.dropdownAnchor}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Switch favorites category"
+                onPress={() => vm.setDropdownOpen((prev) => !prev)}
+                style={({ pressed }) => [
+                  styles.dropdownPill,
+                  vm.dropdownOpen && styles.dropdownPillOpen,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={styles.dropdownPillText}>{activeMeta.label}</Text>
+                <AppIcon name="chevron-down" size={15} color="#EAE2FA" />
+              </Pressable>
+
+              {vm.dropdownOpen ? (
+                <View style={styles.dropdownMenu}>
+                  {CATEGORY_OPTIONS.map((opt) => {
+                    const selected = vm.category === opt.id;
+                    return (
+                      <Pressable
+                        key={opt.id}
+                        onPress={() => {
+                          vm.setCategory(opt.id);
+                          vm.setDropdownOpen(false);
+                        }}
                         style={[
-                          styles.dropdownOptionText,
-                          selected && styles.dropdownOptionTextActive,
+                          styles.dropdownOption,
+                          selected && styles.dropdownOptionActive,
                         ]}
                       >
-                        {opt.label}
-                      </Text>
-                      <Text style={styles.dropdownCount}>{counts[opt.id]}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            ) : null}
+                        <Text
+                          style={[
+                            styles.dropdownOptionText,
+                            selected && styles.dropdownOptionTextActive,
+                          ]}
+                        >
+                          {opt.label}
+                        </Text>
+                        <Text style={styles.dropdownCount}>
+                          {counts[opt.id]}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : null}
+            </View>
+          </View>
+
+          <Text style={styles.subtitle}>
+            Star folders, passwords, and notes you want close by.
+          </Text>
+
+          <View style={styles.heroStatsRow}>
+            <View style={styles.heroStatTile}>
+              <Text style={styles.heroStatLabel}>Folders</Text>
+              <Text style={styles.heroStatValue}>{counts.folders}</Text>
+            </View>
+            <View style={styles.heroStatTile}>
+              <Text style={styles.heroStatLabel}>Passwords</Text>
+              <Text style={styles.heroStatValue}>{counts.passwords}</Text>
+            </View>
+            <View style={styles.heroStatTile}>
+              <Text style={styles.heroStatLabel}>Notes</Text>
+              <Text style={styles.heroStatValue}>{counts.notes}</Text>
+            </View>
           </View>
         </View>
-
-        <Text style={styles.subtitle}>
-          Star folders, passwords, and notes you want close by.
-        </Text>
 
         {/* Section Bar + Grid / List Toggle */}
         <View style={styles.sectionHeader}>
           <View style={{ flex: 1 }}>
             <View style={styles.sectionTitleRow}>
               <Text style={styles.sectionTitle}>{activeMeta.label}</Text>
-              <Text style={styles.sectionCount}>· {activeCountLabel}</Text>
+              <View style={styles.sectionCountPill}>
+                <Text style={styles.sectionCount}>{activeCountLabel}</Text>
+              </View>
             </View>
             <Text style={styles.sectionSub}>{activeMeta.sectionSub}</Text>
           </View>
@@ -260,6 +288,10 @@ function UnlockedFavoritesScreen() {
                         onPress={() => vm.openFolder(folder)}
                         style={({ pressed }) => [
                           styles.gridCard,
+                          {
+                            borderTopWidth: 3,
+                            borderTopColor: folder.colorHex,
+                          },
                           pressed && styles.pressed,
                         ]}
                       >
@@ -364,6 +396,10 @@ function UnlockedFavoritesScreen() {
                         onPress={vm.openPassword}
                         style={({ pressed }) => [
                           styles.gridCard,
+                          {
+                            borderTopWidth: 3,
+                            borderTopColor: palette.primary,
+                          },
                           pressed && styles.pressed,
                         ]}
                       >
@@ -471,6 +507,10 @@ function UnlockedFavoritesScreen() {
                         onPress={() => vm.openNote(note.id)}
                         style={({ pressed }) => [
                           styles.gridCard,
+                          {
+                            borderTopWidth: 3,
+                            borderTopColor: isDark ? '#60A5FA' : '#2563EB',
+                          },
                           pressed && styles.pressed,
                         ]}
                       >
