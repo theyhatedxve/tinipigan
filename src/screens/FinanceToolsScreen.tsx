@@ -164,6 +164,8 @@ function UnlockedFinanceToolsScreen() {
               pressed && styles.pressed,
             ]}
           >
+            <View style={styles.heroWaveOuter} />
+            <View style={styles.heroWaveInner} />
             <View style={styles.featuredTopRow}>
               <View style={styles.featuredIconBadge}>
                 <AppIcon name="notes" size={20} color="#FFFFFF" />
@@ -190,11 +192,15 @@ function UnlockedFinanceToolsScreen() {
                 onPress={() => router.push(tool.route)}
                 style={({ pressed }) => [
                   styles.bentoCard,
+                  { borderTopColor: tool.tintColor },
                   tool.fullWidth && {
                     width: '100%',
-                    minHeight: 74,
+                    minHeight: 76,
                     flexDirection: 'row',
                     alignItems: 'center',
+                    borderTopWidth: 1,
+                    borderLeftWidth: 3.5,
+                    borderLeftColor: tool.tintColor,
                   },
                   pressed && styles.pressed,
                 ]}
