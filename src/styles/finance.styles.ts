@@ -14,7 +14,6 @@ export function getFinanceStyles(
 ) {
   const size = (value: number) => scaleFontSize(value, largeText);
   const ctaPurple = '#7525D8';
-  const heroBg = isDark ? '#2D1052' : '#34115A';
   const chipIdleBg = isDark ? '#211932' : '#F3EEF9';
   const chipActiveBg = isDark ? '#332154' : '#EADCFB';
   const trackBg = isDark ? '#2D2246' : '#EBE3F8';
@@ -68,17 +67,38 @@ export function getFinanceStyles(
       gap: 16,
     },
     heroCard: {
-      backgroundColor: heroBg,
+      backgroundColor: '#2B0D4F',
       borderRadius: 26,
-      paddingHorizontal: 22,
-      paddingVertical: 22,
-      gap: 10,
+      paddingHorizontal: 20,
+      paddingVertical: 20,
+      gap: 12,
       overflow: 'hidden',
+    },
+    heroWaveOuter: {
+      position: 'absolute',
+      right: -46,
+      top: -42,
+      width: 190,
+      height: 190,
+      borderRadius: 95,
+      borderWidth: 22,
+      borderColor: 'rgba(157, 78, 221, 0.24)',
+    },
+    heroWaveInner: {
+      position: 'absolute',
+      left: -48,
+      bottom: -74,
+      width: 150,
+      height: 150,
+      borderRadius: 75,
+      borderWidth: 16,
+      borderColor: 'rgba(199, 125, 255, 0.16)',
     },
     heroTopRow: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
+      gap: 8,
     },
     heroEyebrow: {
       color: '#D8C7F2',
@@ -92,6 +112,8 @@ export function getFinanceStyles(
       paddingVertical: 4,
       borderRadius: 999,
       backgroundColor: 'rgba(255, 255, 255, 0.14)',
+      borderWidth: 1,
+      borderColor: 'rgba(255, 255, 255, 0.16)',
     },
     heroCurrencyText: {
       color: '#FFFFFF',
@@ -103,7 +125,6 @@ export function getFinanceStyles(
       flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
-      marginTop: 2,
     },
     heroAmount: {
       color: '#FFFFFF',
@@ -117,30 +138,37 @@ export function getFinanceStyles(
       width: 38,
       height: 38,
       borderRadius: 12,
-      backgroundColor: 'rgba(255, 255, 255, 0.15)',
+      backgroundColor: 'rgba(255, 255, 255, 0.14)',
+      borderWidth: 1,
+      borderColor: 'rgba(255, 255, 255, 0.18)',
       alignItems: 'center',
       justifyContent: 'center',
     },
     heroStatsStrip: {
       flexDirection: 'row',
-      marginTop: 8,
-      paddingTop: 14,
-      borderTopWidth: 1,
-      borderTopColor: 'rgba(255, 255, 255, 0.14)',
-      gap: 16,
+      marginTop: 4,
+      gap: 10,
     },
     heroStatCol: {
       flex: 1,
-      gap: 2,
+      backgroundColor: 'rgba(255, 255, 255, 0.11)',
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: 'rgba(255, 255, 255, 0.14)',
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      gap: 3,
     },
     heroStatLabel: {
-      color: 'rgba(216, 199, 242, 0.78)',
-      fontSize: size(11),
-      fontWeight: '600',
+      color: '#D5C6F0',
+      fontSize: size(10),
+      fontWeight: '700',
+      letterSpacing: 0.5,
+      textTransform: 'uppercase',
     },
     heroStatValue: {
       color: '#FFFFFF',
-      fontSize: size(15),
+      fontSize: size(16),
       fontWeight: '800',
       fontVariant: ['tabular-nums'],
     },
@@ -274,10 +302,12 @@ export function getFinanceStyles(
     },
     footerBar: {
       paddingHorizontal: 20,
-      paddingTop: 10,
+      paddingTop: 12,
       paddingBottom: 18,
       gap: 10,
       backgroundColor: palette.background,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: palette.border,
     },
     ctaButton: {
       minHeight: 54,
@@ -501,11 +531,18 @@ export function getFinanceStyles(
     trackerCard: {
       flex: 1,
       backgroundColor: palette.surface,
-      borderRadius: 22,
+      borderRadius: 20,
       borderWidth: 1,
       borderColor: palette.border,
+      borderTopWidth: 3,
       padding: 15,
       gap: 12,
+    },
+    trackerIncomeAccent: {
+      borderTopColor: isDark ? '#4ADE80' : '#16A34A',
+    },
+    trackerExpenseAccent: {
+      borderTopColor: isDark ? '#FB7185' : '#E11D48',
     },
     trackerCardTop: {
       flexDirection: 'row',
@@ -547,6 +584,14 @@ export function getFinanceStyles(
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
+    },
+    sectionIconTile: {
+      width: 30,
+      height: 30,
+      borderRadius: 9,
+      backgroundColor: chipIdleBg,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     sectionEyebrow: {
       color: palette.text,

@@ -351,14 +351,15 @@ function Overview({
 
   return (
     <>
-      <Text style={styles.subHeaderText}>
-        {formatMonthDisplay(finance.summary?.monthLabel)}
-      </Text>
-
       {/* Elevated Available Balance Hero Card */}
       <View style={styles.heroCard}>
+        <View style={styles.heroWaveOuter} />
+        <View style={styles.heroWaveInner} />
+
         <View style={styles.heroTopRow}>
-          <Text style={styles.heroEyebrow}>Available balance</Text>
+          <Text style={styles.heroEyebrow}>
+            {formatMonthDisplay(finance.summary?.monthLabel)} · Available
+          </Text>
           <View style={styles.heroCurrencyPill}>
             <Text style={styles.heroCurrencyText}>{currencyCode}</Text>
           </View>
@@ -409,6 +410,7 @@ function Overview({
           onPress={() => router.push('/finance/income')}
           style={({ pressed }) => [
             styles.trackerCard,
+            styles.trackerIncomeAccent,
             pressed && styles.pressed,
           ]}
         >
@@ -429,6 +431,7 @@ function Overview({
           onPress={() => router.push('/finance/expenses')}
           style={({ pressed }) => [
             styles.trackerCard,
+            styles.trackerExpenseAccent,
             pressed && styles.pressed,
           ]}
         >
@@ -462,6 +465,9 @@ function Overview({
       <View style={styles.section}>
         <View style={styles.sectionHeaderRow}>
           <View style={styles.sectionTitleCluster}>
+            <View style={styles.sectionIconTile}>
+              <AppIcon name="envelope" size={15} color="#7525D8" />
+            </View>
             <Text accessibilityRole="header" style={styles.sectionEyebrow}>
               Envelopes
             </Text>
@@ -755,6 +761,9 @@ function Overview({
       <View style={styles.section}>
         <View style={styles.sectionHeaderRow}>
           <View style={styles.sectionTitleCluster}>
+            <View style={styles.sectionIconTile}>
+              <AppIcon name="budget" size={15} color="#7525D8" />
+            </View>
             <Text accessibilityRole="header" style={styles.sectionEyebrow}>
               Wallets
             </Text>
