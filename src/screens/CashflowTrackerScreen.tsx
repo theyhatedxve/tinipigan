@@ -59,39 +59,85 @@ export function CashflowTrackerScreen({ kind }: { kind: CashflowKind }) {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Back to Budget"
-            onPress={vm.goBack}
-            style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
-          >
-            <AppIcon name="arrow-left" size={20} color={palette.text} />
-          </Pressable>
-          <View style={styles.titleWrap}>
-            <View style={styles.titleRow}>
-              <Text style={styles.title}>
-                {isIncome ? 'Income' : 'Expenses'}
-              </Text>
-              <View style={styles.countPill}>
-                <Text style={styles.countPillText}>{vm.stats.entriesCount}</Text>
-              </View>
-            </View>
-            <Text style={styles.subtitle} numberOfLines={1}>
-              {isIncome
-                ? 'Track earnings, currencies, dates, and envelopes.'
-                : 'Track spending, categories, and automatic Extra Money deductions.'}
-            </Text>
-          </View>
-        </View>
-      </View>
-
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
+        {/* Deep Purple Cashflow Hero */}
+        <View style={styles.heroCard}>
+          <View style={styles.heroWaveOuter} />
+          <View style={styles.heroWaveInner} />
+
+          <View style={styles.header}>
+            <View style={styles.headerLeft}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Back to Budget"
+                onPress={vm.goBack}
+                style={({ pressed }) => [
+                  styles.iconBtn,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <AppIcon name="arrow-left" size={19} color="#FFFFFF" />
+              </Pressable>
+              <View style={styles.titleWrap}>
+                <View style={styles.titleRow}>
+                  <Text style={styles.title}>
+                    {isIncome ? 'Income' : 'Expenses'}
+                  </Text>
+                  <View style={styles.countPill}>
+                    <Text style={styles.countPillText}>
+                      {vm.stats.entriesCount}
+                    </Text>
+                  </View>
+                </View>
+                <Text style={styles.subtitle} numberOfLines={1}>
+                  {isIncome
+                    ? 'Earnings, dates & envelope splits'
+                    : 'Spending & Extra Money deductions'}
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.heroAmountBlock}>
+            <View style={styles.heroEyebrowRow}>
+              <AppIcon
+                name={isIncome ? 'trending-up' : 'trending-down'}
+                size={13}
+                color={isIncome ? '#4ADE80' : '#FB7185'}
+              />
+              <Text style={styles.heroEyebrow}>THIS MONTH</Text>
+            </View>
+            <Text style={styles.heroAmount} numberOfLines={1}>
+              {formatMinorToMoney(
+                vm.stats.thisMonthMinor,
+                vm.stats.currencyCode
+              )}
+            </Text>
+          </View>
+
+          <View style={styles.heroStatsRow}>
+            <View style={styles.heroStatTile}>
+              <Text style={styles.heroStatLabel}>All-time</Text>
+              <Text style={styles.heroStatValue} numberOfLines={1}>
+                {formatMinorToMoney(
+                  vm.stats.allTimeMinor,
+                  vm.stats.currencyCode
+                )}
+              </Text>
+            </View>
+            <View style={styles.heroStatTile}>
+              <Text style={styles.heroStatLabel}>Top category</Text>
+              <Text style={styles.heroStatValue} numberOfLines={1}>
+                {vm.stats.topCategory}
+              </Text>
+            </View>
+          </View>
+        </View>
+
         <View style={styles.searchRow}>
           <AppIcon name="search" size={18} color={palette.muted} />
           <TextInput
@@ -156,58 +202,33 @@ export function CashflowTrackerScreen({ kind }: { kind: CashflowKind }) {
           </View>
         ) : null}
 
-        <View style={styles.statsGrid}>
-          <View style={styles.statCard}>
-            <View style={styles.statLabelRow}>
-              <AppIcon name="budget" size={14} color={palette.muted} />
-              <Text style={styles.statLabel}>This month</Text>
-            </View>
-            <Text style={styles.statValue} numberOfLines={1}>
-              {formatMinorToMoney(
-                vm.stats.thisMonthMinor,
-                vm.stats.currencyCode
-              )}
-            </Text>
-          </View>
-
-          <View style={styles.statCard}>
-            <View style={styles.statLabelRow}>
-              <AppIcon
-                name={isIncome ? 'trending-up' : 'trending-down'}
-                size={14}
-                color={palette.muted}
-              />
-              <Text style={styles.statLabel}>All-time</Text>
-            </View>
-            <Text style={styles.statValue} numberOfLines={1}>
-              {formatMinorToMoney(vm.stats.allTimeMinor, vm.stats.currencyCode)}
-            </Text>
-          </View>
-
-          <View style={styles.statCard}>
-            <View style={styles.statLabelRow}>
-              <AppIcon name="notes" size={14} color={palette.muted} />
-              <Text style={styles.statLabel}>Top category</Text>
-            </View>
-            <Text style={styles.statValue} numberOfLines={1}>
-              {vm.stats.topCategory}
-            </Text>
-          </View>
-
-          <View style={styles.statCard}>
-            <View style={styles.statLabelRow}>
-              <AppIcon name="calendar" size={14} color={palette.muted} />
-              <Text style={styles.statLabel}>Entries</Text>
-            </View>
-            <Text style={styles.statValue}>{vm.stats.entriesCount}</Text>
-          </View>
-        </View>
-
         <View style={styles.chartCard}>
           <View style={styles.chartHeader}>
-            <Text style={styles.chartTitle}>
-              {isIncome ? 'Income activity' : 'Expense activity'}
-            </Text>
+            <View style={styles.chartHeaderLeft}>
+              <View
+                style={[
+                  styles.chartIconTile,
+                  {
+                    backgroundColor: isIncome
+                      ? isDark
+                        ? '#122B1E'
+                        : '#ECFDF3'
+                      : isDark
+                        ? '#351420'
+                        : '#FFF1F2',
+                  },
+                ]}
+              >
+                <AppIcon
+                  name={isIncome ? 'trending-up' : 'trending-down'}
+                  size={16}
+                  color={chartColor}
+                />
+              </View>
+              <Text style={styles.chartTitle}>
+                {isIncome ? 'Income activity' : 'Expense activity'}
+              </Text>
+            </View>
             <Text style={styles.chartSub}>Last 6 months</Text>
           </View>
           <IncomeAreaChart
