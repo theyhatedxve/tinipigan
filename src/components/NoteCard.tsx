@@ -28,6 +28,16 @@ export function NoteCard({ note, onOpen, onOpenMenu }: NoteCardProps) {
 
   return (
     <View style={styles.card}>
+      <View
+        style={[styles.cardIconTile, note.isFavorite && styles.cardIconTileFav]}
+      >
+        <AppIcon
+          name={note.isFavorite ? 'favorites' : 'notes'}
+          color={palette.primary}
+          size={17}
+        />
+      </View>
+
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Open note ${displayTitle}. ${metaText}`}
@@ -41,20 +51,26 @@ export function NoteCard({ note, onOpen, onOpenMenu }: NoteCardProps) {
           <Text style={styles.cardTitle} numberOfLines={1}>
             {displayTitle}
           </Text>
-          {note.isFavorite ? (
-            <AppIcon name="favorites" color={palette.primary} size={14} />
-          ) : null}
         </View>
 
         {preview ? (
-          <Text style={styles.cardPreview} numberOfLines={1}>
+          <Text style={styles.cardPreview} numberOfLines={2}>
             {preview}
           </Text>
         ) : null}
 
-        <Text style={styles.cardMeta} numberOfLines={1}>
-          {metaText}
-        </Text>
+        <View style={styles.cardMetaRow}>
+          {note.folderName ? (
+            <View style={styles.cardFolderPill}>
+              <Text style={styles.cardFolderPillText} numberOfLines={1}>
+                {note.folderName}
+              </Text>
+            </View>
+          ) : null}
+          <Text style={styles.cardMeta} numberOfLines={1}>
+            {timestamp}
+          </Text>
+        </View>
       </Pressable>
 
       {onOpenMenu ? (

@@ -43,22 +43,55 @@ export function NotesScreen() {
   const [moveNote, setMoveNote] = useState<NoteRecord | null>(null);
 
   const isSearching = searchQuery.trim().length > 0;
+  const favCount = notes.filter((n) => n.isFavorite).length;
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.screenContainer}>
-        <View style={styles.headerRow}>
-          <View style={styles.headerTextGroup}>
-            <Text accessibilityRole="header" style={styles.headerTitle}>
-              Notes
-            </Text>
-            <Text style={styles.headerSubtitle}>
-              Write markdown notes and organize by folder or favorite.
-            </Text>
+        {/* Deep Purple Notes Hero */}
+        <View style={styles.heroCard}>
+          <View style={styles.heroWaveOuter} />
+
+          <View style={styles.headerRow}>
+            <View style={styles.headerTextGroup}>
+              <Text accessibilityRole="header" style={styles.headerTitle}>
+                Notes
+              </Text>
+              <Text style={styles.headerSubtitle}>
+                Markdown notes · Organized &amp; encrypted locally.
+              </Text>
+            </View>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Create new note"
+              onPress={openNewNote}
+              style={({ pressed }) => [
+                styles.addIconButton,
+                pressed && styles.primaryActionPressed,
+              ]}
+            >
+              <AppIcon name="plus" color="#FFFFFF" size={20} />
+            </Pressable>
+          </View>
+
+          <View style={styles.heroStatsRow}>
+            <View style={styles.heroStatTile}>
+              <Text style={styles.heroStatLabel}>Notes</Text>
+              <Text style={styles.heroStatValue}>{notes.length}</Text>
+            </View>
+            <View style={styles.heroStatTile}>
+              <Text style={styles.heroStatLabel}>Favorites</Text>
+              <Text style={styles.heroStatValue}>{favCount}</Text>
+            </View>
+            <View style={styles.heroStatTile}>
+              <Text style={styles.heroStatLabel}>Folders</Text>
+              <Text style={styles.heroStatValue}>{folders.length}</Text>
+            </View>
           </View>
         </View>
 
-        {/* Search + New Note (+) button */}
+        {/* Full-width Search */}
         <View style={styles.searchToolbarRow}>
           <View style={styles.searchRow}>
             <AppIcon name="search" color={palette.muted} size={17} />
@@ -83,18 +116,6 @@ export function NotesScreen() {
               </Pressable>
             ) : null}
           </View>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Create new note"
-            onPress={openNewNote}
-            style={({ pressed }) => [
-              styles.addIconButton,
-              pressed && styles.primaryActionPressed,
-            ]}
-          >
-            <AppIcon name="plus" color="#FFFFFF" size={20} />
-          </Pressable>
         </View>
 
         {/* Folder & Favorite filter bar */}
