@@ -1,3 +1,3 @@
-import { DesktopNotesScreen } from '../../screens/DesktopNotesScreen';
+import { DesktopWorkspaceScreen } from '../../screens/DesktopWorkspaceScreen';
 
-export default DesktopNotesScreen;
+export default DesktopWorkspaceScreen;

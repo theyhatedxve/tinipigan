@@ -1,8 +1,9 @@
 /* global __dirname */
-const { app, BrowserWindow, dialog, ipcMain, net, protocol, session } = require('electron');
+const { app, BrowserWindow, clipboard, dialog, ipcMain, net, Notification, powerMonitor, protocol, session } = require('electron');
 const { extname, join, resolve, sep } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { BACKUP_EXTENSION } = require('./backup.cjs');
+const { createReminderScheduler } = require('./reminder-scheduler.cjs');
 const { createWorkspace } = require('./workspace.cjs');
 
 const origin = 'tinipigan://app';
@@ -36,7 +37,8 @@ function serveRenderer(request) {
 function handle(channel, action) {
   ipcMain.handle(channel, (event, value) => {
     const frame = event.senderFrame;
-    if (event.sender !== window?.webContents || !frame || frame.parent || frame.url !== `${origin}/`) {
+    if (event.sender !== window?.webContents || !frame || frame.parent ||
+        frame.url.split(/[?#]/, 1)[0] !== `${origin}/`) {
       throw new Error('Untrusted desktop request.');
     }
     return action(value);
@@ -49,12 +51,52 @@ function checkPassword(password, minimum) {
   }
 }
 
-function connectBackup(workspace) {
+function showTaskNotification() {
+  if (!Notification.isSupported()) return false;
+  const notification = new Notification({ title: 'Tinipigan', body: 'A task reminder is due.' });
+  notification.on('click', () => {
+    if (window?.isMinimized()) window.restore();
+    window?.focus();
+  });
+  notification.show();
+  return true;
+}
+
+const CLIPBOARD_CLEAR_MS = 30_000;
+let clipboardTimer;
+let lastCopiedSecret = null;
+
+function clearCopiedSecret() {
+  clearTimeout(clipboardTimer);
+  clipboardTimer = undefined;
+  if (lastCopiedSecret !== null && clipboard.readText() === lastCopiedSecret) {
+    clipboard.clear();
+  }
+  lastCopiedSecret = null;
+}
+
+function copySecretTemporarily(secret) {
+  clearCopiedSecret();
+  lastCopiedSecret = secret;
+  clipboard.writeText(secret);
+  clipboardTimer = setTimeout(clearCopiedSecret, CLIPBOARD_CLEAR_MS);
+}
+
+function readSecretFromRequest(workspace, request) {
+  if (!request || typeof request.id !== 'string') throw new Error('Choose a valid Vault entry.');
+  checkPassword(request.password, 1);
+  return workspace.readVaultSecret(request.id, request.password);
+}
+
+function connectBackup(workspace, reminders) {
   const filters = [{ name: 'Tinipigan Desktop Backup', extensions: [BACKUP_EXTENSION] }];
 
-  handle('backup:export', async (password) => {
-    checkPassword(password, 8);
+  handle('backup:export', async (request) => {
+    if (!request || typeof request !== 'object') throw new Error('Invalid backup request.');
+    checkPassword(request.backupPassword, 8);
+    checkPassword(request.masterPassword, 1);
     if (workspace.status() !== 'unlocked') throw new Error('Unlock Tinipigan first.');
+    workspace.verifyPassword(request.masterPassword);
     const date = new Date().toISOString().slice(0, 10);
     const { canceled, filePath } = await dialog.showSaveDialog(window, {
       title: 'Export encrypted backup', filters,
@@ -64,7 +106,7 @@ function connectBackup(workspace) {
     if (extname(filePath).toLowerCase() !== `.${BACKUP_EXTENSION}`) {
       throw new Error('Choose a Tinipigan desktop backup file.');
     }
-    return workspace.exportBackup(filePath, password);
+    return workspace.exportBackup(filePath, request.backupPassword);
   });
 
   handle('backup:restore', async (password) => {
@@ -74,22 +116,42 @@ function connectBackup(workspace) {
       title: 'Choose an encrypted backup', filters, properties: ['openFile'],
     });
     if (canceled || !filePaths[0]) return null;
-    return workspace.restoreBackup(filePaths[0], password);
+    const count = workspace.restoreBackup(filePaths[0], password);
+    reminders.refresh();
+    return count;
   });
 }
 
-function connectWorkspace(workspace) {
+function connectWorkspace(workspace, reminders, lockWorkspace) {
   handle('workspace:status', () => workspace.status());
   handle('workspace:setup', (password) => {
     checkPassword(password, 8);
     workspace.setup(password);
+    reminders.refresh();
   });
   handle('workspace:unlock', (password) => {
     checkPassword(password, 1);
     workspace.unlock(password);
+    reminders.refresh();
   });
-  handle('workspace:lock', () => workspace.lock());
+  handle('workspace:lock', lockWorkspace);
   handle('notes:list', () => workspace.listNotes());
+  handle('tasks:list', () => workspace.listTasks());
+  handle('tasks:save', (task) => {
+    const saved = workspace.saveTask(task);
+    reminders.refresh();
+    return saved;
+  });
+  handle('folders:list', () => workspace.listOrganization());
+  handle('folders:save', (folder) => workspace.saveFolder(folder));
+  handle('folders:move', (move) => workspace.moveFolderItem(move));
+  handle('vault:list', () => workspace.listVaultEntries());
+  handle('vault:save', (entry) => workspace.saveVaultEntry(entry));
+  handle('vault:reveal', (request) => readSecretFromRequest(workspace, request));
+  handle('vault:copy', (request) => {
+    copySecretTemporarily(readSecretFromRequest(workspace, request));
+    return true;
+  });
   handle('notes:save', (note) => {
     if (!note || typeof note.id !== 'string' || note.id.length > 36 ||
         typeof note.title !== 'string' || !note.title.trim() || note.title.length > 300 ||
@@ -112,10 +174,18 @@ if (require('electron-squirrel-startup') || (!verifyStorage && !app.requestSingl
 
     protocol.handle('tinipigan', serveRenderer);
     session.defaultSession.setPermissionRequestHandler((_contents, _permission, allow) => allow(false));
+    if (process.platform === 'win32') app.setAppUserModelId('com.squirrel.tinipigan_desktop.Tinipigan');
 
     const workspace = createWorkspace(app.getPath('userData'));
-    connectWorkspace(workspace);
-    connectBackup(workspace);
+    const reminders = createReminderScheduler(workspace, showTaskNotification);
+    const lockWorkspace = () => {
+      clearCopiedSecret();
+      reminders.stop();
+      workspace.lock();
+    };
+    connectWorkspace(workspace, reminders, lockWorkspace);
+    connectBackup(workspace, reminders);
+    powerMonitor.on('resume', reminders.refresh);
     window = new BrowserWindow({
       width: 1000,
       height: 700,
@@ -128,11 +198,14 @@ if (require('electron-squirrel-startup') || (!verifyStorage && !app.requestSingl
     window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     window.webContents.on('will-navigate', (event) => event.preventDefault());
     window.webContents.on('did-start-navigation', (details) => {
-      if (details.isMainFrame && !details.isSameDocument) workspace.lock();
+      if (details.isMainFrame && !details.isSameDocument) lockWorkspace();
     });
-    window.webContents.on('render-process-gone', () => workspace.lock());
-    window.on('closed', () => workspace.lock());
-    app.on('second-instance', () => window?.focus());
+    window.webContents.on('render-process-gone', lockWorkspace);
+    window.on('closed', lockWorkspace);
+    app.on('second-instance', () => {
+      if (window?.isMinimized()) window.restore();
+      window?.focus();
+    });
     await window.loadURL(`${origin}/`);
   }).catch((error) => {
     console.error(error);

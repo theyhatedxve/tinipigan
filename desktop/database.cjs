@@ -25,4 +25,9 @@ function openEncryptedDatabase(path, password, options = {}) {
   }
 }
 
-module.exports = { openEncryptedDatabase };
+// Open the SQLite cursor only when a caller consumes these rows.
+function* queryRows(db, sql) {
+  yield* db.prepare(sql).iterate();
+}
+
+module.exports = { openEncryptedDatabase, queryRows };

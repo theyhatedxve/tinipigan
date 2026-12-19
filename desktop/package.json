@@ -1,16 +1,16 @@
 {
   "name": "tinipigan-desktop",
   "productName": "Tinipigan",
-  "version": "0.2.0",
+  "version": "1.6.0",
   "description": "Tinipigan for Windows",
   "author": "Tinipigan",
   "private": true,
   "main": "main.cjs",
   "scripts": {
-    "build:web": "node export-web.cjs",
-    "start": "node export-web.cjs && electron-forge start",
-    "package": "node export-web.cjs && electron-forge package",
-    "make": "node export-web.cjs && electron-forge make"
+    "build:web": "npm --prefix tauri run build",
+    "start": "npm --prefix .. run desktop:dev",
+    "package": "npm --prefix tauri run tauri -- build --no-bundle --target x86_64-pc-windows-msvc -- --locked",
+    "make": "npm --prefix .. run desktop:build"
   },
   "dependencies": {
     "better-sqlite3-multiple-ciphers": "13.2.0",

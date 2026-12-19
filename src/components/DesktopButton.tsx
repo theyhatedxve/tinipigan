@@ -1,12 +1,13 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-export function DesktopButton({ title, onPress, disabled = false }: {
+export function DesktopButton({ title, onPress, disabled = false, accessibilityLabel }: {
   title: string;
   onPress: () => void;
   disabled?: boolean;
+  accessibilityLabel?: string;
 }) {
   return (
-    <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [styles.button, (pressed || disabled) && styles.dimmed]}>
       <Text style={styles.label}>{title}</Text>
     </Pressable>
