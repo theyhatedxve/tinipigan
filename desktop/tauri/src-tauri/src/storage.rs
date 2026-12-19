@@ -11,7 +11,8 @@ use std::{
 use zeroize::Zeroizing;
 
 const KEY_FORMAT: &[u8] = b"TINIPIGAN-KEY-1";
-const BACKUP_FORMAT: &[u8] = b"TINIPIGAN-WINDOWS-BACKUP-1";
+const BACKUP_V1: &[u8] = b"TINIPIGAN-WINDOWS-BACKUP-1";
+const BACKUP_FORMAT: &[u8] = b"TINIPIGAN-WINDOWS-BACKUP-2";
 const MAX_RECORD_BYTES: usize = 64 * 1024 * 1024;
 pub const MAX_BACKUP_BYTES: usize = MAX_RECORD_BYTES + 128;
 
@@ -177,16 +178,30 @@ impl Storage {
         Ok(records.count())
     }
 
+    #[cfg(test)]
     pub fn restore(&self, path: &Path, password: &str) -> AppResult<WorkspaceView> {
-        if self.read()?.count() != 0 {
-            return Err("Restore requires an empty workspace.".into());
-        }
+        self.restore_records(&Self::read_backup(path, password)?)
+    }
+
+    pub fn read_backup(path: &Path, password: &str) -> AppResult<Records> {
         let bytes = read_bounded(path, MAX_BACKUP_BYTES)?;
-        let decoded = crypto::open(password, BACKUP_FORMAT, &bytes)?;
+        let format = if bytes.starts_with(BACKUP_V1) {
+            BACKUP_V1
+        } else {
+            BACKUP_FORMAT
+        };
+        let decoded = crypto::open(password, format, &bytes)?;
         let restored: Records =
             serde_json::from_slice(&decoded).map_err(|_| "Invalid backup data.")?;
         restored.validate_backup()?;
-        self.write(&restored)?;
+        Ok(restored)
+    }
+
+    pub fn restore_records(&self, restored: &Records) -> AppResult<WorkspaceView> {
+        if self.read()?.count() != 0 {
+            return Err("Restore requires an empty workspace.".into());
+        }
+        self.write(restored)?;
         Ok(restored.view())
     }
 }

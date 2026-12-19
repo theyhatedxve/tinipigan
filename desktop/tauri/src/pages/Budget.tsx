@@ -1,0 +1,82 @@
+import { useState } from 'react';
+import { Empty, Meter, PageBar, DesignIcon } from '../components/StudioUI';
+import type { EditorProps } from '../components/useDraft';
+import { balance, dateKey, localDate, money, shortDate, type Entry, type Finance } from '../data/studio';
+import { FinanceForm, type FinanceDialog } from './FinanceForm';
+
+export function Budget({ finance, busy, run, error }: Pick<EditorProps, 'busy' | 'run' | 'error'> & { finance: Finance }) {
+  const [period, setPeriod] = useState(dateKey().slice(0, 7));
+  const [filter, setFilter] = useState<'all' | Entry['kind']>('all');
+  const [dialog, setDialog] = useState<FinanceDialog>();
+  const { wallets, ledger, envelopes, goals, bills } = finance;
+  const periodEntries = ledger.filter((entry) => entry.date.startsWith(period));
+  const transactions = periodEntries.filter((entry) => filter === 'all' || entry.kind === filter)
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const walletName = (id: string) => wallets.find((item) => item.id === id)?.name ?? '';
+  const month = localDate(period + '-01').toLocaleDateString('en-PH', { month: 'long', year: 'numeric' });
+
+  return <section className="studio">
+    <PageBar title={<>Budget & Wallets <span className="muted">· {month}</span></>}>
+      <button onClick={() => setDialog({ kind: 'calculator' })}>Spending Calculator</button>
+      <button className="primary" onClick={() => setDialog({ kind: wallets.length ? 'entry' : 'wallet' })}>
+        <DesignIcon name="light-plus" /> {wallets.length ? 'Log Transaction' : 'Add Wallet'}
+      </button>
+    </PageBar>
+    <div className="studio-grid">
+      <div className="studio-main">
+        <div className="section-head">
+          <div><strong className="balance">{money(wallets.reduce((sum, wallet) => sum + balance(wallet, ledger), 0))}</strong>
+            <span className="muted"> across {wallets.length} local wallets</span></div>
+          <button className="link" onClick={() => setDialog({ kind: 'wallet' })}>+ Add Wallet</button>
+        </div>
+        <div className="wallet-grid">{wallets.map((wallet, index) => <button className={'wallet wallet-' + (index % 4)} key={wallet.id}
+          onClick={() => setDialog({ kind: 'wallet', value: wallet })}>
+          <span>{wallet.name}<i /></span><strong>{money(balance(wallet, ledger))}</strong><small>{wallet.kind || 'Local wallet'}</small>
+        </button>)}</div>
+        <section className="zone"><div className="section-head"><h2>Literal Envelopes</h2><button className="link" onClick={() => setDialog({ kind: 'envelope' })}>+ Add Envelope</button></div>
+          <div className="envelope-grid">{envelopes.map((item) => {
+            const spent = periodEntries.filter((entry) => entry.kind === 'expense' && entry.category.trim().toLowerCase() === item.name.trim().toLowerCase())
+              .reduce((sum, entry) => sum + entry.cents, 0);
+            return <button className="envelope" key={item.id} onClick={() => setDialog({ kind: 'envelope', value: item })}>
+              <span>{item.name}<small>{money(spent)} / {money(item.cents)}</small></span><Meter value={spent / item.cents} label={item.name + ' spending'} />
+            </button>;
+          })}</div>
+          {envelopes.length === 0 && <Empty>Set an amount to allocate to a spending category.</Empty>}
+        </section>
+        <section className="zone"><div className="section-head"><h2>Signed Ledger Transactions</h2>
+          <div className="actions"><input aria-label="Ledger month" type="month" value={period} onChange={(event) => { if (event.target.value) setPeriod(event.target.value); }} />
+            <select aria-label="Filter transactions" value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)}>
+              <option value="all">All</option><option value="expense">Expense</option><option value="income">Income</option><option value="transfer">Transfer</option>
+            </select>
+          </div></div>
+          {transactions.length === 0 && <Empty>No matching transactions in {month}.</Empty>}
+          {transactions.map((entry) => <button className="data-row ledger-row" key={entry.id}
+            onClick={() => setDialog({ kind: 'entry', value: entry })}>
+            <time className="muted mono" dateTime={entry.date}>{shortDate(entry.date)}</time><span><strong>{entry.title}</strong>
+              <small>{walletName(entry.walletId)}{entry.targetId ? ' → ' + walletName(entry.targetId) : ''} · {entry.category || entry.kind}</small></span>
+            <strong className={'mono ' + (entry.kind === 'income' ? 'success' : entry.kind === 'transfer' ? 'accent' : '')}>
+              {entry.kind === 'income' ? '+' : entry.kind === 'expense' ? '−' : ''}{money(entry.cents)}</strong>
+          </button>)}
+        </section>
+      </div>
+      <aside className="studio-aside">
+        <section><div className="section-head"><h2>Savings Goals</h2><button className="link" onClick={() => setDialog({ kind: 'goal' })}>+ Add</button></div>
+          {goals.length === 0 && <Empty>No savings goals yet.</Empty>}
+          {goals.map((goal) => <button className="goal" key={goal.id} onClick={() => setDialog({ kind: 'goal', value: goal })}>
+            <span>{goal.name}<strong>{Math.round(goal.savedCents / goal.targetCents * 100)}%</strong></span>
+            <Meter value={goal.savedCents / goal.targetCents} label={goal.name + ' progress'} /><small>{money(goal.savedCents)} / {money(goal.targetCents)}</small>
+          </button>)}
+        </section>
+        <section className="zone"><div className="section-head"><h2>Upcoming Recurring Bills</h2><button className="link" onClick={() => setDialog({ kind: 'bill' })}>+ Add</button></div>
+          {bills.length === 0 && <Empty>No recurring bills yet.</Empty>}
+          {[...bills].sort((a, b) => a.date.localeCompare(b.date)).map((bill) =>
+            <button className="data-row" key={bill.id} onClick={() => setDialog({ kind: 'bill', value: bill })}>
+              <span>{bill.name}<small className={bill.date <= dateKey() ? 'warning-text' : ''}>Due {shortDate(bill.date)}</small></span>
+              <strong className="mono">{money(bill.cents)}</strong>
+            </button>)}
+        </section>
+      </aside>
+    </div>
+    {dialog && <FinanceForm dialog={dialog} finance={finance} busy={busy} run={run} error={error} onClose={() => setDialog(undefined)} />}
+  </section>;
+}

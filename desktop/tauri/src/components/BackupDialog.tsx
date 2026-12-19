@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { errorMessage, workspace, type Workspace } from '../data/workspace';
 
-export function BackupDialog({ canRestore, onRestored, onClose }: {
+export function BackupDialog({ canRestore, initialRestore, onRestored, onExported, onClose }: {
   canRestore: boolean;
+  initialRestore: boolean;
   onRestored: (data: Workspace) => void;
+  onExported: () => void;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [restore, setRestore] = useState(false);
+  const [restore, setRestore] = useState(initialRestore);
+  const [preview, setPreview] = useState<number | null>(null);
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [master, setMaster] = useState('');
@@ -20,6 +23,8 @@ export function BackupDialog({ canRestore, onRestored, onClose }: {
   }, []);
 
   function selectMode(value: boolean) {
+    if (preview !== null) void workspace.resolveBackupPreview(false).catch(() => {});
+    setPreview(null);
     setRestore(value);
     setPassword('');
     setConfirmation('');
@@ -35,15 +40,13 @@ export function BackupDialog({ canRestore, onRestored, onClose }: {
     setMessage('');
     try {
       if (restore) {
-        const restored = await workspace.restoreBackup(password);
-        if (restored) {
-          onRestored(restored);
-          setRestore(false);
-          setMessage('Backup restored.');
-        }
+        setPreview(await workspace.previewBackup(password));
       } else {
         const count = await workspace.exportBackup(password, master);
-        if (count !== null) setMessage(`Exported ${count} records to an encrypted backup.`);
+        if (count !== null) {
+          onExported();
+          setMessage(`Exported ${count} records to an encrypted backup.`);
+        }
       }
     } catch (failure) {
       setError(errorMessage(failure));
@@ -55,10 +58,33 @@ export function BackupDialog({ canRestore, onRestored, onClose }: {
     }
   }
 
+  function close() {
+    if (preview !== null) void workspace.resolveBackupPreview(false).catch(() => {});
+    onClose();
+  }
+
+  async function confirm() {
+    setBusy(true);
+    setError('');
+    try {
+      const restored = await workspace.resolveBackupPreview(true);
+      if (restored) {
+        onRestored(restored);
+        setRestore(false);
+        setMessage('Backup restored.');
+      }
+    } catch (failure) {
+      setError(errorMessage(failure));
+    } finally {
+      setPreview(null);
+      setBusy(false);
+    }
+  }
+
   return (
     <dialog ref={dialog} aria-labelledby="backup-heading" onCancel={(event) => {
       event.preventDefault();
-      if (!busy) onClose();
+      if (!busy) close();
     }}>
       <h2 id="backup-heading">Encrypted backup</h2>
       <div className="actions">
@@ -66,7 +92,10 @@ export function BackupDialog({ canRestore, onRestored, onClose }: {
         <button aria-pressed={restore} disabled={busy || !canRestore} onClick={() => selectMode(true)}>Restore</button>
       </div>
       {!canRestore && <p className="muted">Restore requires an empty workspace.</p>}
-      <form className="fields" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+      {preview !== null ? <div className="fields"><p role="status">Backup verified. Restore {preview} records into this workspace?</p>
+        <div className="actions"><button className="primary" disabled={busy} onClick={() => void confirm()}>Restore Records</button>
+          <button disabled={busy} onClick={close}>Cancel</button></div>
+      </div> : <form className="fields" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
         {!restore && <label>Master password<input type="password" autoComplete="current-password" value={master}
           required maxLength={256} disabled={busy} onChange={(event) => setMaster(event.target.value)} /></label>}
         <label>Backup password<input type="password" autoComplete={restore ? 'off' : 'new-password'} value={password}
@@ -77,11 +106,11 @@ export function BackupDialog({ canRestore, onRestored, onClose }: {
         {message && <p role="status">{message}</p>}
         <div className="actions">
           <button className="primary" disabled={busy || (!restore && password !== confirmation)}>
-            {restore ? 'Choose backup' : 'Save backup'}
+            {restore ? 'Preview backup' : 'Save backup'}
           </button>
-          <button type="button" disabled={busy} onClick={onClose}>Close</button>
+          <button type="button" disabled={busy} onClick={close}>Close</button>
         </div>
-      </form>
+      </form>}
     </dialog>
   );
 }

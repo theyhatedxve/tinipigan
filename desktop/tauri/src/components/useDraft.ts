@@ -4,6 +4,7 @@ import type { Workspace } from '../data/workspace';
 export type EditorProps = {
   selection: string;
   busy: boolean;
+  error: string;
   onDirty: (dirty: boolean) => void;
   run: (operation: () => Promise<Workspace>, applied?: (next: Workspace) => void) => void;
 };

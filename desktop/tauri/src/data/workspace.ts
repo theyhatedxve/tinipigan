@@ -1,13 +1,14 @@
 import { invoke } from '@tauri-apps/api/core';
+import type { Studio } from './studio';
 
 export type Status = 'setup' | 'locked' | 'unlocked';
 export type Note = { id: string; title: string; body: string };
-export type Task = { id: string; title: string; dueDate: string | null; completed: boolean; reminderAt: number | null };
-export type Folder = { id: string; name: string };
-export type ItemType = 'note' | 'task';
+export type Task = { id: string; title: string; dueDate: string | null; completed: boolean; reminderAt: number | null; description?: string; priority?: 'low' | 'medium' | 'high'; inProgress?: boolean };
+export type Folder = { id: string; name: string; color?: number | null };
+export type ItemType = 'note' | 'task' | 'vault';
 export type Membership = { type: ItemType; itemId: string; folderId: string };
-export type VaultEntry = { id: string; title: string; username: string; notes: string };
-export type Workspace = { notes: Note[]; tasks: Task[]; folders: Folder[]; memberships: Membership[]; vault: VaultEntry[] };
+export type VaultEntry = { id: string; title: string; username: string; notes: string; website?: string; tag?: string };
+export type Workspace = { notes: Note[]; tasks: Task[]; folders: Folder[]; memberships: Membership[]; vault: VaultEntry[]; studio: Studio };
 
 export const workspace = {
   status: () => invoke<Status>('workspace_status'),
@@ -23,7 +24,10 @@ export const workspace = {
   copy: (id: string, password: string) => invoke<void>('copy_secret', { id, password }),
   exportBackup: (password: string, masterPassword: string) =>
     invoke<number | null>('export_backup', { password, masterPassword }),
-  restoreBackup: (password: string) => invoke<Workspace | null>('restore_backup', { password }),
+  previewBackup: (password: string) => invoke<number | null>('preview_backup', { password }),
+  resolveBackupPreview: (restore: boolean) => invoke<Workspace | null>('resolve_backup_preview', { restore }),
+  exportVaultCsv: (password: string) => invoke<number | null>('export_vault_csv', { password }),
+  clearWorkspace: (password: string, confirmation: string) => invoke<void>('clear_workspace', { password, confirmation }),
 };
 
 export function errorMessage(error: unknown): string {

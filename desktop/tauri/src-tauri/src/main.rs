@@ -2,12 +2,15 @@
 
 mod commands;
 mod crypto;
+mod finance;
 mod records;
 mod runtime;
 mod storage;
 mod storage_check;
+mod studio;
 #[cfg(test)]
 mod tests;
+mod vault_tools;
 
 use runtime::Runtime;
 use std::sync::Mutex;
@@ -75,7 +78,12 @@ fn main() {
             commands::reveal_secret,
             commands::copy_secret,
             commands::export_backup,
-            commands::restore_backup,
+            commands::change_studio,
+            commands::copy_generated,
+            commands::preview_backup,
+            commands::resolve_backup_preview,
+            vault_tools::export_vault_csv,
+            vault_tools::clear_workspace,
         ])
         .build(tauri::generate_context!())
         .expect("Could not initialize Tinipigan")

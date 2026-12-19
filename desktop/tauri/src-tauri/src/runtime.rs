@@ -1,4 +1,4 @@
-use crate::{crypto::AppResult, storage::Storage};
+use crate::{crypto::AppResult, records::Records, storage::Storage};
 use std::{
     path::PathBuf,
     sync::Mutex,
@@ -11,6 +11,7 @@ use zeroize::Zeroizing;
 
 pub struct Runtime {
     pub storage: Storage,
+    pub backup_preview: Option<(Records, Instant)>,
     copied: Option<(Zeroizing<String>, Instant)>,
     next_reminder: Option<u64>,
 }
@@ -19,6 +20,7 @@ impl Runtime {
     pub fn new(path: PathBuf) -> Self {
         Self {
             storage: Storage::new(path),
+            backup_preview: None,
             copied: None,
             next_reminder: None,
         }
@@ -26,6 +28,7 @@ impl Runtime {
 
     pub fn lock(&mut self, app: &AppHandle) {
         self.storage.lock();
+        self.backup_preview = None;
         self.next_reminder = None;
         self.clear_clipboard(app);
     }
@@ -103,6 +106,13 @@ impl Runtime {
     }
 
     fn tick(&mut self, app: &AppHandle) {
+        if self
+            .backup_preview
+            .as_ref()
+            .is_some_and(|(_, expires)| Instant::now() >= *expires)
+        {
+            self.backup_preview = None;
+        }
         if self
             .copied
             .as_ref()

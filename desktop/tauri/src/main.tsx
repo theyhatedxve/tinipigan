@@ -1,146 +1,169 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import { listen } from '@tauri-apps/api/event';
-import { Archive, FileText, FolderOpen, ListTodo, Lock, Shield } from 'lucide-react';
+import '@fontsource-variable/plus-jakarta-sans';
+import '@fontsource-variable/jetbrains-mono';
 import { BackupDialog } from './components/BackupDialog';
+import { Navigation, type Tab } from './components/Navigation';
+import { StudioDialog } from './components/StudioUI';
 import { errorMessage, workspace, type Status, type Workspace } from './data/workspace';
+import { Budget } from './pages/Budget';
+import { Calendar } from './pages/Calendar';
+import { CommandCenter } from './pages/CommandCenter';
 import { Folders } from './pages/Folders';
+import { Generator } from './pages/Generator';
+import { Medicine } from './pages/Medicine';
 import { Notes } from './pages/Notes';
+import { Settings, accents, type Accent } from './pages/Settings';
 import { Tasks } from './pages/Tasks';
+import { Unlock } from './pages/Unlock';
 import { Vault } from './pages/Vault';
-import logo from '../src-tauri/icons/64x64.png';
 import './styles.css';
-
-const tabs = [
-  { name: 'Notes', icon: FileText }, { name: 'Tasks', icon: ListTodo },
-  { name: 'Folders', icon: FolderOpen }, { name: 'Vault', icon: Shield },
-] as const;
-type Tab = (typeof tabs)[number]['name'];
+import './studios.css';
 
 function App() {
   const [status, setStatus] = useState<Status>();
   const [data, setData] = useState<Workspace>();
-  const [tab, setTab] = useState<Tab>('Notes');
+  const [tab, setTab] = useState<Tab>('Home');
   const [selection, setSelection] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmation, setConfirmation] = useState('');
+  const [route, setRoute] = useState(0);
+  const [seed, setSeed] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const [backupOpen, setBackupOpen] = useState(false);
+  const [backupMode, setBackupMode] = useState<'export' | 'restore'>();
+  const [quick, setQuick] = useState(false);
+  const [dark, setDark] = useState(() => localStorage.getItem('desktop-theme') === 'dark');
+  const [accent, setAccent] = useState<Accent>(() => accents.find(([name]) => name === localStorage.getItem('desktop-accent'))?.[0] ?? 'Purple');
+  const [idle, setIdle] = useState(() => Number(localStorage.getItem('desktop-idle')) || 0);
+  const [lastBackup, setLastBackup] = useState(() => localStorage.getItem('desktop-last-backup') ?? '');
 
   useEffect(() => {
     workspace.status().then(setStatus).catch((failure) => setError(errorMessage(failure)));
   }, []);
+  useEffect(() => {
+    localStorage.setItem('desktop-theme', dark ? 'dark' : 'light');
+    localStorage.setItem('desktop-accent', accent);
+    localStorage.setItem('desktop-idle', String(idle));
+    localStorage.setItem('desktop-last-backup', lastBackup);
+  }, [dark, accent, idle, lastBackup]);
 
   async function run<T>(operation: () => Promise<T>, applied: (value: T) => void) {
     if (busy) return;
     setBusy(true);
     setError('');
-    try {
-      applied(await operation());
-    } catch (failure) {
-      setError(errorMessage(failure));
-    } finally {
-      setBusy(false);
-    }
+    try { applied(await operation()); }
+    catch (failure) { setError(errorMessage(failure)); }
+    finally { setBusy(false); }
   }
 
-  const goTo = useCallback((next: Tab, id = '') => {
+  const goTo = useCallback((next: Tab, id = '', password = '') => {
+    if (next === tab && !id) return;
     if (dirty && !window.confirm('Discard unsaved changes?')) return;
+    setError('');
+    setSeed(password);
     setTab(next);
     setSelection(id);
+    setRoute((previous) => previous + 1);
     setDirty(false);
-  }, [dirty]);
+    setQuick(false);
+  }, [dirty, tab]);
 
   useEffect(() => {
     if (status !== 'unlocked') return;
     let active = true;
     const subscription = listen('open-tasks', () => {
-      if (active && !busy && !backupOpen && tab !== 'Tasks') goTo('Tasks');
+      if (active && !busy && !backupMode && tab !== 'Tasks') goTo('Tasks');
     }).catch(() => undefined);
     return () => {
       active = false;
-      void subscription.then((unlisten) => unlisten?.());
+      void subscription.then((unlisten) => unlisten?.()).catch(() => {});
     };
-  }, [status, busy, backupOpen, tab, goTo]);
+  }, [status, busy, backupMode, tab, goTo]);
 
-  function lock() {
-    if (dirty && !window.confirm('Lock and discard unsaved changes?')) return;
-    void run(workspace.lock, () => {
+  const lock = useCallback(async () => {
+    try {
+      await workspace.lock();
       setData(undefined);
       setStatus('locked');
-      setBackupOpen(false);
-      setTab('Notes');
+      setTab('Home');
       setSelection('');
-    });
+      setSeed('');
+      setError('');
+      setDirty(false);
+      setBackupMode(undefined);
+      setQuick(false);
+    } catch (failure) { setError(errorMessage(failure)); }
+  }, []);
+
+  useEffect(() => {
+    if (status !== 'unlocked' || !idle || busy || backupMode) return;
+    let timer: number;
+    const reset = () => { window.clearTimeout(timer); timer = window.setTimeout(() => void lock(), idle * 60000); };
+    window.addEventListener('pointerdown', reset);
+    window.addEventListener('keydown', reset);
+    reset();
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('pointerdown', reset);
+      window.removeEventListener('keydown', reset);
+    };
+  }, [status, idle, lock, busy, backupMode]);
+
+  function backup(restore = false) {
+    if (dirty && !window.confirm('Open Backup while there are unsaved edits?')) return;
+    setBackupMode(restore ? 'restore' : 'export');
   }
 
   const editor = {
-    selection, busy, onDirty: setDirty,
+    selection, busy, error, onDirty: setDirty,
     run: (operation: () => Promise<Workspace>, applied?: (next: Workspace) => void) => {
       void run(operation, (next) => { setData(next); applied?.(next); });
     },
   };
-  return (
-    <>
-      <header>
-        <img src={logo} alt="" width="34" height="34" />
-        <h1>Tinipigan</h1>
-        {status === 'unlocked' && <>
-          <nav aria-label="Workspace">
-            {tabs.map(({ name, icon: Icon }) => <button key={name} aria-current={tab === name ? 'page' : undefined}
-              disabled={busy} onClick={() => { if (tab !== name) goTo(name); }}><Icon size={16} aria-hidden /> {name}</button>)}
-          </nav>
-          <button disabled={busy || dirty} onClick={() => setBackupOpen(true)}><Archive size={16} aria-hidden /> Backup</button>
-          <button disabled={busy} onClick={lock}><Lock size={16} aria-hidden /> Lock</button>
-        </>}
-      </header>
-      {error && <p className="error" role="alert">{error}</p>}
-      {!status && !error && <p className="loading">Opening Tinipigan…</p>}
-      {(status === 'setup' || status === 'locked') && (
-        <main className="auth">
-          <h2>{status === 'setup' ? 'Set up your workspace' : 'Unlock your workspace'}</h2>
-          <form className="fields" onSubmit={(event) => {
-            event.preventDefault();
-            if (status === 'setup' && password !== confirmation) {
-              setError('Enter matching master passwords.');
-              return;
-            }
-            void run(async () => {
-              try {
-                const opened = await workspace.open(password, status === 'setup');
-                setStatus('unlocked');
-                return opened;
-              } catch (failure) {
-                setStatus(await workspace.status().catch(() => status));
-                throw failure;
-              } finally {
-                setPassword('');
-                setConfirmation('');
-              }
-            }, setData);
-          }}>
-            <label>Master password<input type="password" value={password} required maxLength={256}
-              autoComplete={status === 'setup' ? 'new-password' : 'current-password'} minLength={status === 'setup' ? 8 : 1}
-              disabled={busy} onChange={(event) => setPassword(event.target.value)} /></label>
-            {status === 'setup' && <label>Confirm master password<input type="password" value={confirmation}
-              autoComplete="new-password" required maxLength={256} minLength={8} disabled={busy}
-              onChange={(event) => setConfirmation(event.target.value)} /></label>}
-            <button className="primary" disabled={busy}>{busy ? 'Opening…' : status === 'setup' ? 'Create workspace' : 'Unlock'}</button>
-          </form>
-        </main>
-      )}
-      {status === 'unlocked' && data && <main className="content">
-        {tab === 'Notes' && <Notes key={selection} records={data.notes} {...editor} />}
-        {tab === 'Tasks' && <Tasks key={selection} records={data.tasks} {...editor} />}
-        {tab === 'Folders' && <Folders data={data} {...editor} openItem={(type, id) => goTo(type === 'note' ? 'Notes' : 'Tasks', id)} />}
-        {tab === 'Vault' && <Vault records={data.vault} {...editor} />}
-        {backupOpen && <BackupDialog onRestored={setData} onClose={() => setBackupOpen(false)}
-          canRestore={data.notes.length + data.tasks.length + data.folders.length + data.vault.length === 0} />}
-      </main>}
-    </>
-  );
+  const accentColor = accents.find(([name]) => name === accent)?.[1];
+  const setup = status === 'setup';
+  if (setup || status === 'locked') return <Unlock setup={setup} busy={busy} error={error} submit={(password) =>
+    run(async () => {
+      try { return await workspace.open(password, setup); }
+      catch (failure) {
+        setStatus(await workspace.status().catch(() => status));
+        throw failure;
+      }
+    }, (opened) => { setData(opened); setStatus('unlocked'); })} />;
+  if (!data) return <main className="unlock-screen"><p role={error ? 'alert' : 'status'}>{error || 'Opening Tinipigan…'}</p></main>;
+  const canRestore = data.notes.length + data.tasks.length + data.folders.length + data.vault.length
+    + data.studio.finance.wallets.length + data.studio.finance.envelopes.length + data.studio.finance.goals.length
+    + data.studio.finance.bills.length + data.studio.events.length + data.studio.medicines.length === 0;
+  return <div className={'app-shell' + (tab === 'Settings' ? ' settings-shell' : '')} data-theme={dark ? 'dark' : 'light'}
+    style={{ '--accent-choice': accentColor } as CSSProperties}>
+    {tab !== 'Settings' && <Navigation active={tab} data={data} busy={busy} onGo={goTo} onLock={() => {
+      if (!dirty || window.confirm('Lock and discard unsaved changes?')) void lock();
+    }} />}
+    <main className="app-content">
+      {error && <p className="error app-error" role="alert">{error}</p>}
+      {tab === 'Home' && <CommandCenter data={data} {...editor} onGo={goTo} backup={() => backup()} quick={() => setQuick(true)} idle={idle} lastBackup={lastBackup} />}
+      {tab === 'Budget' && <Budget finance={data.studio.finance} {...editor} />}
+      {tab === 'Medicine' && <Medicine studio={data.studio} {...editor} />}
+      {tab === 'Calendar' && <Calendar data={data} {...editor} onTask={(id) => goTo('Tasks', id || 'new')} />}
+      {tab === 'Notes' && <Notes key={route} data={data} {...editor} />}
+      {tab === 'Tasks' && <Tasks key={route} records={data.tasks} {...editor} />}
+      {tab === 'Folders' && <Folders key={route} data={data} {...editor}
+        openItem={(type, id) => goTo(type === 'note' ? 'Notes' : type === 'vault' ? 'Vault' : 'Tasks', id)} />}
+      {tab === 'Vault' && <Vault key={route} data={data} {...editor} seed={seed} clearSeed={() => setSeed('')} />}
+      {tab === 'Generator' && <Generator onUseInVault={(password) => goTo('Vault', 'new', password)} />}
+      {tab === 'Settings' && <Settings dark={dark} accent={accent} idle={idle} activity={data.studio.activity}
+        setDark={setDark} setAccent={setAccent} setIdle={setIdle} backup={backup} canRestore={canRestore}
+        onReset={() => void lock()} onBack={() => goTo('Home')} />}
+      {quick && <StudioDialog title="Quick Capture" busy={busy} onClose={() => setQuick(false)}>
+        <div className="actions"><button onClick={() => goTo('Notes', 'new')}>New Note</button>
+          <button onClick={() => goTo('Tasks', 'new')}>New Task</button>
+          <button onClick={() => goTo('Vault', 'new')}>New Vault Login</button></div>
+      </StudioDialog>}
+      {backupMode && <BackupDialog initialRestore={backupMode === 'restore'} onRestored={setData} onClose={() => setBackupMode(undefined)}
+        onExported={() => setLastBackup(new Date().toLocaleDateString('en-PH', { month: 'short', day: 'numeric' }))} canRestore={canRestore} />}
+    </main>
+  </div>;
 }
 
 createRoot(document.getElementById('root')!).render(<App />);
