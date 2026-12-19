@@ -1,5 +1,5 @@
 import { gcm } from '@noble/ciphers/aes.js';
-import { pbkdf2 } from '@noble/hashes/pbkdf2.js';
+import { pbkdf2Async } from '@noble/hashes/pbkdf2.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js';
 import * as Crypto from 'expo-crypto';
@@ -35,8 +35,7 @@ async function deriveWrappingKey(
   salt: Uint8Array,
   iterations: number
 ): Promise<Uint8Array> {
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  return pbkdf2(sha256, password, salt, {
+  return pbkdf2Async(sha256, password, salt, {
     c: iterations,
     dkLen: KEY_BYTES,
   });
@@ -45,7 +44,8 @@ async function deriveWrappingKey(
 // Encrypt the database key using the user's master password.
 export async function wrapDatabaseKey(
   dbKeyHex: string,
-  password: string
+  password: string,
+  iterations = PBKDF2_ITERATIONS
 ): Promise<WrappedKeyEnvelope> {
   if (!isValidDatabaseKeyHex(dbKeyHex)) {
     throw new Error('Invalid database key format.');
@@ -53,7 +53,7 @@ export async function wrapDatabaseKey(
 
   const salt = await Crypto.getRandomBytesAsync(SALT_BYTES);
   const nonce = await Crypto.getRandomBytesAsync(NONCE_BYTES);
-  const wrappingKey = await deriveWrappingKey(password, salt, PBKDF2_ITERATIONS);
+  const wrappingKey = await deriveWrappingKey(password, salt, iterations);
 
   const plaintext = hexToBytes(dbKeyHex);
   const ciphertext = gcm(wrappingKey, nonce).encrypt(plaintext);
@@ -63,7 +63,7 @@ export async function wrapDatabaseKey(
   return {
     version: 1,
     kdf: KDF_ALGORITHM,
-    iterations: PBKDF2_ITERATIONS,
+    iterations,
     saltHex: bytesToHex(salt),
     nonceHex: bytesToHex(nonce),
     ciphertextHex: bytesToHex(ciphertext),

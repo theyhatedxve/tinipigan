@@ -7,9 +7,10 @@ import {
   DEFAULT_APP_PREFERENCES,
   saveAppPreferences,
 } from '../settings/settingsRepository';
+import type { SecurityQuestion } from './passwordRecovery';
 import { MIN_PASSWORD_LENGTH } from './authService';
 
-export type SetupStep = 'profile' | 'password';
+export type SetupStep = 'profile' | 'password' | 'question';
 
 export function computeProfileInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -35,7 +36,7 @@ export function getPasswordStrength(password: string): {
   return { score, label: labels[score] ?? 'Strong' };
 }
 
-// Two-step onboarding: Step 1 Profile -> Step 2 Master Password.
+// Keep onboarding secrets in memory until the last step.
 export function useSetupPasswordForm() {
   const { biometricAvailable, setupPassword } = useAuth();
   const { reloadPreferences } = usePreferences();
@@ -122,7 +123,7 @@ export function useSetupPasswordForm() {
     }
   }
 
-  async function handleSubmit() {
+  function continueToQuestion() {
     if (isLoading) return;
     setPasswordError(null);
     setConfirmError(null);
@@ -138,8 +139,15 @@ export function useSetupPasswordForm() {
       return;
     }
 
+    setShowPassword(false);
+    setStep('question');
+  }
+
+  async function handleSubmit(questions: SecurityQuestion[]) {
+    if (isLoading) return;
+    setErrorMessage(null);
     setIsLoading(true);
-    const result = await setupPassword(password, enableBio);
+    const result = await setupPassword(password, enableBio, questions);
 
     if (!result.ok) {
       setIsLoading(false);
@@ -187,6 +195,7 @@ export function useSetupPasswordForm() {
     passwordError,
     confirmError,
     errorMessage,
+    continueToQuestion,
     handleSubmit,
   };
 }
@@ -238,6 +247,7 @@ export function useUnlockForm() {
     setPassword,
     isLoading,
     errorMessage,
+    clearError: () => setErrorMessage(null),
     handlePasswordUnlock,
     handleBiometricUnlock,
   };

@@ -14,6 +14,7 @@ import {
   unlockWithBiometrics,
   unlockWithPassword,
 } from '../logic/auth/authService';
+import type { SecurityQuestion } from '../logic/auth/passwordRecovery';
 import { shouldLockAfterBackground } from '../logic/auth/lockPolicy';
 import { reconcileRemindersOnUnlock } from '../logic/notifications/reconcileOnUnlock';
 import { ok, type ActionResult } from '../logic/utils/result';
@@ -27,7 +28,8 @@ export type AuthContextValue = {
   biometricEnabled: boolean;
   setupPassword: (
     password: string,
-    optInBiometrics: boolean
+    optInBiometrics: boolean,
+    questions: SecurityQuestion[]
   ) => Promise<ActionResult<void>>;
   unlockPassword: (password: string) => Promise<ActionResult<void>>;
   unlockBiometrics: () => Promise<ActionResult<void>>;
@@ -112,9 +114,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function setupPassword(
     password: string,
-    optInBiometrics: boolean
+    optInBiometrics: boolean,
+    questions: SecurityQuestion[]
   ): Promise<ActionResult<void>> {
-    const result = await setupMasterPassword(password);
+    const result = await setupMasterPassword(password, questions);
     if (!result.ok) return result;
 
     if (optInBiometrics) {

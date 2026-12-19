@@ -16,6 +16,8 @@ import { usePreferences } from '../context/PreferencesContext';
 import { useUnlockForm } from '../logic/auth/useAuthForms';
 import { getSetupAuthStyles } from '../styles/auth.styles';
 
+import { SecurityQuestionScreen } from './SecurityQuestionScreen';
+
 const APP_ICON = require('../../assets/analytics-ribbon-icon.png');
 
 export function UnlockScreen() {
@@ -29,9 +31,23 @@ export function UnlockScreen() {
     setPassword,
     isLoading,
     errorMessage,
+    clearError,
     handlePasswordUnlock,
     handleBiometricUnlock,
   } = useUnlockForm();
+
+  const [recovering, setRecovering] = useState(false);
+  const [notice, setNotice] = useState('');
+  if (recovering) {
+    return (
+      <SecurityQuestionScreen
+        onBack={(message) => {
+          setNotice(message ?? '');
+          setRecovering(false);
+        }}
+      />
+    );
+  }
 
   const firstName = preferences.displayName.trim().split(/\s+/)[0];
 
@@ -76,6 +92,9 @@ export function UnlockScreen() {
 
             {/* Overlapping Elevated Unlock Sheet */}
             <View style={styles.unlockSheetWrap}>
+              {notice && !errorMessage ? (
+                <Text accessibilityLiveRegion="polite" style={styles.sectionSubtitle}>{notice}</Text>
+              ) : null}
               {errorMessage ? (
                 <View style={styles.errorBanner} accessibilityRole="alert">
                   <Text style={styles.errorBannerText}>{errorMessage}</Text>
@@ -167,6 +186,20 @@ export function UnlockScreen() {
                   <Text style={styles.primaryButtonLabel}>
                     {isLoading ? 'Unlocking…' : 'Unlock'}
                   </Text>
+                </Pressable>
+
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={isLoading}
+                  style={[styles.secondaryChipBtn, { justifyContent: 'center', minHeight: 48 }]}
+                  onPress={() => {
+                    setPassword('');
+                    setShowPassword(false);
+                    clearError();
+                    setRecovering(true);
+                  }}
+                >
+                  <Text style={styles.secondaryChipText}>Forgot master password?</Text>
                 </Pressable>
 
                 {biometricEnabled ? (

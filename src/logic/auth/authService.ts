@@ -4,6 +4,8 @@ import * as Crypto from 'expo-crypto';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as Notifications from 'expo-notifications';
 
+import { MIN_PASSWORD_LENGTH } from './lockPolicy';
+import { createRecovery, savedQuestions, type SecurityQuestion } from './passwordRecovery';
 import { createRecordId } from '../utils/id';
 
 import {
@@ -28,7 +30,7 @@ import {
 } from '../database/connection';
 import { fail, ok, type ActionResult } from '../utils/result';
 
-export const MIN_PASSWORD_LENGTH = 8;
+export { MIN_PASSWORD_LENGTH };
 
 let sessionDbKeyHex: string | null = null;
 
@@ -44,24 +46,27 @@ export async function hasCompletedAuthSetup(): Promise<boolean> {
 }
 
 export async function setupMasterPassword(
-  password: string
+  password: string,
+  questions: SecurityQuestion[]
 ): Promise<ActionResult<void>> {
   if (password.length < MIN_PASSWORD_LENGTH) {
     return fail(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
   }
 
-  if (await hasCompletedAuthSetup()) {
-    return fail('Password is already set up.');
-  }
-
   try {
-    await resetOrphanedDatabase();
+    if (await hasCompletedAuthSetup()) {
+      return fail('Password is already set up.');
+    }
     const dbKeyHex = await generateDatabaseKeyHex();
     const envelope = await wrapDatabaseKey(dbKeyHex, password);
+    const recovery = await createRecovery(dbKeyHex, password, questions);
+    if (!recovery.ok) return recovery;
+
+    await resetOrphanedDatabase();
     const dbResult = await openEncryptedDatabase(dbKeyHex);
     if (!dbResult.ok) return dbResult;
 
-    await savePasswordEnvelope(envelope);
+    await savePasswordEnvelope({ ...envelope, recovery: recovery.data });
     sessionDbKeyHex = dbKeyHex;
     return ok();
   } catch {
@@ -184,7 +189,14 @@ export async function changeMasterPassword(
 
   try {
     const newEnvelope = await wrapDatabaseKey(sessionDbKeyHex, newPassword);
-    await savePasswordEnvelope(newEnvelope);
+    const previous = await loadPasswordEnvelope();
+    if (!previous || !sessionDbKeyHex) return fail('Unlock Tinipigan first.');
+    if (savedQuestions(previous.recovery).some(question =>
+      question.toLowerCase().includes(newPassword.trim().toLowerCase())
+    )) {
+      return fail('Choose a password that does not appear in the security question.');
+    }
+    await savePasswordEnvelope({ ...newEnvelope, recovery: previous.recovery });
 
     await runSessionWrite(async (db) => {
       await db.runAsync(

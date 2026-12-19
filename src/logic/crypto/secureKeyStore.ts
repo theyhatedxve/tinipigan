@@ -1,6 +1,16 @@
 import * as SecureStore from 'expo-secure-store';
 import type { WrappedKeyEnvelope } from './keyDerivation';
 
+export type StoredRecovery = (
+  | { question: string }
+  | { questions: string[] }
+) & { wrappedKey: WrappedKeyEnvelope };
+
+export type PasswordEnvelope = WrappedKeyEnvelope & {
+  recovery?: StoredRecovery;
+};
+
+const RETRY_KEY = 'tinipigan_recovery_retry';
 const PASSWORD_ENVELOPE_KEY = 'tinipigan_pwd_envelope_v1';
 const BIOMETRIC_DB_KEY = 'tinipigan_bio_dbkey_v1';
 const BIOMETRIC_FLAG_KEY = 'tinipigan_bio_enabled_v1';
@@ -10,7 +20,7 @@ const BASE_STORE_OPTIONS: SecureStore.SecureStoreOptions = {
 };
 
 export async function savePasswordEnvelope(
-  envelope: WrappedKeyEnvelope
+  envelope: PasswordEnvelope
 ): Promise<void> {
   await SecureStore.setItemAsync(
     PASSWORD_ENVELOPE_KEY,
@@ -19,7 +29,7 @@ export async function savePasswordEnvelope(
   );
 }
 
-export async function loadPasswordEnvelope(): Promise<WrappedKeyEnvelope | null> {
+export async function loadPasswordEnvelope(): Promise<PasswordEnvelope | null> {
   const raw = await SecureStore.getItemAsync(
     PASSWORD_ENVELOPE_KEY,
     BASE_STORE_OPTIONS
@@ -31,7 +41,7 @@ export async function loadPasswordEnvelope(): Promise<WrappedKeyEnvelope | null>
     return null;
   }
 
-  return parsed as WrappedKeyEnvelope;
+  return parsed as PasswordEnvelope;
 }
 
 export async function saveBiometricDatabaseKey(dbKeyHex: string): Promise<void> {
@@ -56,7 +66,25 @@ export async function clearBiometricDatabaseKey(): Promise<void> {
   await SecureStore.deleteItemAsync(BIOMETRIC_FLAG_KEY, BASE_STORE_OPTIONS);
 }
 
+export async function readRecoveryAttempts(): Promise<{ count: number; until: number }> {
+  const previous = await SecureStore.getItemAsync(RETRY_KEY, BASE_STORE_OPTIONS);
+  return previous ? JSON.parse(previous) : { count: 0, until: 0 };
+}
+
+export async function saveRecoveryAttempts(count: number, until: number) {
+  await SecureStore.setItemAsync(
+    RETRY_KEY,
+    JSON.stringify({ count, until }),
+    BASE_STORE_OPTIONS
+  );
+}
+
+export async function clearRecoveryAttempts() {
+  await SecureStore.deleteItemAsync(RETRY_KEY, BASE_STORE_OPTIONS);
+}
+
 export async function clearPasswordEnvelope(): Promise<void> {
+  await clearRecoveryAttempts();
   await SecureStore.deleteItemAsync(PASSWORD_ENVELOPE_KEY, BASE_STORE_OPTIONS);
 }
 
