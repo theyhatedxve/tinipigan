@@ -6,10 +6,17 @@ use uuid::Uuid;
 use zeroize::Zeroize;
 
 #[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Note {
     pub id: String,
     pub title: String,
     pub body: String,
+    #[serde(default)]
+    pub is_pinned: bool,
+    #[serde(default)]
+    pub created_at: Option<u64>,
+    #[serde(default)]
+    pub updated_at: Option<u64>,
 }
 
 #[derive(Clone, Deserialize, Serialize)]

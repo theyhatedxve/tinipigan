@@ -2,7 +2,14 @@ import { invoke } from '@tauri-apps/api/core';
 import type { Studio } from './studio';
 
 export type Status = 'setup' | 'locked' | 'unlocked';
-export type Note = { id: string; title: string; body: string };
+export type Note = {
+  id: string;
+  title: string;
+  body: string;
+  isPinned?: boolean;
+  createdAt?: number | null;
+  updatedAt?: number | null;
+};
 export type Task = { id: string; title: string; dueDate: string | null; completed: boolean; reminderAt: number | null; description?: string; priority?: 'low' | 'medium' | 'high'; inProgress?: boolean };
 export type Folder = { id: string; name: string; color?: number | null };
 export type ItemType = 'note' | 'task' | 'vault';
@@ -15,6 +22,7 @@ export const workspace = {
   open: (password: string, setup: boolean) => invoke<Workspace>('open_workspace', { password, setup }),
   lock: () => invoke<void>('lock_workspace'),
   saveNote: (note: Note) => invoke<Workspace>('save_note', { note }),
+  deleteNote: (id: string) => invoke<Workspace>('delete_note', { id }),
   saveTask: (task: Task) => invoke<Workspace>('save_task', { task }),
   saveFolder: (folder: Folder) => invoke<Workspace>('save_folder', { folder }),
   moveItem: (type: ItemType, itemId: string, folderId: string | null) =>

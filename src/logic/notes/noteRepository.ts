@@ -3,8 +3,8 @@ import { getActiveDatabase } from '../database/connection';
 import { createRecordId } from '../utils/id';
 import { fail, ok, type ActionResult } from '../utils/result';
 
-export const MAX_NOTE_TITLE_LENGTH = 300;
-export const MAX_NOTE_BODY_LENGTH = 200_000;
+import { MAX_NOTE_BODY_LENGTH, MAX_NOTE_TITLE_LENGTH } from './noteFormat';
+export { MAX_NOTE_BODY_LENGTH, MAX_NOTE_TITLE_LENGTH };
 
 export type NoteFormat = 'markdown' | 'plain';
 

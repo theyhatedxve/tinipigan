@@ -13,6 +13,9 @@ pub fn verify() -> AppResult<()> {
             id: uuid::Uuid::new_v4().to_string(),
             title: "Storage check".into(),
             body: "Packaged SQLCipher check".into(),
+            is_pinned: false,
+            created_at: None,
+            updated_at: None,
         });
         Ok(())
     })?;

@@ -1,3 +1,9 @@
+import {
+  addMinor,
+  formatMinorToMoney,
+  parseMoneyInputToMinor,
+  subtractMinor,
+} from '@mobile-logic/finance/moneyMath';
 import { invoke } from '@tauri-apps/api/core';
 import type { Workspace } from './workspace';
 
@@ -20,9 +26,11 @@ type StudioChange = { type: 'finance'; value: FinanceChange } | { type: 'medicat
 export const changeStudio = (change: StudioChange) => invoke<Workspace>('change_studio', { change });
 export const copyText = (value: string) => invoke<void>('copy_generated', { value });
 
-const moneyFormatter = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
-export const money = (cents: number) => moneyFormatter.format(cents / 100);
-export const centsFrom = (value: string) => Math.round(Number(value) * 100);
+export const money = (cents: number) => formatMinorToMoney(cents, 'PHP');
+export const centsFrom = (value: string) => {
+  const parsed = parseMoneyInputToMinor(value, true, 'PHP');
+  return parsed.ok ? parsed.data : NaN;
+};
 export function dateKey(date = new Date()) {
   const clock = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
   return clock.toISOString().slice(0, 10);
@@ -33,9 +41,13 @@ export function localDate(value: string) {
 export const shortDate = (value: string) => localDate(value).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' });
 export function balance(wallet: Wallet, entries: Entry[]) {
   return entries.reduce((amount, entry) => {
-    if (entry.targetId === wallet.id) return amount + entry.cents;
+    if (entry.targetId === wallet.id) {
+      const next = addMinor(amount, entry.cents);
+      return next.ok ? next.data : amount;
+    }
     if (entry.walletId !== wallet.id) return amount;
-    return amount + (entry.kind === 'income' ? entry.cents : -entry.cents);
+    const next = entry.kind === 'income' ? addMinor(amount, entry.cents) : subtractMinor(amount, entry.cents);
+    return next.ok ? next.data : amount;
   }, wallet.openingCents);
 }
 export function scheduled(studio: Studio, date = dateKey()) {

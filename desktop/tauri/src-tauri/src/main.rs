@@ -71,6 +71,7 @@ fn main() {
             commands::open_workspace,
             commands::lock_workspace,
             commands::save_note,
+            commands::delete_note,
             commands::save_task,
             commands::save_folder,
             commands::move_item,

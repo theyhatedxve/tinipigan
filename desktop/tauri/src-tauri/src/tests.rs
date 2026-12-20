@@ -27,6 +27,9 @@ fn authenticated_backup_round_trip_preserves_notes_folders_and_vault() {
                 id: note_id.clone(),
                 title: "Note".into(),
                 body: "Body".into(),
+                is_pinned: false,
+                created_at: None,
+                updated_at: None,
             });
             records.folders.push(Folder {
                 id: folder_id.clone(),

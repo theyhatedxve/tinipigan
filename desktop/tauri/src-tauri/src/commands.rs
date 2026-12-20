@@ -55,13 +55,54 @@ pub fn lock_workspace(app: AppHandle, state: StateHandle<'_>) -> AppResult<()> {
     })
 }
 
+fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_millis() as u64)
+        .unwrap_or(0)
+}
+
 #[tauri::command]
 pub async fn save_note(state: StateHandle<'_>, mut note: Note) -> AppResult<WorkspaceView> {
     note.validate()?;
     with_runtime(&state, |runtime| {
         runtime.storage.update(|records| {
+            let now = now_ms();
+            let is_new = note.id.is_empty();
+            let existing_created = records
+                .notes
+                .iter()
+                .find(|record| record.id == note.id)
+                .and_then(|record| record.created_at);
+            note.created_at = existing_created.or(Some(now));
+            note.updated_at = Some(now);
             upsert(&mut records.notes, &mut note.id, |record| &record.id)?;
             records.notes.insert(0, note);
+            records.studio.record_activity(if is_new {
+                "Note created"
+            } else {
+                "Note updated"
+            });
+            Ok(())
+        })
+    })
+}
+
+#[tauri::command]
+pub async fn delete_note(state: StateHandle<'_>, id: String) -> AppResult<WorkspaceView> {
+    with_runtime(&state, |runtime| {
+        runtime.storage.update(|records| {
+            let index = records
+                .notes
+                .iter()
+                .position(|record| record.id == id)
+                .ok_or("This note no longer exists.")?;
+            records.notes.remove(index);
+            records
+                .memberships
+                .retain(|member| member.item_type != ItemType::Note || member.item_id != id);
+            records.studio.pins.remove(&id);
+            records.studio.record_activity("Note deleted");
             Ok(())
         })
     })

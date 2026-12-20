@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
+import type { ProfilePreferences } from '@mobile-logic/settings/profileDefaults';
+import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { listen } from '@tauri-apps/api/event';
 import '@fontsource-variable/plus-jakarta-sans';
 import '@fontsource-variable/jetbrains-mono';
 import { BackupDialog } from './components/BackupDialog';
+import { LaunchSplash } from './components/LaunchSplash';
 import { Navigation, type Tab } from './components/Navigation';
 import { StudioDialog } from './components/StudioUI';
+import { loadProfile, saveProfile } from './data/profile';
+import { switchThemeWithTransition } from './data/themeTransition';
 import { errorMessage, workspace, type Status, type Workspace } from './data/workspace';
 import { Budget } from './pages/Budget';
 import { Calendar } from './pages/Calendar';
@@ -14,7 +19,8 @@ import { Folders } from './pages/Folders';
 import { Generator } from './pages/Generator';
 import { Medicine } from './pages/Medicine';
 import { Notes } from './pages/Notes';
-import { Settings, accents, type Accent } from './pages/Settings';
+import { ActivityLogPage } from './pages/ActivityLogPage';
+import { Settings, accents, type Accent, type FontScale, type SettingsSection } from './pages/Settings';
 import { Tasks } from './pages/Tasks';
 import { Unlock } from './pages/Unlock';
 import { Vault } from './pages/Vault';
@@ -32,6 +38,18 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [backupMode, setBackupMode] = useState<'export' | 'restore'>();
+  const [entering, setEntering] = useState(false);
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>('Account');
+  const [fontScale, setFontScale] = useState<FontScale>(() => {
+    const saved = localStorage.getItem('tinipigan-font-scale');
+    return saved === 'small' || saved === 'large' ? saved : 'medium';
+  });
+  const [profile, setProfile] = useState<ProfilePreferences>(() => loadProfile());
+
+  useEffect(() => {
+    localStorage.setItem('tinipigan-font-scale', fontScale);
+    document.documentElement.style.fontSize = fontScale === 'small' ? '12px' : fontScale === 'large' ? '14.5px' : '13px';
+  }, [fontScale]);
   const [quick, setQuick] = useState(false);
   const [dark, setDark] = useState(() => localStorage.getItem('desktop-theme') === 'dark');
   const [accent, setAccent] = useState<Accent>(() => accents.find(([name]) => name === localStorage.getItem('desktop-accent'))?.[0] ?? 'Purple');
@@ -123,23 +141,36 @@ function App() {
   };
   const accentColor = accents.find(([name]) => name === accent)?.[1];
   const setup = status === 'setup';
+  if (entering) return <LaunchSplash message="Decrypting & loading your workspace…" error={error} />;
   if (setup || status === 'locked') return <Unlock setup={setup} busy={busy} error={error} submit={(password) =>
     run(async () => {
-      try { return await workspace.open(password, setup); }
+      try {
+        setEntering(true);
+        const [opened] = await Promise.all([
+          workspace.open(password, setup),
+          new Promise((resolve) => window.setTimeout(resolve, 900)),
+        ]);
+        return opened;
+      }
       catch (failure) {
+        setEntering(false);
         setStatus(await workspace.status().catch(() => status));
         throw failure;
       }
-    }, (opened) => { setData(opened); setStatus('unlocked'); })} />;
-  if (!data) return <main className="unlock-screen"><p role={error ? 'alert' : 'status'}>{error || 'Opening Tinipigan…'}</p></main>;
+    }, (opened) => { setData(opened); setStatus('unlocked'); setEntering(false); })} />;
+  if (!data) return <LaunchSplash message="Opening Tinipigan…" error={error} />;
   const canRestore = data.notes.length + data.tasks.length + data.folders.length + data.vault.length
     + data.studio.finance.wallets.length + data.studio.finance.envelopes.length + data.studio.finance.goals.length
     + data.studio.finance.bills.length + data.studio.events.length + data.studio.medicines.length === 0;
-  return <div className={'app-shell' + (tab === 'Settings' ? ' settings-shell' : '')} data-theme={dark ? 'dark' : 'light'}
+  return <div className="app-shell" data-theme={dark ? 'dark' : 'light'}
     style={{ '--accent-choice': accentColor } as CSSProperties}>
-    {tab !== 'Settings' && <Navigation active={tab} data={data} busy={busy} onGo={goTo} onLock={() => {
+    <Navigation active={tab} data={data} profile={profile} busy={busy} dark={dark}
+      onToggleTheme={(event) => switchThemeWithTransition(() => flushSync(() => setDark((prev) => !prev)), event)}
+      onOpenProfile={() => { setSettingsSection('Account'); goTo('Settings'); }}
+      onGo={(nextTab, id) => { if (nextTab === 'Settings') setSettingsSection('Account'); goTo(nextTab, id); }}
+      onLock={() => {
       if (!dirty || window.confirm('Lock and discard unsaved changes?')) void lock();
-    }} />}
+    }} />
     <main className="app-content">
       {error && <p className="error app-error" role="alert">{error}</p>}
       {tab === 'Home' && <CommandCenter data={data} {...editor} onGo={goTo} backup={() => backup()} quick={() => setQuick(true)} idle={idle} lastBackup={lastBackup} />}
@@ -152,9 +183,14 @@ function App() {
         openItem={(type, id) => goTo(type === 'note' ? 'Notes' : type === 'vault' ? 'Vault' : 'Tasks', id)} />}
       {tab === 'Vault' && <Vault key={route} data={data} {...editor} seed={seed} clearSeed={() => setSeed('')} />}
       {tab === 'Generator' && <Generator onUseInVault={(password) => goTo('Vault', 'new', password)} />}
-      {tab === 'Settings' && <Settings dark={dark} accent={accent} idle={idle} activity={data.studio.activity}
-        setDark={setDark} setAccent={setAccent} setIdle={setIdle} backup={backup} canRestore={canRestore}
-        onReset={() => void lock()} onBack={() => goTo('Home')} />}
+      {tab === 'Activity' && <ActivityLogPage activity={data.studio.activity} />}
+      {tab === 'Settings' && <Settings key={settingsSection} initialSection={settingsSection}
+        profile={profile} onSaveProfile={(next) => setProfile(saveProfile(next))}
+        dark={dark} accent={accent} fontScale={fontScale} idle={idle}
+        setDark={(value, event) => {
+          if (value !== dark) switchThemeWithTransition(() => flushSync(() => setDark(value)), event);
+        }} setAccent={setAccent} setFontScale={setFontScale} setIdle={setIdle}
+        backup={backup} canRestore={canRestore} onReset={() => void lock()} />}
       {quick && <StudioDialog title="Quick Capture" busy={busy} onClose={() => setQuick(false)}>
         <div className="actions"><button onClick={() => goTo('Notes', 'new')}>New Note</button>
           <button onClick={() => goTo('Tasks', 'new')}>New Task</button>

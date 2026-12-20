@@ -1,7 +1,10 @@
 {
   "extends": "./node_modules/expo/tsconfig.base.json",
   "compilerOptions": {
-    "strict": true
+    "strict": true,
+    "paths": {
+      "@mobile-logic/*": ["./src/logic/*"]
+    }
   },
   "exclude": [
     "node_modules",
