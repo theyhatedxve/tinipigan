@@ -1,12 +1,7 @@
 import { StyleSheet } from 'react-native';
-import {
-  colors,
-  radius,
-  scaleFontSize,
-  spacing,
-  typography,
-  type ThemeColors,
-} from './theme';
+import { getNoteEditorStyles } from './noteEditor.styles';
+import { getNoteModalStyles } from './noteModals.styles';
+import { colors, scaleFontSize, type ThemeColors } from './theme';
 
 export function getNotesStyles(
   palette: ThemeColors,
@@ -14,13 +9,14 @@ export function getNotesStyles(
   largeText: boolean
 ) {
   const size = (value: number) => scaleFontSize(value, largeText);
-  const ctaPurple = '#7525D8';
-  const insetBg = isDark ? '#1A1328' : '#F4EFFC';
-  const chipIdleBg = isDark ? '#211932' : '#F3EEF9';
-  const chipActiveBg = isDark ? '#332154' : '#EADCFB';
-  const toolbarBg = isDark ? '#211932' : '#F2EEF8';
+  const heroBg = isDark ? '#211038' : '#2B0D4F';
+  const heroBorder = isDark ? '#3B245E' : '#2B0D4F';
+  const heroDivider = 'rgba(255, 255, 255, 0.14)';
+  const heroMuted = '#C9B8E8';
+  const chipIdleBg = isDark ? '#211932' : '#F2ECF9';
+  const chipActiveBg = isDark ? '#332154' : '#E8D9FB';
 
-  return StyleSheet.create({
+  const core = StyleSheet.create({
     safeArea: {
       flex: 1,
       backgroundColor: palette.background,
@@ -28,92 +24,83 @@ export function getNotesStyles(
     screenContainer: {
       flex: 1,
       paddingHorizontal: 16,
-      paddingTop: 12,
     },
     heroCard: {
-      backgroundColor: '#2B0D4F',
-      borderRadius: 24,
-      padding: 18,
-      overflow: 'hidden',
-      gap: 14,
-      marginBottom: 14,
-    },
-    heroWaveOuter: {
-      position: 'absolute',
-      right: -42,
-      top: -38,
-      width: 170,
-      height: 170,
-      borderRadius: 85,
-      borderWidth: 20,
-      borderColor: 'rgba(157, 78, 221, 0.24)',
+      backgroundColor: heroBg,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: heroBorder,
+      paddingHorizontal: 18,
+      paddingTop: 18,
+      paddingBottom: 16,
+      gap: 16,
+      marginBottom: 16,
     },
     headerRow: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      gap: spacing.md,
+      gap: 12,
     },
     headerTextGroup: {
       flex: 1,
+      gap: 2,
     },
     headerTitle: {
       fontSize: size(26),
       fontWeight: '800',
       color: '#FFFFFF',
-      letterSpacing: -0.5,
+      letterSpacing: -0.6,
     },
     headerSubtitle: {
       fontSize: size(13),
-      color: '#D5C6F0',
-      marginTop: 2,
-      fontWeight: '500',
+      color: heroMuted,
+      fontWeight: '400',
     },
     addIconButton: {
-      width: 44,
-      height: 44,
-      borderRadius: 14,
-      backgroundColor: ctaPurple,
-      borderWidth: 1,
-      borderColor: 'rgba(255, 255, 255, 0.24)',
+      width: 42,
+      height: 42,
+      borderRadius: 12,
+      backgroundColor: palette.primary,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    heroStatsRow: {
+    heroStatsStrip: {
       flexDirection: 'row',
-      gap: 8,
+      alignItems: 'stretch',
+      paddingTop: 14,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: heroDivider,
     },
-    heroStatTile: {
+    heroStatCell: {
       flex: 1,
-      backgroundColor: 'rgba(255, 255, 255, 0.11)',
-      borderRadius: 14,
-      borderWidth: 1,
-      borderColor: 'rgba(255, 255, 255, 0.14)',
-      paddingHorizontal: 10,
-      paddingVertical: 9,
+      alignItems: 'flex-start',
       gap: 2,
     },
-    heroStatLabel: {
-      fontSize: size(10),
-      fontWeight: '700',
-      letterSpacing: 0.5,
-      color: '#D5C6F0',
-      textTransform: 'uppercase',
+    heroStatCellBorder: {
+      borderLeftWidth: StyleSheet.hairlineWidth,
+      borderLeftColor: heroDivider,
+      paddingLeft: 14,
     },
     heroStatValue: {
-      fontSize: size(20),
+      fontSize: size(22),
       fontWeight: '800',
       color: '#FFFFFF',
       fontVariant: ['tabular-nums'],
+      letterSpacing: -0.3,
+    },
+    heroStatLabel: {
+      fontSize: size(12),
+      fontWeight: '500',
+      color: heroMuted,
     },
     primaryActionPressed: {
-      opacity: 0.86,
+      opacity: 0.82,
     },
     searchToolbarRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 10,
-      marginBottom: 10,
+      marginBottom: 12,
     },
     searchRow: {
       flex: 1,
@@ -122,20 +109,20 @@ export function getNotesStyles(
       backgroundColor: palette.surface,
       borderWidth: 1,
       borderColor: palette.border,
-      borderRadius: 14,
+      borderRadius: 12,
       paddingHorizontal: 12,
-      minHeight: 44,
+      minHeight: 42,
       gap: 8,
     },
     searchInput: {
       flex: 1,
-      minHeight: 40,
       fontSize: size(14),
       color: palette.text,
+      paddingVertical: 6,
     },
     clearButton: {
-      minHeight: 32,
-      minWidth: 32,
+      minHeight: 30,
+      minWidth: 30,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -144,10 +131,10 @@ export function getNotesStyles(
       gap: 8,
     },
     filterChip: {
-      minHeight: 36,
-      paddingHorizontal: 14,
+      minHeight: 34,
+      paddingHorizontal: 12,
       paddingVertical: 6,
-      borderRadius: 12,
+      borderRadius: 999,
       backgroundColor: chipIdleBg,
       alignItems: 'center',
       justifyContent: 'center',
@@ -156,7 +143,7 @@ export function getNotesStyles(
       backgroundColor: chipActiveBg,
     },
     filterChipText: {
-      fontSize: size(13),
+      fontSize: size(12),
       fontWeight: '600',
       color: palette.muted,
       includeFontPadding: false,
@@ -166,38 +153,32 @@ export function getNotesStyles(
       fontWeight: '700',
     },
     listContent: {
-      paddingBottom: spacing.xxxl,
-      gap: 10,
+      paddingBottom: 24,
     },
-    card: {
+    listSurface: {
       backgroundColor: palette.surface,
-      borderRadius: 20,
+      borderRadius: 18,
       borderWidth: 1,
       borderColor: palette.border,
-      paddingHorizontal: 14,
+      overflow: 'hidden',
+    },
+    card: {
+      paddingHorizontal: 16,
       paddingVertical: 14,
       flexDirection: 'row',
       alignItems: 'flex-start',
-      gap: 12,
+      gap: 10,
     },
-    cardIconTile: {
-      width: 36,
-      height: 36,
-      borderRadius: 11,
-      backgroundColor: insetBg,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginTop: 1,
-    },
-    cardIconTileFav: {
-      backgroundColor: chipActiveBg,
+    cardDivider: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: palette.border,
     },
     cardPressed: {
-      opacity: 0.86,
+      opacity: 0.72,
     },
     cardMain: {
       flex: 1,
-      gap: 4,
+      gap: 3,
     },
     cardTitleRow: {
       flexDirection: 'row',
@@ -206,7 +187,7 @@ export function getNotesStyles(
     },
     cardTitle: {
       fontSize: size(15),
-      fontWeight: '800',
+      fontWeight: '700',
       color: palette.text,
       flexShrink: 1,
     },
@@ -215,395 +196,26 @@ export function getNotesStyles(
       color: palette.muted,
       lineHeight: size(18),
     },
-    cardMetaRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      flexWrap: 'wrap',
-      gap: 8,
-      marginTop: 4,
-    },
-    cardFolderPill: {
-      backgroundColor: chipIdleBg,
-      paddingHorizontal: 8,
-      paddingVertical: 2,
-      borderRadius: 7,
-    },
-    cardFolderPillText: {
-      fontSize: size(11),
-      fontWeight: '700',
-      color: palette.primary,
-    },
     cardMeta: {
-      fontSize: size(11),
-      fontWeight: '600',
+      fontSize: size(12),
+      fontWeight: '500',
       color: palette.muted,
+      marginTop: 2,
     },
     moreIconBtn: {
-      width: 34,
-      height: 34,
-      borderRadius: 10,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    centerState: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: spacing.xxl,
-    },
-    emptyCard: {
-      backgroundColor: insetBg,
-      borderRadius: 24,
-      paddingHorizontal: 24,
-      paddingVertical: 32,
-      alignItems: 'center',
-      marginTop: 8,
-    },
-    emptyIconTile: {
-      width: 56,
-      height: 56,
-      borderRadius: 16,
-      backgroundColor: palette.primaryLight,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginBottom: 14,
-    },
-    emptyTitle: {
-      fontSize: size(19),
-      fontWeight: '800',
-      color: palette.text,
-      textAlign: 'center',
-    },
-    emptyMessage: {
-      fontSize: size(14),
-      color: palette.muted,
-      textAlign: 'center',
-      lineHeight: size(21),
-      marginTop: 6,
-      maxWidth: 260,
-    },
-    emptyCtaButton: {
-      minHeight: 44,
-      paddingHorizontal: 20,
-      borderRadius: 14,
-      backgroundColor: ctaPurple,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginTop: 18,
-    },
-    primaryActionLabel: {
-      color: '#FFFFFF',
-      fontSize: size(14),
-      fontWeight: '700',
-    },
-    errorBanner: {
-      backgroundColor: palette.surface,
-      borderWidth: 1,
-      borderColor: palette.danger,
-      borderRadius: radius.md,
-      padding: spacing.md,
-      marginBottom: spacing.md,
-    },
-    errorBannerText: {
-      fontSize: size(typography.small),
-      fontWeight: '600',
-      color: palette.danger,
-    },
-
-    // Editor Screen (Image 4 style)
-    editorKeyboardWrap: {
-      flex: 1,
-    },
-    editorTopBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 16,
-      paddingTop: 12,
-      paddingBottom: 10,
-      gap: 8,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: palette.border,
-    },
-    editorHeaderLeft: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 10,
-      flex: 1,
-    },
-    backIconButton: {
-      width: 42,
-      height: 42,
-      borderRadius: 13,
-      backgroundColor: palette.surface,
-      borderWidth: 1,
-      borderColor: palette.border,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    breadcrumbRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 5,
-      flex: 1,
-    },
-    breadcrumbParent: {
-      fontSize: size(14),
-      fontWeight: '600',
-      color: palette.muted,
-    },
-    breadcrumbCurrent: {
-      fontSize: size(14),
-      fontWeight: '700',
-      color: palette.text,
-      flexShrink: 1,
-    },
-    topBarRight: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 6,
-    },
-    saveCheckButton: {
-      width: 40,
-      height: 40,
-      borderRadius: 12,
-      backgroundColor: ctaPurple,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    editorScrollContent: {
-      flexGrow: 1,
-      paddingHorizontal: 18,
-      paddingTop: 16,
-      paddingBottom: 36,
-      gap: 14,
-    },
-    editorSurface: {
-      backgroundColor: palette.surface,
-      borderRadius: 22,
-      borderWidth: 1,
-      borderColor: palette.border,
-      padding: 18,
-      gap: 14,
-    },
-    editorTitleInput: {
-      fontSize: size(24),
-      fontWeight: '800',
-      color: palette.text,
-      letterSpacing: -0.4,
-      paddingVertical: 2,
-    },
-    metaGrid: {
-      gap: 8,
-    },
-    metaRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
-    },
-    metaKey: {
-      width: 104,
-      fontSize: size(13),
-      color: palette.muted,
-      fontWeight: '500',
-    },
-    metaValue: {
-      flex: 1,
-      fontSize: size(13),
-      color: palette.text,
-      fontWeight: '700',
-    },
-    labelsRow: {
-      flex: 1,
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 6,
-    },
-    labelPill: {
-      backgroundColor: chipIdleBg,
-      paddingHorizontal: 10,
-      paddingVertical: 4,
+      width: 32,
+      height: 32,
       borderRadius: 8,
-    },
-    labelPillText: {
-      fontSize: size(12),
-      fontWeight: '600',
-      color: palette.text,
-    },
-    labelPillFav: {
-      backgroundColor: chipActiveBg,
-      paddingHorizontal: 10,
-      paddingVertical: 4,
-      borderRadius: 8,
-    },
-    labelPillFavText: {
-      fontSize: size(12),
-      fontWeight: '700',
-      color: palette.primary,
-    },
-    formatToolbarWrap: {
-      backgroundColor: toolbarBg,
-      borderRadius: 14,
-      paddingHorizontal: 8,
-      paddingVertical: 6,
-    },
-    formatToolbarContent: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-    },
-    formatBtn: {
-      minHeight: 34,
-      minWidth: 34,
-      paddingHorizontal: 9,
-      borderRadius: 9,
       alignItems: 'center',
       justifyContent: 'center',
-    },
-    formatBtnActive: {
-      backgroundColor: chipActiveBg,
-    },
-    formatBtnLabel: {
-      fontSize: size(13),
-      fontWeight: '700',
-      color: palette.text,
-    },
-    formatDivider: {
-      width: 1,
-      height: 18,
-      backgroundColor: palette.border,
-      marginHorizontal: 4,
-    },
-    richEditorContainer: {
-      minHeight: 240,
-      gap: 4,
-      paddingTop: 2,
-    },
-    richBlockRow: {
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      gap: 8,
-    },
-    richBulletPrefix: {
-      color: palette.primary,
-      fontSize: size(16),
-      fontWeight: '800',
-      lineHeight: size(24),
-      paddingTop: 4,
-      minWidth: 16,
-      textAlign: 'center',
-    },
-    richNumberPrefix: {
-      color: palette.primary,
-      fontSize: size(14),
-      fontWeight: '700',
-      lineHeight: size(24),
-      paddingTop: 4,
-      minWidth: 20,
-    },
-    richBlockInput: {
-      flex: 1,
-      fontSize: size(15),
-      lineHeight: size(23),
-      color: palette.text,
-      paddingVertical: 4,
-      paddingHorizontal: 0,
-    },
-    richBlockH1: {
-      fontSize: size(23),
-      lineHeight: size(30),
-      fontWeight: '800',
-      letterSpacing: -0.4,
-    },
-    richBlockH2: {
-      fontSize: size(19),
-      lineHeight: size(26),
-      fontWeight: '700',
-      letterSpacing: -0.2,
-    },
-    richBlockCode: {
-      backgroundColor: insetBg,
-      borderRadius: 10,
-      paddingHorizontal: 10,
-      paddingVertical: 6,
-      fontFamily: 'monospace',
-      fontSize: size(14),
-      color: palette.primary,
-    },
-    editorBodyInput: {
-      minHeight: 260,
-      fontSize: size(15),
-      lineHeight: size(23),
-      color: palette.text,
-      textAlignVertical: 'top',
-      paddingTop: 4,
-    },
-    saveStatusFooter: {
-      fontSize: size(12),
-      color: palette.muted,
-      textAlign: 'right',
-    },
-
-    // Pop-up Action Menu & Move to Folder Modal
-    modalOverlay: {
-      flex: 1,
-      backgroundColor: 'rgba(13, 9, 22, 0.5)',
-      justifyContent: 'center',
-      paddingHorizontal: 22,
-    },
-    modalCard: {
-      backgroundColor: palette.surface,
-      borderRadius: 22,
-      borderWidth: 1,
-      borderColor: palette.border,
-      overflow: 'hidden',
-      maxHeight: '80%',
-    },
-    modalHeader: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 18,
-      paddingVertical: 14,
-      borderBottomWidth: 1,
-      borderBottomColor: palette.border,
-      gap: 10,
-    },
-    modalTitle: {
-      fontSize: size(17),
-      fontWeight: '800',
-      color: palette.text,
-      flex: 1,
-    },
-    modalBody: {
-      padding: 14,
-      gap: 8,
-    },
-    menuActionRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
-      paddingHorizontal: 14,
-      paddingVertical: 13,
-      borderRadius: 14,
-      backgroundColor: insetBg,
-    },
-    menuActionRowActive: {
-      backgroundColor: chipActiveBg,
-    },
-    menuActionText: {
-      fontSize: size(15),
-      fontWeight: '600',
-      color: palette.text,
-      flex: 1,
-    },
-    menuActionTextDanger: {
-      fontSize: size(15),
-      fontWeight: '700',
-      color: palette.danger,
-      flex: 1,
     },
   });
+
+  return {
+    ...core,
+    ...getNoteModalStyles(palette, isDark, largeText),
+    ...getNoteEditorStyles(palette, isDark, largeText),
+  };
 }
 
 export const notesStyles = getNotesStyles(colors, false, false);
