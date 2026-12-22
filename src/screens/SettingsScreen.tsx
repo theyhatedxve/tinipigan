@@ -13,7 +13,6 @@ import {
   Pressable,
   ScrollView,
   Share,
-  Switch,
   Text,
   TextInput,
   View,
@@ -23,12 +22,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppIcon, type AppIconName } from '../components/AppIcon';
 import { SettingsAppearanceSection } from '../components/SettingsAppearanceSection';
 import { SettingsHub } from '../components/SettingsHub';
+import { SettingsSecuritySection } from '../components/SettingsSecuritySection';
 import { usePreferences } from '../context/PreferencesContext';
 import {
   changeMasterPassword,
   regenerateRecoveryCode,
 } from '../logic/auth/authService';
-import type { FontSizePreset } from '../logic/settings/settingsRepository';
 import { useSettings } from '../logic/settings/useSettings';
 import {
   formatMegabytes,
@@ -90,8 +89,6 @@ const AVATAR_COLORS = [
   '#DB2777',
   '#3F3F46',
 ] as const;
-
-const AUTO_LOCK_PRESETS = [1, 5, 15, 30] as const;
 
 function computeInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -549,197 +546,25 @@ export function SettingsScreen({ section }: { section?: SettingsSection } = {}) 
 
         {/* 3. SECURITY */}
         {activeTab === 'security' ? (
-          <>
-            <View style={styles.card}>
-              <View style={{ gap: 10 }}>
-                <View>
-                  <Text style={styles.rowTitle}>Auto-lock</Text>
-                  <Text style={styles.rowSub}>
-                    Lock Tinipigan automatically after inactivity.
-                  </Text>
-                </View>
-                <View style={styles.chipRow}>
-                  {AUTO_LOCK_PRESETS.map((mins) => {
-                    const active = preferences.autoLockMinutes === mins;
-                    return (
-                      <Pressable
-                        key={mins}
-                        onPress={() =>
-                          void updatePreferences({ autoLockMinutes: mins })
-                        }
-                        style={[styles.chip, active && styles.chipActive]}
-                      >
-                        <Text
-                          style={[
-                            styles.chipText,
-                            active && styles.chipTextActive,
-                          ]}
-                        >
-                          {mins} min
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-
-              <View style={[styles.cardDivider, styles.cardRow]}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.rowTitle}>Clipboard safety</Text>
-                  <Text style={styles.rowSub}>
-                    Clear copied secrets after 30 seconds automatically.
-                  </Text>
-                </View>
-                <Switch
-                  value={preferences.clipboardClearSeconds > 0}
-                  onValueChange={(enabled) =>
-                    void updatePreferences({
-                      clipboardClearSeconds: enabled ? 30 : 0,
-                    })
-                  }
-                  trackColor={{ false: palette.border, true: palette.primary }}
-                  thumbColor="#FFFFFF"
-                />
-              </View>
-
-              {biometricAvailable ? (
-                <View style={[styles.cardDivider, styles.cardRow]}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.rowTitle}>Biometric unlock</Text>
-                    <Text style={styles.rowSub}>
-                      Quick unlock alongside your master password.
-                    </Text>
-                  </View>
-                  <Switch
-                    value={biometricEnabled}
-                    onValueChange={handleToggleBiometrics}
-                    trackColor={{
-                      false: palette.border,
-                      true: palette.primary,
-                    }}
-                    thumbColor="#FFFFFF"
-                  />
-                </View>
-              ) : null}
-
-              <View style={[styles.cardDivider, styles.cardRow]}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.rowTitle}>Mask reminder text</Text>
-                  <Text style={styles.rowSub}>
-                    Hide private titles on lock-screen notifications.
-                  </Text>
-                </View>
-                <Switch
-                  value={preferences.maskNotifications}
-                  onValueChange={setMaskNotifications}
-                  trackColor={{ false: palette.border, true: palette.primary }}
-                  thumbColor="#FFFFFF"
-                />
-              </View>
-
-              <Pressable
-                onPress={lockNow}
-                style={({ pressed }) => [
-                  styles.secondaryBtn,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <AppIcon name="lock" size={16} color={palette.primary} />
-                <Text style={styles.secondaryBtnText}>Lock Tinipigan now</Text>
-              </Pressable>
-            </View>
-
-            {/* Recovery Code */}
-            <View style={styles.card}>
-              <View>
-                <Text style={styles.rowTitle}>Recovery code</Text>
-                <Text style={styles.rowSub}>
-                  Generating a new recovery code replaces any older code.
-                </Text>
-              </View>
-
-              <TextInput
-                value={recoveryPassword}
-                onChangeText={setRecoveryPassword}
-                placeholder="Master password"
-                placeholderTextColor={palette.muted}
-                secureTextEntry
-                style={styles.input}
-              />
-
-              <Pressable
-                disabled={securityBusy}
-                onPress={() => void handleRegenerateRecovery()}
-                style={({ pressed }) => [
-                  styles.secondaryBtn,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <AppIcon name="refresh-cw" size={15} color={palette.primary} />
-                <Text style={styles.secondaryBtnText}>
-                  Regenerate recovery code
-                </Text>
-              </Pressable>
-
-              {generatedRecovery ? (
-                <View style={styles.recoveryCodeBox}>
-                  <Text style={styles.eyebrow}>Save this recovery code</Text>
-                  <Text selectable style={styles.recoveryCodeValue}>
-                    {generatedRecovery}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-
-            {/* Master Password */}
-            <View style={styles.card}>
-              <View>
-                <Text style={styles.rowTitle}>Master password</Text>
-                <Text style={styles.rowSub}>
-                  Re-wraps your local encryption key with the new password.
-                </Text>
-              </View>
-
-              <TextInput
-                value={currentPassword}
-                onChangeText={setCurrentPassword}
-                placeholder="Current password"
-                placeholderTextColor={palette.muted}
-                secureTextEntry
-                style={styles.input}
-              />
-              <TextInput
-                value={newPassword}
-                onChangeText={setNewPassword}
-                placeholder="New password (min 8 chars)"
-                placeholderTextColor={palette.muted}
-                secureTextEntry
-                style={styles.input}
-              />
-              <TextInput
-                value={confirmPassword}
-                onChangeText={setConfirmPassword}
-                placeholder="Confirm new password"
-                placeholderTextColor={palette.muted}
-                secureTextEntry
-                style={styles.input}
-              />
-
-              <Pressable
-                disabled={securityBusy}
-                onPress={() => void handleChangeMasterPassword()}
-                style={({ pressed }) => [
-                  styles.primaryBtn,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <AppIcon name="key-round" size={16} color="#FFFFFF" />
-                <Text style={styles.primaryBtnText}>
-                  Change master password
-                </Text>
-              </Pressable>
-            </View>
-          </>
+          <SettingsSecuritySection
+            biometricAvailable={biometricAvailable}
+            biometricEnabled={biometricEnabled}
+            securityBusy={securityBusy}
+            recoveryPassword={recoveryPassword}
+            generatedRecovery={generatedRecovery}
+            currentPassword={currentPassword}
+            newPassword={newPassword}
+            confirmPassword={confirmPassword}
+            onChangeRecoveryPassword={setRecoveryPassword}
+            onChangeCurrentPassword={setCurrentPassword}
+            onChangeNewPassword={setNewPassword}
+            onChangeConfirmPassword={setConfirmPassword}
+            onToggleBiometrics={handleToggleBiometrics}
+            onSetMaskNotifications={setMaskNotifications}
+            onRegenerateRecovery={() => void handleRegenerateRecovery()}
+            onChangeMasterPassword={() => void handleChangeMasterPassword()}
+            onLockNow={lockNow}
+          />
         ) : null}
 
         {/* 4. DATA */}
