@@ -18,6 +18,7 @@ import {
 import Svg, { Path } from 'react-native-svg';
 
 import { AppIcon } from '../components/AppIcon';
+import { FinanceQuickCashflowSheet } from '../components/FinanceQuickCashflowSheets';
 import { FinanceSavingsGoalsSection } from '../components/FinanceSavingsGoalsSection';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
@@ -1627,6 +1628,9 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
   >(null);
 
   const [qSource, setQSource] = useState('');
+  const [quickCashflowKind, setQuickCashflowKind] = useState<
+    'income' | 'expense' | null
+  >(null);
   const [qAmount, setQAmount] = useState('');
   const [qCategory, setQCategory] = useState<string>(EXPENSE_CATEGORIES[0]);
   const [qWalletId, setQWalletId] = useState('');
@@ -1645,11 +1649,13 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
     kind: 'income' | 'expense' | 'receipt' | 'transfer'
   ) {
     setFabMenuOpen(false);
+    if (kind === 'income' || kind === 'expense') {
+      setQuickCashflowKind(kind);
+      return;
+    }
     setQSource('');
     setQAmount('');
-    setQCategory(
-      kind === 'income' ? INCOME_CATEGORIES[0] : EXPENSE_CATEGORIES[0]
-    );
+    setQCategory(EXPENSE_CATEGORIES[0]);
     setQWalletId(activeWallets[0]?.id ?? '');
     setQNotes('');
     setQReceiptUri(null);
@@ -2096,7 +2102,17 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
             </Pressable>
           </Modal>
 
-          {/* Quick Add Expense / Scan Receipt / Transfer Pop-up Modal */}
+          {/* Quick Add Income / Expense reusing CashflowFormSheet */}
+          <FinanceQuickCashflowSheet
+            kind={quickCashflowKind}
+            onClose={() => setQuickCashflowKind(null)}
+            onSaved={() => {
+              setRefreshTick((t) => t + 1);
+              finance.retry();
+            }}
+          />
+
+          {/* Quick Add Scan Receipt / Transfer Pop-up Modal */}
           <Modal
             visible={quickModal !== null}
             transparent
