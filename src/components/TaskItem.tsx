@@ -1,6 +1,5 @@
 import { Pressable, Text, View } from 'react-native';
 
-import { AppIcon } from './AppIcon';
 import { usePreferences } from '../context/PreferencesContext';
 import {
   formatCompletedTimestamp,
@@ -10,6 +9,7 @@ import {
   type TaskSummary,
 } from '../logic/tasks/taskLogic';
 import { getTasksStyles } from '../styles/tasks.styles';
+import { AppIcon } from './AppIcon';
 
 export type TaskItemProps = {
   task: TaskSummary;
@@ -26,21 +26,20 @@ export function TaskItem({ task, onEdit, onToggle }: TaskItemProps) {
   const dueBadge = formatDueBadge(task.dueAt);
   const overdue = isTaskOverdue(task.status, task.dueAt);
 
-  const priorityPillStyle =
+  const priorityDotStyle =
     task.priority === 'high'
-      ? styles.priorityPillHigh
+      ? styles.priorityDotHigh
       : task.priority === 'medium'
-        ? styles.priorityPillMedium
-        : styles.priorityPillLow;
-  const priorityTextStyle =
-    task.priority === 'high'
-      ? styles.priorityTextHigh
-      : task.priority === 'medium'
-        ? styles.priorityTextMedium
-        : styles.priorityTextLow;
+        ? styles.priorityDotMedium
+        : styles.priorityDotLow;
 
   return (
-    <View style={styles.card}>
+    <Pressable
+      onPress={() => onEdit(task)}
+      accessibilityRole="button"
+      accessibilityLabel={`Edit task ${task.title}`}
+      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+    >
       <Pressable
         onPress={() => onToggle(task)}
         accessibilityRole="checkbox"
@@ -48,24 +47,17 @@ export function TaskItem({ task, onEdit, onToggle }: TaskItemProps) {
         accessibilityLabel={
           completed ? `Reopen ${task.title}` : `Complete ${task.title}`
         }
+        hitSlop={8}
         style={styles.checkboxButton}
       >
         <View style={[styles.checkbox, completed && styles.checkboxDone]}>
           {completed ? (
-            <AppIcon name="check" color="#FFFFFF" size={14} strokeWidth={2.6} />
+            <AppIcon name="check" color="#FFFFFF" size={13} strokeWidth={2.8} />
           ) : null}
         </View>
       </Pressable>
 
-      <Pressable
-        onPress={() => onEdit(task)}
-        accessibilityRole="button"
-        accessibilityLabel={`Edit task ${task.title}`}
-        style={({ pressed }) => [
-          styles.cardMainArea,
-          pressed && styles.cardPressed,
-        ]}
-      >
+      <View style={styles.cardMainArea}>
         <Text
           style={[styles.cardTitle, completed && styles.cardTitleDone]}
           numberOfLines={2}
@@ -85,25 +77,16 @@ export function TaskItem({ task, onEdit, onToggle }: TaskItemProps) {
 
         <View style={styles.metaRow}>
           {dueBadge ? (
-            <View style={[styles.duePill, overdue && styles.duePillOverdue]}>
-              <AppIcon
-                name="calendar"
-                color={overdue ? palette.danger : palette.muted}
-                size={11}
-              />
-              <Text
-                style={[
-                  styles.duePillText,
-                  overdue && styles.duePillTextOverdue,
-                ]}
-              >
-                {dueBadge}
-              </Text>
-            </View>
+            <Text
+              style={[styles.metaText, overdue && styles.metaTextOverdue]}
+            >
+              {dueBadge}
+            </Text>
           ) : null}
 
-          <View style={priorityPillStyle}>
-            <Text style={priorityTextStyle}>
+          <View style={styles.metaInline}>
+            <View style={priorityDotStyle} />
+            <Text style={styles.metaText}>
               {getPriorityLabel(task.priority)}
             </Text>
           </View>
@@ -114,16 +97,9 @@ export function TaskItem({ task, onEdit, onToggle }: TaskItemProps) {
             </Text>
           ))}
         </View>
-      </Pressable>
+      </View>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Edit ${task.title}`}
-        onPress={() => onEdit(task)}
-        style={styles.rowActionBtn}
-      >
-        <AppIcon name="pencil" color={palette.muted} size={15} />
-      </Pressable>
-    </View>
+      <AppIcon name="chevron-right" color={palette.muted} size={16} />
+    </Pressable>
   );
 }
