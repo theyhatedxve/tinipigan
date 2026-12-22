@@ -10,12 +10,10 @@ export function getTasksStyles(
   largeText: boolean
 ) {
   const size = (value: number) => scaleFontSize(value, largeText);
-  const heroBg = isDark ? '#211038' : '#2B0D4F';
-  const heroBorder = isDark ? '#3B245E' : '#2B0D4F';
-  const heroDivider = 'rgba(255, 255, 255, 0.14)';
-  const heroMuted = '#C9B8E8';
-  const chipIdleBg = isDark ? '#211932' : '#F2ECF9';
-  const chipActiveBg = isDark ? '#332154' : '#E8D9FB';
+  const chipIdleBg = isDark ? '#211932' : '#EFE8FA';
+  const chipActiveBg = isDark ? '#3B285E' : '#2B0D4F';
+  const searchBg = isDark ? '#1D162B' : '#EFEAF8';
+  const trackBg = isDark ? '#2A203E' : '#EAE2F7';
 
   const core = StyleSheet.create({
     safeArea: {
@@ -24,20 +22,13 @@ export function getTasksStyles(
     },
     screenContainer: {
       flex: 1,
-      paddingHorizontal: 16,
+      paddingHorizontal: 18,
     },
 
-    // Flat Brand Masthead (matches DashboardHero)
-    heroCard: {
-      backgroundColor: heroBg,
-      borderRadius: 20,
-      borderWidth: 1,
-      borderColor: heroBorder,
-      paddingHorizontal: 18,
-      paddingTop: 18,
-      paddingBottom: 16,
-      gap: 16,
-      marginBottom: 16,
+    // Large-Title Mobile Header (Things 3 / Linear style)
+    topHeader: {
+      paddingBottom: 14,
+      gap: 6,
     },
     headerRow: {
       flexDirection: 'row',
@@ -45,28 +36,30 @@ export function getTasksStyles(
       justifyContent: 'space-between',
       gap: 12,
     },
-    headerTextGroup: {
-      flex: 1,
-      gap: 2,
-    },
     headerTitle: {
-      fontSize: size(26),
+      fontSize: size(32),
       fontWeight: '800',
-      color: '#FFFFFF',
-      letterSpacing: -0.6,
+      color: isDark ? '#FFFFFF' : '#2B0D4F',
+      letterSpacing: -0.9,
     },
     headerSubtitle: {
       fontSize: size(13),
-      color: heroMuted,
-      fontWeight: '400',
+      color: palette.muted,
+      fontWeight: '500',
+      fontVariant: ['tabular-nums'],
     },
-    addIconButton: {
+    addCircleBtn: {
       width: 42,
       height: 42,
-      borderRadius: 12,
+      borderRadius: 21,
       backgroundColor: palette.primary,
       alignItems: 'center',
       justifyContent: 'center',
+      shadowColor: palette.primary,
+      shadowOpacity: isDark ? 0.35 : 0.24,
+      shadowRadius: 8,
+      shadowOffset: { width: 0, height: 3 },
+      elevation: 4,
     },
     newTaskButton: {
       minHeight: 44,
@@ -77,97 +70,70 @@ export function getTasksStyles(
       justifyContent: 'center',
     },
     newTaskButtonPressed: {
-      opacity: 0.82,
+      opacity: 0.72,
     },
     newTaskButtonLabel: {
       color: palette.primaryText,
       fontSize: size(14),
       fontWeight: '700',
     },
-    heroStatsStrip: {
+    progressRow: {
       flexDirection: 'row',
-      alignItems: 'stretch',
-      paddingTop: 14,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: heroDivider,
-    },
-    heroStatCell: {
-      flex: 1,
-      alignItems: 'flex-start',
-      gap: 2,
-    },
-    heroStatCellBorder: {
-      borderLeftWidth: StyleSheet.hairlineWidth,
-      borderLeftColor: heroDivider,
-      paddingLeft: 14,
-    },
-    heroStatValue: {
-      fontSize: size(22),
-      fontWeight: '800',
-      color: '#FFFFFF',
-      fontVariant: ['tabular-nums'],
-      letterSpacing: -0.3,
-    },
-    heroStatLabel: {
-      fontSize: size(12),
-      fontWeight: '500',
-      color: heroMuted,
+      alignItems: 'center',
+      gap: 10,
     },
     heroProgressTrack: {
+      flex: 1,
       height: 4,
       borderRadius: 2,
-      backgroundColor: 'rgba(255, 255, 255, 0.14)',
+      backgroundColor: trackBg,
       overflow: 'hidden',
     },
     heroProgressFill: {
       height: '100%',
       borderRadius: 2,
-      backgroundColor: '#C084FC',
+      backgroundColor: palette.primary,
     },
 
-    // Search + Sort Toolbar
+    // Unified Soft Search Bar + Inline Sort
     toolbarRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
       marginBottom: 12,
     },
     searchBox: {
       flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: palette.surface,
-      borderWidth: 1,
-      borderColor: palette.border,
-      borderRadius: 12,
-      paddingHorizontal: 12,
-      minHeight: 42,
+      backgroundColor: searchBg,
+      borderRadius: 14,
+      paddingLeft: 13,
+      paddingRight: 6,
+      minHeight: 46,
       gap: 8,
     },
     searchInput: {
       flex: 1,
       color: palette.text,
-      fontSize: size(14),
-      paddingVertical: 6,
+      fontSize: size(15),
+      paddingVertical: 8,
     },
-    sortChip: {
-      minHeight: 42,
-      paddingHorizontal: 12,
-      borderRadius: 12,
+    inlineSortBtn: {
+      height: 34,
+      paddingHorizontal: 10,
+      borderRadius: 10,
       backgroundColor: palette.surface,
-      borderWidth: 1,
-      borderColor: palette.border,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 4,
+      gap: 3,
     },
     sortChipText: {
       fontSize: size(12),
       fontWeight: '600',
-      color: palette.text,
+      color: palette.primary,
     },
     tagsScroll: {
-      paddingBottom: 12,
+      paddingBottom: 14,
       gap: 8,
     },
     filterRow: {
@@ -178,7 +144,7 @@ export function getTasksStyles(
     },
     filterChip: {
       minHeight: 34,
-      paddingHorizontal: 12,
+      paddingHorizontal: 14,
       paddingVertical: 6,
       borderRadius: 999,
       backgroundColor: chipIdleBg,
@@ -189,13 +155,13 @@ export function getTasksStyles(
       backgroundColor: chipActiveBg,
     },
     filterChipLabel: {
-      fontSize: size(12),
+      fontSize: size(13),
       fontWeight: '600',
-      color: palette.muted,
+      color: isDark ? '#C9B8E8' : '#53466B',
       includeFontPadding: false,
     },
     filterChipLabelActive: {
-      color: palette.primary,
+      color: '#FFFFFF',
       fontWeight: '700',
     },
   });

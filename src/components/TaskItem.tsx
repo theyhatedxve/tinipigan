@@ -13,12 +13,18 @@ import { AppIcon } from './AppIcon';
 
 export type TaskItemProps = {
   task: TaskSummary;
+  showDivider?: boolean;
   onEdit: (task: TaskSummary) => void;
   onToggle: (task: TaskSummary) => void;
   onDelete?: (task: TaskSummary) => void;
 };
 
-export function TaskItem({ task, onEdit, onToggle }: TaskItemProps) {
+export function TaskItem({
+  task,
+  showDivider = false,
+  onEdit,
+  onToggle,
+}: TaskItemProps) {
   const { palette, isDark, preferences } = usePreferences();
   const styles = getTasksStyles(palette, isDark, preferences.largeText);
 
@@ -34,72 +40,80 @@ export function TaskItem({ task, onEdit, onToggle }: TaskItemProps) {
         : styles.priorityDotLow;
 
   return (
-    <Pressable
-      onPress={() => onEdit(task)}
-      accessibilityRole="button"
-      accessibilityLabel={`Edit task ${task.title}`}
-      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
-    >
+    <View>
+      {showDivider ? <View style={styles.cardDivider} /> : null}
       <Pressable
-        onPress={() => onToggle(task)}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: completed }}
-        accessibilityLabel={
-          completed ? `Reopen ${task.title}` : `Complete ${task.title}`
-        }
-        hitSlop={8}
-        style={styles.checkboxButton}
+        onPress={() => onEdit(task)}
+        accessibilityRole="button"
+        accessibilityLabel={`Edit task ${task.title}`}
+        style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
       >
-        <View style={[styles.checkbox, completed && styles.checkboxDone]}>
-          {completed ? (
-            <AppIcon name="check" color="#FFFFFF" size={13} strokeWidth={2.8} />
-          ) : null}
-        </View>
-      </Pressable>
-
-      <View style={styles.cardMainArea}>
-        <Text
-          style={[styles.cardTitle, completed && styles.cardTitleDone]}
-          numberOfLines={2}
+        <Pressable
+          onPress={() => onToggle(task)}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: completed }}
+          accessibilityLabel={
+            completed ? `Reopen ${task.title}` : `Complete ${task.title}`
+          }
+          hitSlop={8}
+          style={styles.checkboxButton}
         >
-          {task.title}
-        </Text>
+          <View style={[styles.checkbox, completed && styles.checkboxDone]}>
+            {completed ? (
+              <AppIcon
+                name="check"
+                color="#FFFFFF"
+                size={13}
+                strokeWidth={2.8}
+              />
+            ) : null}
+          </View>
+        </Pressable>
 
-        {completed ? (
-          <Text style={styles.completedTimeText}>
-            {formatCompletedTimestamp(task.completedAt)}
+        <View style={styles.cardMainArea}>
+          <Text
+            style={[styles.cardTitle, completed && styles.cardTitleDone]}
+            numberOfLines={2}
+          >
+            {task.title}
           </Text>
-        ) : task.description ? (
-          <Text style={styles.cardDesc} numberOfLines={1}>
-            {task.description}
-          </Text>
-        ) : null}
 
-        <View style={styles.metaRow}>
-          {dueBadge ? (
-            <Text
-              style={[styles.metaText, overdue && styles.metaTextOverdue]}
-            >
-              {dueBadge}
+          {completed ? (
+            <Text style={styles.completedTimeText}>
+              {formatCompletedTimestamp(task.completedAt)}
+            </Text>
+          ) : task.description ? (
+            <Text style={styles.cardDesc} numberOfLines={1}>
+              {task.description}
             </Text>
           ) : null}
 
-          <View style={styles.metaInline}>
-            <View style={priorityDotStyle} />
-            <Text style={styles.metaText}>
-              {getPriorityLabel(task.priority)}
-            </Text>
+          <View style={styles.metaRow}>
+            {dueBadge ? (
+              <Text
+                style={[styles.metaText, overdue && styles.metaTextOverdue]}
+              >
+                {dueBadge}
+              </Text>
+            ) : null}
+
+            <View style={styles.metaInline}>
+              <View style={priorityDotStyle} />
+              <Text style={styles.metaText}>
+                {getPriorityLabel(task.priority)}
+              </Text>
+            </View>
+
+            {task.tags.slice(0, 2).map((tag) => (
+              <Text key={tag} style={styles.tagInlineText}>
+                #{tag}
+              </Text>
+            ))}
           </View>
-
-          {task.tags.slice(0, 2).map((tag) => (
-            <Text key={tag} style={styles.tagInlineText}>
-              #{tag}
-            </Text>
-          ))}
         </View>
-      </View>
 
-      <AppIcon name="chevron-right" color={palette.muted} size={16} />
-    </Pressable>
+        <AppIcon name="chevron-right" color={palette.muted} size={15} />
+      </Pressable>
+    </View>
   );
 }

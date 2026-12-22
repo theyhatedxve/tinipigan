@@ -11,10 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon } from '../components/AppIcon';
 import { TaskFormModal } from '../components/TaskFormModal';
-import {
-  TaskSectionCard,
-  TasksHero,
-} from '../components/TaskSectionCard';
+import { TaskSectionCard, TasksHero } from '../components/TaskSectionCard';
 import { usePreferences } from '../context/PreferencesContext';
 import { useTasks } from '../logic/tasks/useTasks';
 import { getTasksStyles } from '../styles/tasks.styles';
@@ -88,18 +85,15 @@ export function TasksScreen() {
         <TasksHero
           activeCount={activeCount}
           donePct={donePct}
-          todoCount={todoTasks.length}
-          inProgressCount={inProgressTasks.length}
-          doneCount={completedTasks.length}
           styles={styles}
           primaryTextColor={palette.primaryText}
           onCreateTask={() => openNewTaskModal('open')}
         />
 
-        {/* Search + Sort Toggle */}
+        {/* Soft Search Bar with Integrated Sort Toggle */}
         <View style={styles.toolbarRow}>
           <View style={styles.searchBox}>
-            <AppIcon name="search" color={palette.muted} size={16} />
+            <AppIcon name="search" color={palette.muted} size={17} />
             <TextInput
               accessibilityLabel="Search tasks"
               value={searchQuery}
@@ -114,33 +108,34 @@ export function TasksScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Clear search"
+                hitSlop={6}
                 onPress={() => setSearchQuery('')}
               >
                 <AppIcon name="x" color={palette.muted} size={16} />
               </Pressable>
             ) : null}
-          </View>
 
-          <Pressable
-            accessibilityRole="button"
-            onPress={() =>
-              setSortBy((prev) =>
-                prev === 'due_date' ? 'priority' : 'due_date'
-              )
-            }
-            style={({ pressed }) => [
-              styles.sortChip,
-              pressed && styles.newTaskButtonPressed,
-            ]}
-          >
-            <Text style={styles.sortChipText}>
-              {sortBy === 'due_date' ? 'Due date' : 'Priority'}
-            </Text>
-            <AppIcon name="chevron-down" color={palette.muted} size={14} />
-          </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() =>
+                setSortBy((prev) =>
+                  prev === 'due_date' ? 'priority' : 'due_date'
+                )
+              }
+              style={({ pressed }) => [
+                styles.inlineSortBtn,
+                pressed && styles.newTaskButtonPressed,
+              ]}
+            >
+              <Text style={styles.sortChipText}>
+                {sortBy === 'due_date' ? 'Due' : 'Priority'}
+              </Text>
+              <AppIcon name="chevron-down" color={palette.primary} size={13} />
+            </Pressable>
+          </View>
         </View>
 
-        {/* Tag Filter Chips */}
+        {/* High-Contrast Tag Filter Pills */}
         {allTags.length > 0 ? (
           <ScrollView
             horizontal
@@ -162,7 +157,7 @@ export function TasksScreen() {
                   selectedTag === null && styles.filterChipLabelActive,
                 ]}
               >
-                All tags
+                All
               </Text>
             </Pressable>
             {allTags.map((tag) => {

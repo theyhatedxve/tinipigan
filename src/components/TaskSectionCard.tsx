@@ -10,9 +10,6 @@ type TasksStyles = ReturnType<typeof getTasksStyles>;
 export type TasksHeroProps = {
   activeCount: number;
   donePct: number;
-  todoCount: number;
-  inProgressCount: number;
-  doneCount: number;
   styles: TasksStyles;
   primaryTextColor: string;
   onCreateTask: () => void;
@@ -21,62 +18,37 @@ export type TasksHeroProps = {
 export function TasksHero({
   activeCount,
   donePct,
-  todoCount,
-  inProgressCount,
-  doneCount,
   styles,
   primaryTextColor,
   onCreateTask,
 }: TasksHeroProps) {
-  const stats = [
-    { label: 'To Do', value: todoCount },
-    { label: 'In Progress', value: inProgressCount },
-    { label: 'Done', value: doneCount },
-  ];
-
   return (
-    <View style={styles.heroCard}>
+    <View style={styles.topHeader}>
       <View style={styles.headerRow}>
-        <View style={styles.headerTextGroup}>
-          <Text accessibilityRole="header" style={styles.headerTitle}>
-            My Tasks
-          </Text>
-          <Text style={styles.headerSubtitle}>
-            {activeCount} open {activeCount === 1 ? 'task' : 'tasks'} ·{' '}
-            {donePct}% done
-          </Text>
-        </View>
+        <Text accessibilityRole="header" style={styles.headerTitle}>
+          Tasks
+        </Text>
 
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Create new task"
           onPress={onCreateTask}
           style={({ pressed }) => [
-            styles.addIconButton,
+            styles.addCircleBtn,
             pressed && styles.newTaskButtonPressed,
           ]}
         >
-          <AppIcon name="plus" color={primaryTextColor} size={20} />
+          <AppIcon name="plus" color={primaryTextColor} size={22} />
         </Pressable>
       </View>
 
-      <View style={styles.heroStatsStrip}>
-        {stats.map((stat, idx) => (
-          <View
-            key={stat.label}
-            style={[
-              styles.heroStatCell,
-              idx > 0 && styles.heroStatCellBorder,
-            ]}
-          >
-            <Text style={styles.heroStatValue}>{stat.value}</Text>
-            <Text style={styles.heroStatLabel}>{stat.label}</Text>
-          </View>
-        ))}
-      </View>
-
-      <View style={styles.heroProgressTrack}>
-        <View style={[styles.heroProgressFill, { width: `${donePct}%` }]} />
+      <View style={styles.progressRow}>
+        <Text style={styles.headerSubtitle}>
+          {activeCount} open · {donePct}% done
+        </Text>
+        <View style={styles.heroProgressTrack}>
+          <View style={[styles.heroProgressFill, { width: `${donePct}%` }]} />
+        </View>
       </View>
     </View>
   );
@@ -108,7 +80,7 @@ export function TaskSectionCard({
   mutedColor,
 }: TaskSectionCardProps) {
   return (
-    <View style={styles.sectionCard}>
+    <View style={styles.sectionBlock}>
       <View style={styles.sectionHeaderRow}>
         <Pressable
           accessibilityRole="button"
@@ -123,7 +95,7 @@ export function TaskSectionCard({
           <AppIcon
             name={expanded ? 'chevron-down' : 'chevron-right'}
             color={mutedColor}
-            size={15}
+            size={14}
           />
         </Pressable>
 
@@ -142,18 +114,21 @@ export function TaskSectionCard({
       </View>
 
       {expanded ? (
-        items.length === 0 ? (
-          <Text style={styles.sectionEmptyText}>No tasks yet.</Text>
-        ) : (
-          items.map((item) => (
-            <TaskItem
-              key={item.id}
-              task={item}
-              onEdit={onEdit}
-              onToggle={onToggleTask}
-            />
-          ))
-        )
+        <View style={styles.sectionCard}>
+          {items.length === 0 ? (
+            <Text style={styles.sectionEmptyText}>No tasks yet.</Text>
+          ) : (
+            items.map((item, idx) => (
+              <TaskItem
+                key={item.id}
+                task={item}
+                showDivider={idx > 0}
+                onEdit={onEdit}
+                onToggle={onToggleTask}
+              />
+            ))
+          )}
+        </View>
       ) : null}
     </View>
   );
