@@ -20,6 +20,7 @@ import Svg, { Path } from 'react-native-svg';
 import { AppIcon } from '../components/AppIcon';
 import { FinanceQuickCashflowSheet } from '../components/FinanceQuickCashflowSheets';
 import { FinanceSavingsGoalsSection } from '../components/FinanceSavingsGoalsSection';
+import { ReceiptScanSheet } from '../components/ReceiptScanSheet';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import {
@@ -1631,6 +1632,7 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
   const [quickCashflowKind, setQuickCashflowKind] = useState<
     'income' | 'expense' | null
   >(null);
+  const [receiptOpen, setReceiptOpen] = useState(false);
   const [qAmount, setQAmount] = useState('');
   const [qCategory, setQCategory] = useState<string>(EXPENSE_CATEGORIES[0]);
   const [qWalletId, setQWalletId] = useState('');
@@ -1651,6 +1653,10 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
     setFabMenuOpen(false);
     if (kind === 'income' || kind === 'expense') {
       setQuickCashflowKind(kind);
+      return;
+    }
+    if (kind === 'receipt') {
+      setReceiptOpen(true);
       return;
     }
     setQSource('');
@@ -2106,6 +2112,18 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
           <FinanceQuickCashflowSheet
             kind={quickCashflowKind}
             onClose={() => setQuickCashflowKind(null)}
+            onSaved={() => {
+              setRefreshTick((t) => t + 1);
+              finance.retry();
+            }}
+          />
+
+          {/* Receipt Scanner Bottom Sheet */}
+          <ReceiptScanSheet
+            visible={receiptOpen}
+            currencyCode={primaryCurrency}
+            wallets={activeWallets}
+            onClose={() => setReceiptOpen(false)}
             onSaved={() => {
               setRefreshTick((t) => t + 1);
               finance.retry();
