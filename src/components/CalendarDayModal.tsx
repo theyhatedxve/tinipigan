@@ -10,15 +10,76 @@ import { AppIcon } from './AppIcon';
 type CalendarData = ReturnType<typeof useScheduleCalendar>;
 type CalendarStyles = ReturnType<typeof getCalendarStyles>;
 
-function formatDateHeading(dateKey: string): string {
+function parseDateParts(dateKey: string) {
   const parsed = new Date(`${dateKey}T12:00:00`);
-  if (!Number.isFinite(parsed.getTime())) return dateKey;
-  return parsed.toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  if (!Number.isFinite(parsed.getTime())) {
+    return { dayNum: '—', weekday: dateKey, monthYear: '', isToday: false };
+  }
+  const now = new Date();
+  const isToday =
+    parsed.getFullYear() === now.getFullYear() &&
+    parsed.getMonth() === now.getMonth() &&
+    parsed.getDate() === now.getDate();
+
+  return {
+    dayNum: String(parsed.getDate()),
+    weekday: parsed.toLocaleDateString('en-US', { weekday: 'long' }),
+    monthYear: parsed.toLocaleDateString('en-US', {
+      month: 'long',
+      year: 'numeric',
+    }),
+    isToday,
+  };
+}
+
+function DayItemRow({
+  dotColor,
+  title,
+  meta,
+  metaStyle,
+  done,
+  showDivider,
+  showChevron,
+  mutedColor,
+  styles,
+  onPress,
+}: {
+  dotColor: string;
+  title: string;
+  meta: string;
+  metaStyle?: object;
+  done?: boolean;
+  showDivider: boolean;
+  showChevron?: boolean;
+  mutedColor: string;
+  styles: CalendarStyles;
+  onPress: () => void;
+}) {
+  return (
+    <View>
+      {showDivider ? <View style={styles.dayItemDivider} /> : null}
+      <Pressable
+        accessibilityRole="button"
+        onPress={onPress}
+        style={({ pressed }) => [
+          styles.dayItemRow,
+          pressed && styles.primaryActionPressed,
+        ]}
+      >
+        <View style={[styles.dayItemDot, { backgroundColor: dotColor }]} />
+        <Text
+          style={[styles.dayItemTitle, done && styles.dayItemTitleDone]}
+          numberOfLines={1}
+        >
+          {title}
+        </Text>
+        <Text style={[styles.dayItemMeta, metaStyle]}>{meta}</Text>
+        {showChevron ? (
+          <AppIcon name="chevron-right" color={mutedColor} size={15} />
+        ) : null}
+      </Pressable>
+    </View>
+  );
 }
 
 export type CalendarDayModalProps = {
@@ -38,155 +99,164 @@ export function CalendarDayModal({
   onClose,
   onAddTask,
 }: CalendarDayModalProps) {
-  const selectedDayTasks = cal.tasksByDate.get(cal.selectedDateKey) ?? [];
-  const selectedDayIncome = cal.incomeByDate.get(cal.selectedDateKey) ?? [];
-  const selectedDayRefills =
-    cal.medicineRefillsByDate.get(cal.selectedDateKey) ?? [];
+  const tasks = cal.tasksByDate.get(cal.selectedDateKey) ?? [];
+  const incomes = cal.incomeByDate.get(cal.selectedDateKey) ?? [];
+  const refills = cal.medicineRefillsByDate.get(cal.selectedDateKey) ?? [];
   const isEmpty =
-    selectedDayTasks.length === 0 &&
-    selectedDayIncome.length === 0 &&
-    selectedDayRefills.length === 0;
+    tasks.length === 0 && incomes.length === 0 && refills.length === 0;
+  const dateParts = parseDateParts(cal.selectedDateKey);
 
   return (
     <Modal
       visible={visible}
       transparent
-      animationType="fade"
+      animationType="slide"
       onRequestClose={onClose}
     >
       <View style={styles.modalOverlay}>
         <View style={styles.modalCard}>
+          <View style={styles.sheetHandle} />
+
           <View style={styles.modalHeader}>
-            <View style={styles.modalTitleWrap}>
-              <Text style={styles.modalTitle} numberOfLines={1}>
-                {formatDateHeading(cal.selectedDateKey)}
-              </Text>
-              <Text style={styles.modalSubtitle}>
-                {selectedDayTasks.length}{' '}
-                {selectedDayTasks.length === 1 ? 'task' : 'tasks'} ·{' '}
-                {selectedDayIncome.length}{' '}
-                {selectedDayIncome.length === 1 ? 'income' : 'incomes'}
-                {selectedDayRefills.length > 0
-                  ? ` · ${selectedDayRefills.length} refill`
-                  : ''}
-              </Text>
+            <View style={styles.dayHeaderLeft}>
+              <View
+                style={[
+                  styles.dayBadge,
+                  dateParts.isToday && styles.dayBadgeToday,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.dayBadgeNumber,
+                    dateParts.isToday && styles.dayBadgeNumberToday,
+                  ]}
+                >
+                  {dateParts.dayNum}
+                </Text>
+              </View>
+
+              <View style={styles.modalTitleWrap}>
+                <Text style={styles.modalTitle} numberOfLines={1}>
+                  {dateParts.weekday}
+                </Text>
+                <Text style={styles.modalSubtitle} numberOfLines={1}>
+                  {dateParts.monthYear}
+                  {dateParts.isToday ? ' · Today' : ''}
+                </Text>
+              </View>
             </View>
+
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Close day preview"
+              hitSlop={6}
               onPress={onClose}
               style={styles.modalCloseBtn}
             >
-              <AppIcon name="x" color={mutedColor} size={18} />
+              <AppIcon name="x" color={mutedColor} size={17} />
             </Pressable>
           </View>
 
-          <ScrollView contentContainerStyle={styles.modalBody}>
+          <ScrollView contentContainerStyle={[styles.modalBody, { gap: 16 }]}>
             {isEmpty ? (
-              <Text style={styles.snapshotLabel}>
-                No dues or income recorded for this date.
-              </Text>
+              <View style={styles.dayEmptyWrap}>
+                <View style={styles.dayEmptyIconCircle}>
+                  <AppIcon name="calendar" color={mutedColor} size={20} />
+                </View>
+                <Text style={styles.dayEmptyTitle}>Clear day</Text>
+                <Text style={styles.dayEmptySubtitle}>
+                  No tasks, income, or refills scheduled.
+                </Text>
+              </View>
             ) : (
               <>
-                {selectedDayTasks.map((task) => {
-                  const done = task.status === 'done';
-                  return (
-                    <Pressable
-                      key={task.id}
-                      accessibilityRole="button"
-                      onPress={() => {
-                        onClose();
-                        router.push(`/tasks/${task.id}`);
-                      }}
-                      style={[
-                        styles.scheduleItemPill,
-                        !done &&
-                          task.priority === 'high' &&
-                          styles.scheduleItemPillHigh,
-                        !done &&
-                          task.priority === 'medium' &&
-                          styles.scheduleItemPillMed,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.scheduleItemTitle,
-                          done && styles.scheduleItemTitleDone,
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {task.title}
-                      </Text>
-                      <Text
-                        style={[
-                          styles.scheduleItemBadge,
-                          !done &&
-                            task.priority === 'high' &&
-                            styles.scheduleItemBadgeHigh,
-                          !done &&
-                            task.priority === 'medium' &&
-                            styles.scheduleItemBadgeMed,
-                        ]}
-                      >
-                        {done ? 'Completed' : getPriorityLabel(task.priority)}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
+                {tasks.length > 0 ? (
+                  <View style={styles.daySection}>
+                    <Text style={styles.daySectionLabel}>Tasks</Text>
+                    <View style={styles.dayGroupCard}>
+                      {tasks.map((task, idx) => {
+                        const done = task.status === 'done';
+                        const dotColor = done
+                          ? '#16A34A'
+                          : task.priority === 'high'
+                            ? '#DC2626'
+                            : task.priority === 'medium'
+                              ? '#D97706'
+                              : mutedColor;
+                        return (
+                          <DayItemRow
+                            key={task.id}
+                            dotColor={dotColor}
+                            title={task.title}
+                            meta={done ? 'Done' : getPriorityLabel(task.priority)}
+                            metaStyle={
+                              !done && task.priority === 'high'
+                                ? styles.dayItemMetaHigh
+                                : undefined
+                            }
+                            done={done}
+                            showDivider={idx > 0}
+                            showChevron
+                            mutedColor={mutedColor}
+                            styles={styles}
+                            onPress={() => {
+                              onClose();
+                              router.push(`/tasks/${task.id}`);
+                            }}
+                          />
+                        );
+                      })}
+                    </View>
+                  </View>
+                ) : null}
 
-                {selectedDayIncome.map((inc) => (
-                  <Pressable
-                    key={inc.id}
-                    accessibilityRole="button"
-                    onPress={() => {
-                      onClose();
-                      router.push('/finance');
-                    }}
-                    style={[
-                      styles.scheduleItemPill,
-                      styles.scheduleItemPillIncome,
-                    ]}
-                  >
-                    <Text style={styles.scheduleItemTitle} numberOfLines={1}>
-                      {inc.memo || 'Income'}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.scheduleItemBadge,
-                        styles.scheduleItemBadgeIncome,
-                      ]}
-                    >
-                      +{formatMinorToMoney(inc.amountMinor, inc.currencyCode)}
-                    </Text>
-                  </Pressable>
-                ))}
+                {incomes.length > 0 ? (
+                  <View style={styles.daySection}>
+                    <Text style={styles.daySectionLabel}>Income</Text>
+                    <View style={styles.dayGroupCard}>
+                      {incomes.map((inc, idx) => (
+                        <DayItemRow
+                          key={inc.id}
+                          dotColor="#16A34A"
+                          title={inc.memo || 'Income'}
+                          meta={`+${formatMinorToMoney(inc.amountMinor, inc.currencyCode)}`}
+                          metaStyle={styles.dayItemMetaIncome}
+                          showDivider={idx > 0}
+                          mutedColor={mutedColor}
+                          styles={styles}
+                          onPress={() => {
+                            onClose();
+                            router.push('/finance');
+                          }}
+                        />
+                      ))}
+                    </View>
+                  </View>
+                ) : null}
 
-                {selectedDayRefills.map((medRefill) => (
-                  <Pressable
-                    key={`med_${medRefill.id}`}
-                    accessibilityRole="button"
-                    onPress={() => {
-                      onClose();
-                      router.push('/medicine');
-                    }}
-                    style={[
-                      styles.scheduleItemPill,
-                      styles.scheduleItemPillMed,
-                    ]}
-                  >
-                    <Text style={styles.scheduleItemTitle} numberOfLines={1}>
-                      Buy {medRefill.name}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.scheduleItemBadge,
-                        styles.scheduleItemBadgeMed,
-                      ]}
-                    >
-                      {medRefill.stockUnits} left (~{medRefill.daysRemaining}d)
-                    </Text>
-                  </Pressable>
-                ))}
+                {refills.length > 0 ? (
+                  <View style={styles.daySection}>
+                    <Text style={styles.daySectionLabel}>Refills</Text>
+                    <View style={styles.dayGroupCard}>
+                      {refills.map((medRefill, idx) => (
+                        <DayItemRow
+                          key={`med_${medRefill.id}`}
+                          dotColor="#D97706"
+                          title={`Buy ${medRefill.name}`}
+                          meta={`${medRefill.stockUnits} left (~${medRefill.daysRemaining}d)`}
+                          metaStyle={styles.dayItemMetaWarn}
+                          showDivider={idx > 0}
+                          mutedColor={mutedColor}
+                          styles={styles}
+                          onPress={() => {
+                            onClose();
+                            router.push('/medicine');
+                          }}
+                        />
+                      ))}
+                    </View>
+                  </View>
+                ) : null}
               </>
             )}
           </ScrollView>
@@ -211,7 +281,7 @@ export function CalendarDayModal({
                 pressed && styles.primaryActionPressed,
               ]}
             >
-              <Text style={styles.primaryActionLabel}>+ Add task</Text>
+              <Text style={styles.primaryActionLabel}>Add task</Text>
             </Pressable>
           </View>
         </View>

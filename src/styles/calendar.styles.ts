@@ -1,4 +1,5 @@
 import { StyleSheet } from 'react-native';
+import { getCalendarDayModalStyles } from './calendarDayModal.styles';
 import { getCalendarEditorStyles } from './calendarEditor.styles';
 import { getCalendarViewStyles } from './calendarViews.styles';
 import { colors, scaleFontSize, type ThemeColors } from './theme';
@@ -9,10 +10,8 @@ export function getCalendarStyles(
   largeText: boolean
 ) {
   const size = (value: number) => scaleFontSize(value, largeText);
-  const heroBg = isDark ? '#211038' : '#2B0D4F';
-  const heroBorder = isDark ? '#3B245E' : '#2B0D4F';
-  const heroMuted = '#C9B8E8';
-  const chipActiveBg = isDark ? '#332154' : '#E8D9FB';
+  const chipActiveBg = isDark ? '#3B285E' : '#EFE7FC';
+  const searchBg = isDark ? '#1D162B' : '#EFEAF8';
 
   const core = StyleSheet.create({
     safeArea: {
@@ -21,20 +20,13 @@ export function getCalendarStyles(
     },
     screenContainer: {
       flex: 1,
-      paddingHorizontal: 16,
+      paddingHorizontal: 18,
     },
 
-    // Flat Brand Masthead
-    heroCard: {
-      backgroundColor: heroBg,
-      borderRadius: 20,
-      borderWidth: 1,
-      borderColor: heroBorder,
-      paddingHorizontal: 18,
-      paddingTop: 18,
-      paddingBottom: 16,
-      gap: 14,
-      marginBottom: 14,
+    // Large-Title Mobile Header (Fantastical / Apple Calendar style)
+    topHeader: {
+      paddingBottom: 12,
+      gap: 12,
     },
     headerRow: {
       flexDirection: 'row',
@@ -42,148 +34,146 @@ export function getCalendarStyles(
       justifyContent: 'space-between',
       gap: 12,
     },
-    headerTextGroup: {
-      flex: 1,
-      gap: 2,
-    },
     headerTitle: {
-      fontSize: size(26),
+      fontSize: size(32),
       fontWeight: '800',
-      color: '#FFFFFF',
-      letterSpacing: -0.6,
+      color: isDark ? '#FFFFFF' : '#2B0D4F',
+      letterSpacing: -0.9,
     },
-    headerSubtitle: {
-      fontSize: size(13),
-      color: heroMuted,
-      fontWeight: '400',
+    headerRightCluster: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
     },
-    addIconButton: {
-      width: 42,
-      height: 42,
-      borderRadius: 12,
-      backgroundColor: palette.primary,
+    todayPillBtn: {
+      minHeight: 36,
+      paddingHorizontal: 13,
+      borderRadius: 999,
+      backgroundColor: searchBg,
       alignItems: 'center',
       justifyContent: 'center',
     },
+    todayPillText: {
+      fontSize: size(13),
+      fontWeight: '700',
+      color: palette.primary,
+    },
+    addCircleBtn: {
+      width: 42,
+      height: 42,
+      borderRadius: 21,
+      backgroundColor: palette.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+      shadowColor: palette.primary,
+      shadowOpacity: isDark ? 0.35 : 0.24,
+      shadowRadius: 8,
+      shadowOffset: { width: 0, height: 3 },
+      elevation: 4,
+    },
     primaryAction: {
-      minHeight: 40,
-      paddingHorizontal: 14,
+      flex: 1,
+      minHeight: 46,
+      paddingHorizontal: 16,
       borderRadius: 12,
       backgroundColor: palette.primary,
       alignItems: 'center',
       justifyContent: 'center',
     },
     primaryActionPressed: {
-      opacity: 0.82,
+      opacity: 0.72,
     },
     primaryActionLabel: {
       color: palette.primaryText,
-      fontSize: size(13),
+      fontSize: size(14),
       fontWeight: '700',
-    },
-    controlsRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 8,
     },
     segmentedWrap: {
       flexDirection: 'row',
-      backgroundColor: 'rgba(255, 255, 255, 0.1)',
-      borderRadius: 10,
+      backgroundColor: searchBg,
+      borderRadius: 12,
       padding: 3,
-      gap: 2,
+      gap: 3,
     },
     segmentedBtn: {
-      paddingHorizontal: 11,
-      paddingVertical: 6,
-      borderRadius: 8,
+      flex: 1,
+      paddingVertical: 7,
+      borderRadius: 9,
       alignItems: 'center',
       justifyContent: 'center',
     },
     segmentedBtnActive: {
-      backgroundColor: '#FFFFFF',
+      backgroundColor: isDark ? '#3B285E' : '#FFFFFF',
+      shadowColor: '#000',
+      shadowOpacity: isDark ? 0.2 : 0.06,
+      shadowRadius: 4,
+      shadowOffset: { width: 0, height: 1 },
+      elevation: 1,
     },
     segmentedText: {
-      fontSize: size(12),
+      fontSize: size(13),
       fontWeight: '600',
-      color: heroMuted,
+      color: palette.muted,
     },
     segmentedTextActive: {
-      color: '#2B0D4F',
+      color: isDark ? '#FFFFFF' : '#2B0D4F',
       fontWeight: '700',
     },
-    navCluster: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-    },
-    navStepBtn: {
-      width: 32,
-      height: 32,
-      borderRadius: 8,
-      backgroundColor: 'rgba(255, 255, 255, 0.1)',
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    todayBtn: {
-      minHeight: 32,
-      paddingHorizontal: 10,
-      borderRadius: 8,
-      backgroundColor: 'rgba(255, 255, 255, 0.1)',
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    todayBtnText: {
-      fontSize: size(12),
-      fontWeight: '600',
-      color: '#FFFFFF',
-    },
 
-    // Search
+    // Soft Search Bar
     searchBox: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: palette.surface,
-      borderWidth: 1,
-      borderColor: palette.border,
-      borderRadius: 12,
-      paddingHorizontal: 12,
-      minHeight: 42,
+      backgroundColor: searchBg,
+      borderRadius: 14,
+      paddingHorizontal: 13,
+      minHeight: 44,
       gap: 8,
-      marginBottom: 12,
+      marginBottom: 14,
     },
     searchInput: {
       flex: 1,
       color: palette.text,
-      fontSize: size(14),
-      paddingVertical: 6,
+      fontSize: size(15),
+      paddingVertical: 8,
     },
     scrollContent: {
-      paddingBottom: 28,
-      gap: 16,
+      paddingBottom: 32,
+      gap: 18,
     },
 
-    // Main Calendar Card
+    // Open, Breathable Calendar Card (zero spreadsheet grid lines)
     calendarCard: {
       backgroundColor: palette.surface,
-      borderRadius: 18,
+      borderRadius: 20,
       borderWidth: 1,
       borderColor: palette.border,
+      paddingBottom: 12,
       overflow: 'hidden',
     },
     periodBar: {
       flexDirection: 'row',
-      alignItems: 'baseline',
+      alignItems: 'center',
       justifyContent: 'space-between',
-      paddingHorizontal: 16,
-      paddingVertical: 14,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: palette.border,
+      paddingHorizontal: 14,
+      paddingTop: 14,
+      paddingBottom: 10,
+    },
+    periodNavBtn: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      backgroundColor: searchBg,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    periodTitleGroup: {
+      alignItems: 'center',
+      gap: 2,
     },
     periodTitle: {
       fontSize: size(16),
-      fontWeight: '700',
+      fontWeight: '800',
       color: palette.text,
       letterSpacing: -0.2,
     },
@@ -195,39 +185,37 @@ export function getCalendarStyles(
     },
     weekdayRow: {
       flexDirection: 'row',
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: palette.border,
-      paddingVertical: 8,
+      paddingHorizontal: 8,
+      paddingVertical: 6,
     },
     weekdayLabel: {
       flex: 1,
       textAlign: 'center',
-      fontSize: size(10),
+      fontSize: size(11),
       fontWeight: '600',
       color: palette.muted,
     },
     monthGrid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
+      paddingHorizontal: 8,
     },
     dayCell: {
       width: '14.285%',
-      minHeight: 54,
-      paddingVertical: 6,
-      paddingHorizontal: 2,
+      minHeight: 46,
+      paddingVertical: 4,
       alignItems: 'center',
-      borderRightWidth: StyleSheet.hairlineWidth,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderColor: palette.border,
-      gap: 4,
+      justifyContent: 'flex-start',
+      borderRadius: 12,
+      gap: 3,
     },
     dayCellSelected: {
       backgroundColor: chipActiveBg,
     },
     dayNumberCircle: {
-      width: 26,
-      height: 26,
-      borderRadius: 13,
+      width: 30,
+      height: 30,
+      borderRadius: 15,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -235,14 +223,14 @@ export function getCalendarStyles(
       backgroundColor: palette.primary,
     },
     dayNumberText: {
-      fontSize: size(12),
+      fontSize: size(13),
       fontWeight: '600',
       color: palette.text,
       fontVariant: ['tabular-nums'],
     },
     dayNumberMuted: {
       color: palette.muted,
-      opacity: 0.4,
+      opacity: 0.35,
     },
     dayNumberTodayText: {
       color: palette.primaryText,
@@ -283,6 +271,7 @@ export function getCalendarStyles(
   return {
     ...core,
     ...getCalendarViewStyles(palette, isDark, largeText),
+    ...getCalendarDayModalStyles(palette, isDark, largeText),
     ...getCalendarEditorStyles(palette, isDark, largeText),
   };
 }

@@ -46,14 +46,12 @@ export function CalendarScreen() {
           styles={styles}
           primaryTextColor={palette.primaryText}
           onChangeViewMode={cal.setViewMode}
-          onStepPeriod={cal.stepPeriod}
           onJumpToToday={cal.jumpToToday}
           onAddTask={() => cal.openAddTaskModal()}
         />
 
-        {/* Search */}
         <View style={styles.searchBox}>
-          <AppIcon name="search" color={palette.muted} size={16} />
+          <AppIcon name="search" color={palette.muted} size={17} />
           <TextInput
             accessibilityLabel="Search calendar"
             value={cal.searchQuery}
@@ -68,6 +66,7 @@ export function CalendarScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Clear search"
+              hitSlop={6}
               onPress={() => cal.setSearchQuery('')}
             >
               <AppIcon name="x" color={palette.muted} size={16} />
@@ -85,14 +84,43 @@ export function CalendarScreen() {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            {/* Main Schedule Card */}
             <View style={styles.calendarCard}>
               <View style={styles.periodBar}>
-                <Text style={styles.periodTitle}>{cal.periodHeading}</Text>
-                <Text style={styles.periodCounts}>
-                  {cal.periodStats.openCount} open ·{' '}
-                  {cal.periodStats.completedCount} done
-                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Previous period"
+                  hitSlop={8}
+                  onPress={() => cal.stepPeriod(-1)}
+                  style={styles.periodNavBtn}
+                >
+                  <AppIcon
+                    name="chevron-left"
+                    color={palette.text}
+                    size={17}
+                  />
+                </Pressable>
+
+                <View style={styles.periodTitleGroup}>
+                  <Text style={styles.periodTitle}>{cal.periodHeading}</Text>
+                  <Text style={styles.periodCounts}>
+                    {cal.periodStats.openCount} open ·{' '}
+                    {cal.periodStats.completedCount} done
+                  </Text>
+                </View>
+
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Next period"
+                  hitSlop={8}
+                  onPress={() => cal.stepPeriod(1)}
+                  style={styles.periodNavBtn}
+                >
+                  <AppIcon
+                    name="chevron-right"
+                    color={palette.text}
+                    size={17}
+                  />
+                </Pressable>
               </View>
 
               <CalendarViews
@@ -104,24 +132,6 @@ export function CalendarScreen() {
                   setDayPreviewOpen(true);
                 }}
               />
-
-              <View style={styles.summaryFooter}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.summaryHeading}>Activity planned</Text>
-                  <Text style={styles.summarySubtitle}>{snapshotTitle}</Text>
-                </View>
-
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => cal.openAddTaskModal()}
-                  style={({ pressed }) => [
-                    styles.primaryAction,
-                    pressed && styles.primaryActionPressed,
-                  ]}
-                >
-                  <Text style={styles.primaryActionLabel}>+ Add task</Text>
-                </Pressable>
-              </View>
             </View>
 
             <CalendarSnapshots
