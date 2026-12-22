@@ -13,7 +13,6 @@
     "jest.config.js",
     "android",
     "ios",
-    "desktop/tauri/dist",
-    "desktop/tauri/src-tauri/target"
+    "desktop"
   ]
 }
