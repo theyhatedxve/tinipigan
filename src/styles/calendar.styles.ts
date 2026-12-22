@@ -14,7 +14,7 @@ export function getCalendarStyles(
   largeText: boolean
 ) {
   const size = (value: number) => scaleFontSize(value, largeText);
-  const ctaPurple = '#7525D8';
+  const ctaPurple = palette.ctaPrimary;
   const insetBg = isDark ? '#1A1328' : '#F6F2FC';
   const chipIdleBg = isDark ? '#211932' : '#F3EEF9';
   const chipActiveBg = isDark ? '#332154' : '#EADCFB';
@@ -36,7 +36,7 @@ export function getCalendarStyles(
       paddingTop: 12,
     },
     heroCard: {
-      backgroundColor: '#2B0D4F',
+      backgroundColor: palette.heroBg,
       borderRadius: 24,
       padding: 16,
       overflow: 'hidden',
@@ -51,7 +51,7 @@ export function getCalendarStyles(
       height: 170,
       borderRadius: 85,
       borderWidth: 20,
-      borderColor: 'rgba(157, 78, 221, 0.24)',
+      borderColor: palette.heroWave,
     },
     headerRow: {
       flexDirection: 'row',
@@ -147,7 +147,7 @@ export function getCalendarStyles(
       color: '#DDD1F5',
     },
     segmentedTextActive: {
-      color: '#2B0D4F',
+      color: palette.heroBg,
       fontWeight: '800',
     },
     navCluster: {

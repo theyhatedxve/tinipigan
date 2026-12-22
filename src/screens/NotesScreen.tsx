@@ -109,6 +109,7 @@ export function NotesScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Clear search"
+                hitSlop={10}
                 onPress={clearSearch}
                 style={styles.clearButton}
               >

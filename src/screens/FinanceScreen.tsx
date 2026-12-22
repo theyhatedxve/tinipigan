@@ -281,6 +281,7 @@ function Overview({
   isDark: boolean;
   refreshTick: number;
 }) {
+  const { palette } = usePreferences();
   const isFocused = useIsFocused();
   const [envelopeSnapshot, setEnvelopeSnapshot] =
     useState<EnvelopeOverviewSnapshot | null>(null);
@@ -406,7 +407,10 @@ function Overview({
   const expenseColor = isDark ? '#FB7185' : '#BE123C';
 
   function displayMoney(minor: number, code: string): string {
-    if (hideBalance) return '₱ ******';
+    if (hideBalance) {
+      const symbol = formatMinorToMoney(0, code).replace(/[\d.,\s]+/g, '');
+      return `${symbol || code} ******`;
+    }
     return formatMinorToMoney(minor, code);
   }
 
@@ -533,7 +537,7 @@ function Overview({
         <View style={styles.sectionHeaderRow}>
           <View style={styles.sectionTitleCluster}>
             <View style={styles.sectionIconTile}>
-              <AppIcon name="envelope" size={15} color="#7525D8" />
+              <AppIcon name="envelope" size={15} color={palette.primary} />
             </View>
             <Text accessibilityRole="header" style={styles.sectionEyebrow}>
               Envelopes
@@ -555,7 +559,7 @@ function Overview({
               pressed && styles.pressed,
             ]}
           >
-            <AppIcon name="plus" size={14} color="#7525D8" />
+            <AppIcon name="plus" size={14} color={palette.primary} />
             <Text style={styles.sectionPillBtnText}>New envelope</Text>
           </Pressable>
         </View>
@@ -694,7 +698,7 @@ function Overview({
                   pressed && styles.pressed,
                 ]}
               >
-                <AppIcon name="chevron-left" size={14} color="#7525D8" />
+                <AppIcon name="chevron-left" size={14} color={palette.primary} />
                 <Text style={styles.deckPagerBtnText}>Prev</Text>
               </Pressable>
 
@@ -725,7 +729,7 @@ function Overview({
                 ]}
               >
                 <Text style={styles.deckPagerBtnText}>Rotate</Text>
-                <AppIcon name="chevron-right" size={14} color="#7525D8" />
+                <AppIcon name="chevron-right" size={14} color={palette.primary} />
               </Pressable>
             </View>
           ) : null}
@@ -829,7 +833,7 @@ function Overview({
         <View style={styles.sectionHeaderRow}>
           <View style={styles.sectionTitleCluster}>
             <View style={styles.sectionIconTile}>
-              <AppIcon name="budget" size={15} color="#7525D8" />
+              <AppIcon name="budget" size={15} color={palette.primary} />
             </View>
             <Text accessibilityRole="header" style={styles.sectionEyebrow}>
               Wallets
@@ -848,7 +852,7 @@ function Overview({
               pressed && styles.pressed,
             ]}
           >
-            <AppIcon name="plus" size={14} color="#7525D8" />
+            <AppIcon name="plus" size={14} color={palette.primary} />
             <Text style={styles.sectionPillBtnText}>Add wallet</Text>
           </Pressable>
         </View>
@@ -856,7 +860,7 @@ function Overview({
         {finance.wallets.length === 0 ? (
           <View style={styles.walletEmptyCard}>
             <View style={styles.walletEmptyIcon}>
-              <AppIcon name="budget" size={22} color="#7525D8" />
+              <AppIcon name="budget" size={22} color={palette.primary} />
             </View>
             <Text style={styles.walletEmptyTitle}>No wallets yet</Text>
             <Text style={styles.walletEmptyBody}>
@@ -957,7 +961,7 @@ function Overview({
               ]}
             >
               <Text style={styles.sectionPillBtnText}>Manage</Text>
-              <AppIcon name="chevron-right" size={14} color="#7525D8" />
+              <AppIcon name="chevron-right" size={14} color={palette.primary} />
             </Pressable>
           </View>
 
@@ -973,7 +977,7 @@ function Overview({
                   styles.envelopeCard,
                   {
                     borderLeftWidth: 4,
-                    borderLeftColor: done ? incomeColor : '#7525D8',
+                    borderLeftColor: done ? incomeColor : palette.ctaPrimary,
                   },
                   pressed && styles.pressed,
                 ]}
@@ -998,7 +1002,7 @@ function Overview({
                       styles.progressFill,
                       {
                         width: `${pct}%`,
-                        backgroundColor: done ? incomeColor : '#7525D8',
+                        backgroundColor: done ? incomeColor : palette.ctaPrimary,
                       },
                     ]}
                   />
@@ -2111,7 +2115,7 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
                     <AppIcon
                       name="notes"
                       size={18}
-                      color={isDark ? '#C084FC' : '#7525D8'}
+                      color={palette.primary}
                     />
                   </View>
                   <View style={{ flex: 1 }}>

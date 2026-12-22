@@ -1,5 +1,7 @@
+import { useMemo } from 'react';
 import { Text, View } from 'react-native';
-import { sectionHeaderStyles as styles } from '../styles/components.styles';
+import { usePreferences } from '../context/PreferencesContext';
+import { getSectionHeaderStyles } from '../styles/components.styles';
 
 export type SectionHeaderProps = {
   title: string;
@@ -7,6 +9,9 @@ export type SectionHeaderProps = {
 };
 
 export function SectionHeader({ title, subtitle }: SectionHeaderProps) {
+  const { palette } = usePreferences();
+  const styles = useMemo(() => getSectionHeaderStyles(palette), [palette]);
+
   return (
     <View style={styles.container}>
       <Text accessibilityRole="header" style={styles.title}>

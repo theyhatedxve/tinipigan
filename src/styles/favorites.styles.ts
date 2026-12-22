@@ -8,7 +8,7 @@ export function getFavoritesStyles(
   largeText: boolean
 ) {
   const size = (v: number) => scaleFontSize(v, largeText);
-  const purple = '#7525D8';
+  const purple = palette.ctaPrimary;
   const softBg = isDark ? '#1E1630' : '#F3EEF9';
   const activeBg = isDark ? '#322052' : '#EADCFB';
 
@@ -23,7 +23,7 @@ export function getFavoritesStyles(
       paddingTop: 12,
     },
     heroCard: {
-      backgroundColor: '#2B0D4F',
+      backgroundColor: palette.heroBg,
       borderRadius: 24,
       padding: 16,
       gap: 14,
@@ -43,7 +43,7 @@ export function getFavoritesStyles(
       height: 170,
       borderRadius: 85,
       borderWidth: 20,
-      borderColor: 'rgba(157, 78, 221, 0.24)',
+      borderColor: palette.heroWave,
     },
     headerRow: {
       flexDirection: 'row',

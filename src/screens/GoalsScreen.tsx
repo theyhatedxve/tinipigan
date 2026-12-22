@@ -241,7 +241,7 @@ function UnlockedGoalsScreen() {
               ? isDark
                 ? '#4ADE80'
                 : '#16A34A'
-              : '#7525D8';
+              : palette.ctaPrimary;
             return (
               <View
                 key={goal.id}

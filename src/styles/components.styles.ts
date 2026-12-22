@@ -8,52 +8,60 @@ import {
   type ThemeColors,
 } from './theme';
 
-export const buttonStyles = StyleSheet.create({
-  button: {
-    minHeight: 48,
-    minWidth: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.primary,
-  },
-  pressed: {
-    opacity: 0.8,
-  },
-  disabled: {
-    opacity: 0.5,
-  },
-  label: {
-    color: colors.primaryText,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-});
+export function getButtonStyles(palette: ThemeColors) {
+  return StyleSheet.create({
+    button: {
+      minHeight: 48,
+      minWidth: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+      borderRadius: radius.md,
+      backgroundColor: palette.ctaPrimary,
+    },
+    pressed: {
+      opacity: 0.8,
+    },
+    disabled: {
+      opacity: 0.5,
+    },
+    label: {
+      color: palette.primaryText,
+      fontSize: 15,
+      fontWeight: '700',
+    },
+  });
+}
 
-export const errorBoundaryStyles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xxl,
-    backgroundColor: colors.background,
-  },
-  title: {
-    fontSize: typography.heading,
-    fontWeight: '700',
-    color: colors.text,
-    marginBottom: spacing.sm,
-    textAlign: 'center',
-  },
-  message: {
-    fontSize: typography.body,
-    color: colors.muted,
-    textAlign: 'center',
-    marginBottom: spacing.xl,
-  },
-});
+export const buttonStyles = getButtonStyles(colors);
+
+export function getErrorBoundaryStyles(palette: ThemeColors) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: spacing.xxl,
+      backgroundColor: palette.background,
+    },
+    title: {
+      fontSize: typography.heading,
+      fontWeight: '700',
+      color: palette.text,
+      marginBottom: spacing.sm,
+      textAlign: 'center',
+    },
+    message: {
+      fontSize: typography.body,
+      color: palette.muted,
+      textAlign: 'center',
+      marginBottom: spacing.xl,
+    },
+  });
+}
+
+export const errorBoundaryStyles = getErrorBoundaryStyles(colors);
 
 export function getModuleCardStyles(palette: ThemeColors, largeText: boolean) {
   return StyleSheet.create({
@@ -113,40 +121,48 @@ export function getModuleCardStyles(palette: ThemeColors, largeText: boolean) {
 
 export const moduleCardStyles = getModuleCardStyles(colors, false);
 
-export const moduleScreenStyles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: spacing.xl,
-    backgroundColor: colors.background,
-  },
-  emptyState: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emoji: {
-    fontSize: 40,
-  },
-  message: {
-    marginTop: spacing.lg,
-    color: colors.muted,
-    textAlign: 'center',
-    fontSize: 15,
-  },
-});
+export function getModuleScreenStyles(palette: ThemeColors) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      padding: spacing.xl,
+      backgroundColor: palette.background,
+    },
+    emptyState: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    emoji: {
+      fontSize: 40,
+    },
+    message: {
+      marginTop: spacing.lg,
+      color: palette.muted,
+      textAlign: 'center',
+      fontSize: 15,
+    },
+  });
+}
 
-export const sectionHeaderStyles = StyleSheet.create({
-  container: {
-    marginBottom: spacing.lg,
-  },
-  title: {
-    fontSize: typography.section,
-    fontWeight: '700',
-    color: colors.text,
-  },
-  subtitle: {
-    marginTop: spacing.xs,
-    fontSize: typography.body,
-    color: colors.muted,
-  },
-});
+export const moduleScreenStyles = getModuleScreenStyles(colors);
+
+export function getSectionHeaderStyles(palette: ThemeColors) {
+  return StyleSheet.create({
+    container: {
+      marginBottom: spacing.lg,
+    },
+    title: {
+      fontSize: typography.section,
+      fontWeight: '700',
+      color: palette.text,
+    },
+    subtitle: {
+      marginTop: spacing.xs,
+      fontSize: typography.body,
+      color: palette.muted,
+    },
+  });
+}
+
+export const sectionHeaderStyles = getSectionHeaderStyles(colors);

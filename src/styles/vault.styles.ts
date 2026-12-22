@@ -12,7 +12,7 @@ export function getVaultStyles(
   isDark = false
 ) {
   const size = (value: number) => scaleFontSize(value, largeText);
-  const ctaPurple = '#7525D8';
+  const ctaPurple = palette.ctaPrimary;
   const insetBg = isDark ? '#1A1328' : '#F6F2FC';
   const chipIdleBg = isDark ? '#211932' : '#F3EEF9';
   const chipActiveBg = isDark ? '#332154' : '#EADCFB';

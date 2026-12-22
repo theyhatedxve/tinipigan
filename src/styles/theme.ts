@@ -10,6 +10,8 @@ export const ACCENT_PRESETS: {
   lightSoft: string;
   darkPrimary: string;
   darkSoft: string;
+  heroBg: string;
+  heroWave: string;
 }[] = [
   {
     id: 'purple',
@@ -18,6 +20,8 @@ export const ACCENT_PRESETS: {
     lightSoft: '#EEE5FC',
     darkPrimary: '#A875F2',
     darkSoft: '#3B285E',
+    heroBg: '#2B0D4F',
+    heroWave: 'rgba(157, 78, 221, 0.24)',
   },
   {
     id: 'sage',
@@ -26,6 +30,8 @@ export const ACCENT_PRESETS: {
     lightSoft: '#E3F5EC',
     darkPrimary: '#5CD19B',
     darkSoft: '#193B2C',
+    heroBg: '#123526',
+    heroWave: 'rgba(92, 209, 155, 0.22)',
   },
   {
     id: 'clay',
@@ -34,6 +40,8 @@ export const ACCENT_PRESETS: {
     lightSoft: '#FBEAE4',
     darkPrimary: '#E88B6F',
     darkSoft: '#422219',
+    heroBg: '#461E14',
+    heroWave: 'rgba(232, 139, 111, 0.22)',
   },
   {
     id: 'slate',
@@ -42,6 +50,8 @@ export const ACCENT_PRESETS: {
     lightSoft: '#E4F0FA',
     darkPrimary: '#6CB4EE',
     darkSoft: '#1A344D',
+    heroBg: '#112E48',
+    heroWave: 'rgba(108, 180, 238, 0.22)',
   },
   {
     id: 'moss',
@@ -50,6 +60,8 @@ export const ACCENT_PRESETS: {
     lightSoft: '#ECF7DA',
     darkPrimary: '#A3E635',
     darkSoft: '#273812',
+    heroBg: '#213608',
+    heroWave: 'rgba(163, 230, 53, 0.2)',
   },
   {
     id: 'dusk',
@@ -58,12 +70,25 @@ export const ACCENT_PRESETS: {
     lightSoft: '#EFEAF9',
     darkPrimary: '#B39DDB',
     darkSoft: '#31254D',
+    heroBg: '#2A1F47',
+    heroWave: 'rgba(179, 157, 219, 0.22)',
   },
 ];
 
 export type ThemeColors = {
   background: string;
   surface: string;
+  surfaceElevated: string;
+  insetBg: string;
+  chipBg: string;
+  chipActiveBg: string;
+  pillBg: string;
+  trackBg: string;
+  heroBg: string;
+  heroWave: string;
+  heroWaveInner: string;
+  heroMutedText: string;
+  ctaPrimary: string;
   primary: string;
   primaryLight: string;
   primaryText: string;
@@ -75,12 +100,30 @@ export type ThemeColors = {
   success: string;
   warning: string;
   danger: string;
+  amberBg: string;
+  amberBorder: string;
+  amberText: string;
+  mintBg: string;
+  mintText: string;
+  dangerBg: string;
+  dangerText: string;
 };
 
 export const lightColors: ThemeColors = {
   background: '#F8F5FF',
   surface: '#FFFFFF',
-  primary: '#713DB8',
+  surfaceElevated: '#FFFFFF',
+  insetBg: '#F6F2FC',
+  chipBg: '#F3EEF9',
+  chipActiveBg: '#EADCFB',
+  pillBg: '#EFE7FC',
+  trackBg: '#E8DFF7',
+  heroBg: '#2B0D4F',
+  heroWave: 'rgba(157, 78, 221, 0.24)',
+  heroWaveInner: 'rgba(255, 255, 255, 0.14)',
+  heroMutedText: '#D5C6F0',
+  ctaPrimary: '#7525D8',
+  primary: '#7525D8',
   primaryLight: '#EEE5FC',
   primaryText: '#FFFFFF',
   text: '#251A35',
@@ -91,11 +134,29 @@ export const lightColors: ThemeColors = {
   success: '#1E7E4E',
   warning: '#B25E09',
   danger: '#B42318',
+  amberBg: '#FDF2DA',
+  amberBorder: '#EAD196',
+  amberText: '#7C4700',
+  mintBg: '#E3F9EA',
+  mintText: '#1B6E36',
+  dangerBg: '#FEE2E2',
+  dangerText: '#B91C1C',
 };
 
 export const darkColors: ThemeColors = {
   background: '#130E1D',
   surface: '#1D162B',
+  surfaceElevated: '#241B35',
+  insetBg: '#1A1328',
+  chipBg: '#211932',
+  chipActiveBg: '#332154',
+  pillBg: '#251B3B',
+  trackBg: '#2D2246',
+  heroBg: '#2B0D4F',
+  heroWave: 'rgba(157, 78, 221, 0.24)',
+  heroWaveInner: 'rgba(255, 255, 255, 0.14)',
+  heroMutedText: '#D5C6F0',
+  ctaPrimary: '#7525D8',
   primary: '#A875F2',
   primaryLight: '#3B285E',
   primaryText: '#FFFFFF',
@@ -107,6 +168,13 @@ export const darkColors: ThemeColors = {
   success: '#3CCB7F',
   warning: '#F5A524',
   danger: '#F97066',
+  amberBg: '#3B2D12',
+  amberBorder: '#8C6718',
+  amberText: '#F7D070',
+  mintBg: '#143322',
+  mintText: '#6EE7B7',
+  dangerBg: '#3B1822',
+  dangerText: '#FCA5A5',
 };
 
 export const colors = lightColors;
@@ -122,6 +190,10 @@ export function getThemeColors(
     ...base,
     primary: mode === 'dark' ? preset.darkPrimary : preset.lightPrimary,
     primaryLight: mode === 'dark' ? preset.darkSoft : preset.lightSoft,
+    ctaPrimary: preset.lightPrimary,
+    heroBg: preset.heroBg,
+    heroWave: preset.heroWave,
+    chipActiveBg: mode === 'dark' ? preset.darkSoft : preset.lightSoft,
   };
 }
 

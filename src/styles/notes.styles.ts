@@ -14,11 +14,11 @@ export function getNotesStyles(
   largeText: boolean
 ) {
   const size = (value: number) => scaleFontSize(value, largeText);
-  const ctaPurple = '#7525D8';
-  const insetBg = isDark ? '#1A1328' : '#F4EFFC';
-  const chipIdleBg = isDark ? '#211932' : '#F3EEF9';
-  const chipActiveBg = isDark ? '#332154' : '#EADCFB';
-  const toolbarBg = isDark ? '#211932' : '#F2EEF8';
+  const ctaPurple = palette.ctaPrimary;
+  const insetBg = palette.insetBg;
+  const chipIdleBg = palette.chipBg;
+  const chipActiveBg = palette.chipActiveBg;
+  const toolbarBg = palette.chipBg;
 
   return StyleSheet.create({
     safeArea: {
@@ -31,7 +31,7 @@ export function getNotesStyles(
       paddingTop: 12,
     },
     heroCard: {
-      backgroundColor: '#2B0D4F',
+      backgroundColor: palette.heroBg,
       borderRadius: 24,
       padding: 18,
       overflow: 'hidden',
@@ -46,7 +46,7 @@ export function getNotesStyles(
       height: 170,
       borderRadius: 85,
       borderWidth: 20,
-      borderColor: 'rgba(157, 78, 221, 0.24)',
+      borderColor: palette.heroWave,
     },
     headerRow: {
       flexDirection: 'row',

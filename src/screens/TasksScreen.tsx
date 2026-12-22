@@ -237,6 +237,7 @@ export function TasksScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Clear search"
+                hitSlop={10}
                 onPress={() => setSearchQuery('')}
               >
                 <AppIcon name="x" color={palette.muted} size={16} />

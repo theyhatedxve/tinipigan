@@ -336,7 +336,7 @@ export function SettingsScreen({ section }: { section?: SettingsSection } = {}) 
       subtitle: `${preferences.displayName} · Profile picture & display name`,
       icon: 'home',
       tintBg: isDark ? '#2B1B46' : '#F3E8FF',
-      tintColor: isDark ? '#C084FC' : '#7525D8',
+      tintColor: palette.primary,
     },
     {
       id: 'appearance',

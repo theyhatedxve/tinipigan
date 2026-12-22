@@ -140,6 +140,7 @@ function UnlockedVaultScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Clear search"
+              hitSlop={10}
               onPress={() => vault.setSearchQuery('')}
             >
               <AppIcon name="x" color={palette.muted} size={16} />

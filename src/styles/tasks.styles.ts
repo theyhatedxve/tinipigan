@@ -14,17 +14,17 @@ export function getTasksStyles(
   largeText: boolean
 ) {
   const size = (value: number) => scaleFontSize(value, largeText);
-  const ctaPurple = '#7525D8';
-  const insetBg = isDark ? '#1A1328' : '#F6F2FC';
-  const chipIdleBg = isDark ? '#211932' : '#F3EEF9';
-  const chipActiveBg = isDark ? '#332154' : '#EADCFB';
-  const doneGreen = isDark ? '#34D399' : '#2E7D5B';
-  const lowBg = isDark ? '#143322' : '#E3F9EA';
-  const lowText = isDark ? '#6EE7B7' : '#1B6E36';
-  const medBg = isDark ? '#3B2D12' : '#FEF3C7';
-  const medText = isDark ? '#F7D070' : '#92400E';
-  const highBg = isDark ? '#3B1822' : '#FEE2E2';
-  const highText = isDark ? '#FCA5A5' : '#B91C1C';
+  const ctaPurple = palette.ctaPrimary;
+  const insetBg = palette.insetBg;
+  const chipIdleBg = palette.chipBg;
+  const chipActiveBg = palette.chipActiveBg;
+  const doneGreen = palette.success;
+  const lowBg = palette.mintBg;
+  const lowText = palette.mintText;
+  const medBg = palette.amberBg;
+  const medText = palette.amberText;
+  const highBg = palette.dangerBg;
+  const highText = palette.dangerText;
 
   return StyleSheet.create({
     safeArea: {
@@ -37,7 +37,7 @@ export function getTasksStyles(
       paddingTop: 12,
     },
     heroCard: {
-      backgroundColor: '#2B0D4F',
+      backgroundColor: palette.heroBg,
       borderRadius: 24,
       padding: 18,
       overflow: 'hidden',
@@ -52,7 +52,7 @@ export function getTasksStyles(
       height: 170,
       borderRadius: 85,
       borderWidth: 20,
-      borderColor: 'rgba(157, 78, 221, 0.24)',
+      borderColor: palette.heroWave,
     },
     headerRow: {
       flexDirection: 'row',

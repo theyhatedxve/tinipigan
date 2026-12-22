@@ -8,7 +8,7 @@ export function getActivityLogStyles(
   largeText: boolean
 ) {
   const size = (v: number) => scaleFontSize(v, largeText);
-  const purple = '#7525D8';
+  const purple = palette.ctaPrimary;
   const softBg = isDark ? '#1E1630' : '#F3EEF9';
   const activeBg = isDark ? '#322052' : '#EADCFB';
 

@@ -105,7 +105,7 @@ function UnlockedFinanceToolsScreen() {
       desc: 'Splits & percentages',
       icon: 'wand',
       tintBg: isDark ? '#2B1B46' : '#F3E8FF',
-      tintColor: isDark ? '#C084FC' : '#7525D8',
+      tintColor: palette.primary,
       route: '/finance/calculator',
     },
     {

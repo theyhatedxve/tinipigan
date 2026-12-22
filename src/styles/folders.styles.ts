@@ -13,7 +13,7 @@ export function getFoldersStyles(
   isDark: boolean,
   largeText: boolean
 ) {
-  const ctaPurple = '#7525D8';
+  const ctaPurple = palette.ctaPrimary;
   const chipIdleBg = isDark ? '#211932' : '#F3EEF9';
   const chipActiveBg = isDark ? '#332154' : '#EADCFB';
   const emptyBg = isDark ? '#1E1630' : '#F4EFFC';
@@ -29,7 +29,7 @@ export function getFoldersStyles(
       paddingTop: 12,
     },
     heroCard: {
-      backgroundColor: '#2B0D4F',
+      backgroundColor: palette.heroBg,
       borderRadius: 24,
       padding: 16,
       overflow: 'hidden',
@@ -44,7 +44,7 @@ export function getFoldersStyles(
       height: 170,
       borderRadius: 85,
       borderWidth: 20,
-      borderColor: 'rgba(157, 78, 221, 0.24)',
+      borderColor: palette.heroWave,
     },
     headerRow: {
       flexDirection: 'row',
@@ -460,7 +460,7 @@ export function getFoldersStyles(
       color: '#DDD1F5',
     },
     scopeTabTextActive: {
-      color: '#2B0D4F',
+      color: palette.heroBg,
       fontWeight: '800',
     },
     rightControls: {

@@ -30,7 +30,7 @@ export function getSetupAuthStyles(
       paddingBottom: spacing.xxl,
     },
     heroCard: {
-      backgroundColor: '#2B0D4F',
+      backgroundColor: palette.heroBg,
       borderRadius: 24,
       paddingHorizontal: 22,
       paddingVertical: 22,
@@ -186,8 +186,8 @@ export function getSetupAuthStyles(
       backgroundColor: palette.surface,
     },
     pillSwitchTrackOn: {
-      backgroundColor: '#7525D8',
-      borderColor: '#7525D8',
+      backgroundColor: palette.ctaPrimary,
+      borderColor: palette.ctaPrimary,
     },
     pillSwitchKnob: {
       width: 24,
@@ -203,7 +203,7 @@ export function getSetupAuthStyles(
     primaryButton: {
       minHeight: 52,
       borderRadius: 14,
-      backgroundColor: '#7525D8',
+      backgroundColor: palette.ctaPrimary,
       alignItems: 'center',
       justifyContent: 'center',
       paddingHorizontal: spacing.lg,
@@ -267,7 +267,7 @@ export function getSetupAuthStyles(
       backgroundColor: isDark ? '#2B1F42' : '#E3D9F4',
     },
     stepSegmentActive: {
-      backgroundColor: '#7525D8',
+      backgroundColor: palette.ctaPrimary,
     },
     stepBadge: {
       color: palette.muted,
@@ -399,7 +399,7 @@ export function getSetupAuthStyles(
       paddingBottom: spacing.xxl,
     },
     unlockStage: {
-      backgroundColor: '#2B0D4F',
+      backgroundColor: palette.heroBg,
       borderBottomLeftRadius: 34,
       borderBottomRightRadius: 34,
       paddingHorizontal: spacing.xl,
