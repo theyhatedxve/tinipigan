@@ -3,7 +3,6 @@ import {
   Modal,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -17,165 +16,6 @@ import { scaleFontSize } from '../styles/theme';
 import { AppIcon } from './AppIcon';
 
 type GoalsVM = ReturnType<typeof useGoals>;
-
-export type NewGoalSheetProps = {
-  visible: boolean;
-  vm: GoalsVM;
-  onClose: () => void;
-  onCreate: () => void;
-};
-
-export function NewGoalSheet({ visible, vm, onClose, onCreate }: NewGoalSheetProps) {
-  const { palette, isDark, preferences } = usePreferences();
-  const fieldBg = isDark ? '#1A1328' : '#F4F0FA';
-  const normalizedCurrency = vm.currencyCode.trim().toUpperCase();
-  const matchingEnvelopes = vm.envelopes.filter((item) => item.currencyCode === normalizedCurrency);
-  const size = (v: number) => scaleFontSize(v, preferences.largeText);
-  const canCreate = !vm.busy && vm.name.trim().length > 0;
-
-  return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        style={styles.backdrop}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <View style={[styles.sheet, { backgroundColor: palette.surface }]}>
-          <View style={[styles.handle, { backgroundColor: palette.border }]} />
-          <View style={styles.header}>
-            <Text style={[styles.title, { color: palette.text, fontSize: size(18) }]}>
-              New savings goal
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={onClose}
-              style={[styles.closeBtn, { backgroundColor: fieldBg }]}
-            >
-              <AppIcon name="x" size={16} color={palette.muted} />
-            </Pressable>
-          </View>
-
-          <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-            <View style={styles.field}>
-              <Text style={[styles.label, { color: palette.muted, fontSize: size(11) }]}>
-                GOAL NAME
-              </Text>
-              <TextInput
-                value={vm.name}
-                onChangeText={vm.setName}
-                placeholder="e.g. Emergency Fund, Laptop"
-                placeholderTextColor={palette.muted}
-                style={[styles.input, { backgroundColor: fieldBg, color: palette.text, fontSize: size(14) }]}
-                maxLength={120}
-              />
-            </View>
-
-            <View style={styles.row}>
-              <View style={[styles.field, styles.currencyCol]}>
-                <Text style={[styles.label, { color: palette.muted, fontSize: size(11) }]}>
-                  CURRENCY
-                </Text>
-                <TextInput
-                  value={vm.currencyCode}
-                  onChangeText={vm.setCurrencyCode}
-                  maxLength={3}
-                  autoCapitalize="characters"
-                  style={[styles.input, { backgroundColor: fieldBg, color: palette.text, fontSize: size(14) }]}
-                />
-              </View>
-              <View style={[styles.field, styles.flex]}>
-                <Text style={[styles.label, { color: palette.muted, fontSize: size(11) }]}>
-                  TARGET ({normalizedCurrency || 'PHP'})
-                </Text>
-                <TextInput
-                  value={vm.targetAmount}
-                  onChangeText={vm.setTargetAmount}
-                  placeholder="0.00"
-                  placeholderTextColor={palette.muted}
-                  keyboardType="decimal-pad"
-                  style={[styles.input, styles.numInput, { backgroundColor: fieldBg, color: palette.text, fontSize: size(14) }]}
-                />
-              </View>
-            </View>
-
-            <View style={styles.field}>
-              <Text style={[styles.label, { color: palette.muted, fontSize: size(11) }]}>
-                TARGET DATE (OPTIONAL)
-              </Text>
-              <TextInput
-                value={vm.targetDate}
-                onChangeText={vm.setTargetDate}
-                placeholder="YYYY-MM-DD"
-                placeholderTextColor={palette.muted}
-                maxLength={10}
-                style={[styles.input, { backgroundColor: fieldBg, color: palette.text, fontSize: size(14) }]}
-              />
-            </View>
-
-            {matchingEnvelopes.length > 0 ? (
-              <View style={styles.field}>
-                <Text style={[styles.label, { color: palette.muted, fontSize: size(11) }]}>
-                  LINKED ENVELOPE (OPTIONAL)
-                </Text>
-                <View style={styles.chips}>
-                  {[{ id: '', name: 'None' }, ...matchingEnvelopes].map((env) => {
-                    const active = vm.linkedEnvelopeId === env.id;
-                    return (
-                      <Pressable
-                        key={env.id || 'none'}
-                        onPress={() => vm.setLinkedEnvelopeId(env.id)}
-                        style={[
-                          styles.chip,
-                          { backgroundColor: active ? '#2B0D4F' : fieldBg },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.chipText,
-                            { color: active ? '#FFFFFF' : palette.text, fontSize: size(12) },
-                          ]}
-                        >
-                          {env.name}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-            ) : null}
-          </ScrollView>
-
-          <View style={[styles.footer, { borderTopColor: palette.border }]}>
-            <Pressable
-              onPress={onClose}
-              style={[styles.secondaryBtn, { backgroundColor: fieldBg }]}
-            >
-              <Text style={[styles.secondaryText, { color: palette.text, fontSize: size(14) }]}>
-                Cancel
-              </Text>
-            </Pressable>
-            <Pressable
-              disabled={!canCreate}
-              onPress={onCreate}
-              style={[
-                styles.primaryBtn,
-                { backgroundColor: canCreate ? palette.primary : fieldBg },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.primaryText,
-                  { color: canCreate ? '#FFFFFF' : palette.muted, fontSize: size(14) },
-                ]}
-              >
-                Create goal
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
-  );
-}
 
 export type MoveGoalSheetProps = {
   visible: boolean;
@@ -281,15 +121,9 @@ const styles = StyleSheet.create({
   closeBtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   body: { paddingHorizontal: 18, paddingVertical: 10, gap: 14 },
   field: { gap: 6 },
-  row: { flexDirection: 'row', gap: 10 },
-  currencyCol: { width: 96 },
-  flex: { flex: 1 },
   label: { fontWeight: '700', letterSpacing: 0.7 },
   input: { borderRadius: 12, paddingHorizontal: 12, minHeight: 46, fontWeight: '600' },
   numInput: { fontVariant: ['tabular-nums'], fontWeight: '700' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
-  chipText: { fontWeight: '700' },
   footer: { flexDirection: 'row', gap: 10, paddingHorizontal: 18, paddingVertical: 14, borderTopWidth: StyleSheet.hairlineWidth },
   secondaryBtn: { flex: 1, minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   secondaryText: { fontWeight: '700' },

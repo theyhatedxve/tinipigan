@@ -13,7 +13,8 @@ import { PiggyBank } from 'lucide-react-native';
 
 import { AppIcon } from '../components/AppIcon';
 import { GoalCard } from '../components/GoalCard';
-import { MoveGoalSheet, NewGoalSheet } from '../components/GoalModals';
+import { MoveGoalSheet } from '../components/GoalModals';
+import { NewGoalSheet } from '../components/NewGoalSheet';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import {
@@ -96,18 +97,6 @@ function UnlockedGoalsScreen() {
         >
           Savings Goals
         </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="New savings goal"
-          onPress={() => setNewModalOpen(true)}
-          style={({ pressed }) => [
-            styles.plusBtn,
-            { backgroundColor: palette.primary },
-            pressed && styles.pressed,
-          ]}
-        >
-          <AppIcon name="plus" size={20} color="#FFFFFF" />
-        </Pressable>
       </View>
 
       <ScrollView
@@ -215,6 +204,20 @@ function UnlockedGoalsScreen() {
                 onArchive={() => void goalsState.archiveGoal(goal.id)}
               />
             ))}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setNewModalOpen(true)}
+              style={({ pressed }) => [
+                styles.bottomAddBtn,
+                { backgroundColor: palette.primary },
+                pressed && styles.pressed,
+              ]}
+            >
+              <AppIcon name="plus" size={18} color="#FFFFFF" />
+              <Text style={[styles.emptyCtaText, { fontSize: size(15) }]}>
+                Add New Goals
+              </Text>
+            </Pressable>
           </View>
         )}
       </ScrollView>
@@ -247,7 +250,10 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   title: { flex: 1, fontWeight: '800', letterSpacing: -0.4 },
-  plusBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  bottomAddBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    gap: 8, minHeight: 50, borderRadius: 16, marginTop: 4,
+  },
   content: { paddingHorizontal: 16, paddingBottom: 40, gap: 14 },
   hero: { backgroundColor: '#2B0D4F', borderRadius: 22, padding: 18, gap: 12 },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
