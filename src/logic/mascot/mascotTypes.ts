@@ -4,6 +4,7 @@ export type MascotMood = 'idle' | 'thinking' | 'happy' | 'warning';
 
 export type MascotIntent =
   | 'can_afford'
+  | 'summary_expenses'
   | 'log_expense'
   | 'log_income'
   | 'transfer_wallet'
@@ -160,6 +161,9 @@ export type MascotParseResult =
       currencyCode: string;
       itemLabel: string;
       walletName?: string;
+    }
+  | {
+      kind: 'query_expenses_today';
     };
 
 export type MascotEngine = {

@@ -2,6 +2,7 @@
 
 import { formatMinorToMoney } from '../finance/moneyMath';
 import { extractMoneyMinor, findEntityInSentence } from './mascotMatch';
+import { parseTransferIntent } from './mascotTransferParser';
 import type { MascotContextSnapshot, MascotParseResult } from './mascotTypes';
 
 export function pickWallet(text: string, context: MascotContextSnapshot) {
@@ -31,6 +32,15 @@ export function parseFinanceIntent(
   lower: string,
   context: MascotContextSnapshot
 ): MascotParseResult | null {
+  if (
+    /summar(?:y|ize).*\b(?:expense|expenses|spending|spent)\b/.test(lower) ||
+    /\b(?:today'?s?|today)\s+(?:expense|expenses|spending)\b/.test(lower) ||
+    /\b(?:expense|expenses|spending)\s+today\b/.test(lower) ||
+    /(?:what|how much)\s+did\s+i\s+spend\s+today/.test(lower)
+  ) {
+    return { kind: 'query_expenses_today' };
+  }
+
   if (/can i afford|enough for|afford to buy|should i buy/.test(lower)) {
     const money = extractMoneyMinor(raw, context.currencyCode);
     if (!money) {
@@ -52,41 +62,8 @@ export function parseFinanceIntent(
     };
   }
 
-  if (/\btransfer\b|\bmove\b.*\bto\b/.test(lower)) {
-    const money = extractMoneyMinor(raw, context.currencyCode);
-    const fromTo = /from\s+([a-z0-9 ]+?)\s+to\s+([a-z0-9 ]+)/i.exec(raw);
-    const fromWallet = fromTo?.[1]
-      ? findEntityInSentence(fromTo[1], context.wallets)
-      : undefined;
-    const toWallet = fromTo?.[2]
-      ? findEntityInSentence(fromTo[2], context.wallets)
-      : undefined;
-    if (!money || !fromWallet || !toWallet || fromWallet.id === toWallet.id) {
-      return {
-        kind: 'reply',
-        intent: 'transfer_wallet',
-        mood: 'warning',
-        text: 'Include an amount and two wallets, e.g. "Transfer 500 from GCash to Cash".',
-      };
-    }
-    return {
-      kind: 'draft',
-      intent: 'transfer_wallet',
-      mood: 'idle',
-      text: 'Confirm this wallet transfer:',
-      draft: {
-        kind: 'transfer_wallet',
-        title: 'Transfer Between Wallets',
-        amountMinor: money.amountMinor,
-        currencyCode: fromWallet.currencyCode,
-        fromAccountId: fromWallet.id,
-        fromAccountName: fromWallet.name,
-        toAccountId: toWallet.id,
-        toAccountName: toWallet.name,
-        memo: 'Transfer via assistant',
-      },
-    };
-  }
+  const transferResult = parseTransferIntent(raw, lower, context);
+  if (transferResult) return transferResult;
 
   if (/\bbudget\b|\benvelope\b/.test(lower)) {
     const money = extractMoneyMinor(raw, context.currencyCode);
@@ -124,15 +101,33 @@ export function parseFinanceIntent(
     };
   }
 
-  const isExpense = /\b(spent|spend|paid|pay|bought|buy|expense|log)\b/.test(lower);
-  const isIncome = /\b(earned|earn|received|receive|income|salary|got paid)\b/.test(lower);
+  const isExpense =
+    /\b(spent|spend|paid|pay|bought|buy|expense|log|cost|costs|costing|ate|drank|ordered|purchased|purchase|billed|charged|tipped|donated|rode|commuted|grabbed|checkout|checked out|worth|total|pesos?|dollars?|bucks?)\b/.test(
+      lower
+    );
+  const isIncome =
+    /\b(earned|earn|received|receive|income|salary|got paid|deposited|deposit|refund|refunded)\b/.test(
+      lower
+    );
   if (!isExpense && !isIncome) return null;
 
   const money = extractMoneyMinor(raw, context.currencyCode);
-  const memo = stripNoise(raw.replace(money?.rawMatch ?? '', ''), [
-    'spent', 'spend', 'paid', 'pay', 'bought', 'buy', 'expense', 'log',
-    'earned', 'earn', 'received', 'receive', 'income', 'on', 'for', 'from', 'to',
-  ]).slice(0, 100);
+  const memo = stripNoise(
+    raw
+      .replace(money?.rawMatch ?? '', '')
+      .replace(/[.,!?]+$/g, '')
+      .replace(/[.,!?]/g, ' '),
+    [
+      'spent', 'spend', 'paid', 'pay', 'bought', 'buy', 'expense', 'log',
+      'cost', 'costs', 'costing', 'ate', 'drank', 'ordered', 'purchased',
+      'purchase', 'billed', 'charged', 'tipped', 'donated', 'rode', 'commuted',
+      'grabbed', 'checkout', 'checked', 'out', 'worth', 'total',
+      'earned', 'earn', 'received', 'receive', 'income', 'deposited', 'deposit',
+      'pesos', 'peso', 'php', 'dollars', 'dollar', 'bucks', 'buck',
+      'i', 'my', 'me', 'it', 'and', 'was', 'were', 'is', 'on', 'for', 'from',
+      'to', 'in', 'at', 'with', 'of', 'a', 'an', 'the', 'just',
+    ]
+  ).slice(0, 100);
 
   if (!money) {
     return {
@@ -165,7 +160,7 @@ export function parseFinanceIntent(
     kind: 'draft',
     intent: kind === 'expense' ? 'log_expense' : 'log_income',
     mood: 'idle',
-    text: `Confirm logging ${formatMinorToMoney(money.amountMinor, wallet.currencyCode)}:`,
+    text: `Log ${formatMinorToMoney(money.amountMinor, wallet.currencyCode)}?`,
     draft:
       kind === 'expense'
         ? {

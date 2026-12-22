@@ -212,7 +212,7 @@ export function createHybridMascotEngine(): MascotEngine {
         kind: 'reply',
         intent: 'unknown',
         mood: 'warning',
-        text: `Not sure what you meant.\n\n${MASCOT_HELP_TEXT}`,
+        text: 'Not sure what you meant. Type "help" for examples.',
       };
     },
   };

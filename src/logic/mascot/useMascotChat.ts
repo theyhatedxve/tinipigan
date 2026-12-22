@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { createRecordId } from '../utils/id';
 import { evaluateAffordability } from './mascotAfford';
 import { MASCOT_CONFIG } from './mascotConfig';
+import { summarizeTodayExpenses } from './mascotExpenseSummary';
 import { createHybridMascotEngine } from './mascotParser';
 import { executeMascotDraft, loadMascotContext } from './mascotTools';
 import type {
@@ -59,9 +60,12 @@ export function useMascotChat(engineOverride?: MascotEngine) {
           createdAt: Date.now(),
         };
 
-        if (parsed.kind === 'query_afford') {
+        if (parsed.kind === 'query_afford' || parsed.kind === 'query_expenses_today') {
           setPendingSlot(null);
-          const answer = await evaluateAffordability(parsed);
+          const answer =
+            parsed.kind === 'query_afford'
+              ? await evaluateAffordability(parsed)
+              : await summarizeTodayExpenses();
           const assistantMessage: ChatMessage = {
             id: createRecordId(),
             role: 'assistant',
