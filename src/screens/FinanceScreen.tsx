@@ -20,6 +20,7 @@ import Svg, { Path } from 'react-native-svg';
 import { AppIcon } from '../components/AppIcon';
 import { FinanceQuickCashflowSheet } from '../components/FinanceQuickCashflowSheets';
 import { FinanceSavingsGoalsSection } from '../components/FinanceSavingsGoalsSection';
+import { NewWalletSheet } from '../components/NewWalletSheet';
 import { ReceiptScanSheet } from '../components/ReceiptScanSheet';
 import { TransferFundsSheet } from '../components/TransferFundsSheet';
 import { useAuth } from '../context/AuthContext';
@@ -65,25 +66,6 @@ import { getFinanceStyles } from '../styles/finance.styles';
 
 type Styles = ReturnType<typeof getFinanceStyles>;
 type Finance = ReturnType<typeof useFinance>;
-
-const WALLET_PRESETS: {
-  name: string;
-  type: AccountType;
-  bg: string;
-  accent?: string;
-}[] = [
-  { name: 'GCash', type: 'ewallet', bg: '#007DFE' },
-  { name: 'Maya', type: 'ewallet', bg: '#00B25A' },
-  { name: 'MariBank', type: 'bank', bg: '#F95E1B' },
-  { name: 'Atome', type: 'ewallet', bg: '#1F242D', accent: '#E2F632' },
-  { name: 'Landbank', type: 'bank', bg: '#007A3D' },
-  { name: 'BDO', type: 'bank', bg: '#0033A0' },
-  { name: 'BPI', type: 'bank', bg: '#B11116' },
-  { name: 'GoTyme', type: 'bank', bg: '#00A8B5' },
-  { name: 'UnionBank', type: 'bank', bg: '#F37021' },
-  { name: 'Metrobank', type: 'bank', bg: '#1E3A8A' },
-  { name: 'Cash', type: 'cash', bg: '#15803D' },
-];
 
 function walletBrandTheme(
   name: string,
@@ -927,133 +909,21 @@ function Overview({
 
       {/* Savings Goals moved directly under Income & Expenses */}
 
-      <Modal
+      <NewWalletSheet
         visible={newWalletOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setNewWalletOpen(false)}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>New wallet</Text>
-              <Pressable onPress={() => setNewWalletOpen(false)}>
-                <AppIcon name="x" size={18} color={paletteMuted} />
-              </Pressable>
-            </View>
-
-            <View style={styles.field}>
-              <Text style={styles.label}>Popular wallets</Text>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.walletPresetScroll}
-              >
-                {WALLET_PRESETS.map((preset) => {
-                  const selected =
-                    wName.trim().toLowerCase() === preset.name.toLowerCase();
-                  return (
-                    <Pressable
-                      key={preset.name}
-                      onPress={() => {
-                        setWName(preset.name);
-                        setWType(preset.type);
-                      }}
-                      style={[
-                        styles.walletPresetChip,
-                        selected && {
-                          backgroundColor: preset.bg,
-                          borderColor: preset.bg,
-                        },
-                      ]}
-                    >
-                      <View
-                        style={[
-                          styles.walletPresetDot,
-                          {
-                            backgroundColor:
-                              preset.accent ?? (selected ? '#FFFFFF' : preset.bg),
-                          },
-                        ]}
-                      />
-                      <Text
-                        style={[
-                          styles.walletPresetText,
-                          selected && { color: '#FFFFFF' },
-                        ]}
-                      >
-                        {preset.name}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            </View>
-
-            <View style={styles.field}>
-              <Text style={styles.label}>Wallet name</Text>
-              <TextInput
-                value={wName}
-                onChangeText={setWName}
-                placeholder="e.g. GCash, Maya, MariBank, BDO"
-                placeholderTextColor={paletteMuted}
-                style={styles.input}
-                maxLength={120}
-              />
-            </View>
-
-            <Choices
-              styles={styles}
-              label="Wallet type"
-              items={WALLET_TYPES}
-              selected={wType}
-              onChange={setWType}
-              disabled={wSaving}
-            />
-
-            <View style={styles.field}>
-              <Text style={styles.label}>Currency code</Text>
-              <TextInput
-                value={wCurrency}
-                onChangeText={setWCurrency}
-                maxLength={3}
-                autoCapitalize="characters"
-                autoCorrect={false}
-                style={styles.input}
-              />
-            </View>
-
-            <View style={styles.field}>
-              <Text style={styles.label}>Opening balance</Text>
-              <TextInput
-                value={wOpening}
-                onChangeText={setWOpening}
-                placeholder="0.00"
-                placeholderTextColor={paletteMuted}
-                keyboardType="decimal-pad"
-                style={styles.input}
-              />
-            </View>
-
-            {wError ? <Text style={styles.error}>{wError}</Text> : null}
-
-            <View style={styles.modalFooter}>
-              <Action
-                styles={styles}
-                label="Cancel"
-                onPress={() => setNewWalletOpen(false)}
-              />
-              <Action
-                styles={styles}
-                label={wSaving ? 'Saving...' : 'Save wallet'}
-                primary
-                disabled={wSaving}
-                onPress={() => void handleCreateWallet()}
-              />
-            </View>
-          </View>
-        </View>
-      </Modal>
+        name={wName}
+        type={wType}
+        currency={wCurrency}
+        opening={wOpening}
+        error={wError}
+        saving={wSaving}
+        onChangeName={setWName}
+        onChangeType={setWType}
+        onChangeCurrency={setWCurrency}
+        onChangeOpening={setWOpening}
+        onClose={() => setNewWalletOpen(false)}
+        onSave={() => void handleCreateWallet()}
+      />
 
       <Modal
         visible={newEnvOpen}
