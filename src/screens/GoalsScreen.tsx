@@ -2,19 +2,18 @@ import { useState } from 'react';
 import { router } from 'expo-router';
 import {
   ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
   Pressable,
   ScrollView,
+  StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { PiggyBank } from 'lucide-react-native';
 
 import { AppIcon } from '../components/AppIcon';
+import { GoalCard } from '../components/GoalCard';
+import { MoveGoalSheet, NewGoalSheet } from '../components/GoalModals';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import {
@@ -22,7 +21,7 @@ import {
   formatMinorToMoney,
 } from '../logic/finance/moneyMath';
 import { useGoals } from '../logic/finance/useGoalsAndReports';
-import { getFinanceToolsStyles } from '../styles/financeTools.styles';
+import { scaleFontSize } from '../styles/theme';
 
 export function GoalsScreen() {
   const { status } = useAuth();
@@ -32,18 +31,14 @@ export function GoalsScreen() {
 function UnlockedGoalsScreen() {
   const goalsState = useGoals();
   const { palette, isDark, preferences } = usePreferences();
-  const styles = getFinanceToolsStyles(palette, isDark, preferences.largeText);
   const [newModalOpen, setNewModalOpen] = useState(false);
   const [moveModalOpen, setMoveModalOpen] = useState(false);
+  const size = (v: number) => scaleFontSize(v, preferences.largeText);
+  const btnBg = isDark ? '#1D162B' : '#FFFFFF';
 
-  const normalizedCurrency = goalsState.currencyCode.trim().toUpperCase();
-  const matchingEnvelopes = goalsState.envelopes.filter(
-    (item) => item.currencyCode === normalizedCurrency
-  );
   const selectedMoveGoal = goalsState.goals.find(
     (item) => item.id === goalsState.moveGoalId
   );
-
   const primaryCurrency =
     goalsState.goals[0]?.currencyCode ?? DEFAULT_CURRENCY_CODE;
   const totalSavedMinor = goalsState.goals
@@ -62,7 +57,7 @@ function UnlockedGoalsScreen() {
 
   function goBack() {
     if (router.canGoBack()) router.back();
-    else router.replace('/finance/tools');
+    else router.replace('/finance');
   }
 
   async function handleCreateGoal() {
@@ -76,111 +71,88 @@ function UnlockedGoalsScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+    <SafeAreaView
+      style={[styles.safe, { backgroundColor: palette.background }]}
+      edges={['top', 'left', 'right']}
+    >
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Back"
+          accessibilityLabel="Back to Finance"
           disabled={goalsState.busy}
           onPress={goBack}
-          style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
+          style={({ pressed }) => [
+            styles.circleBtn,
+            { backgroundColor: btnBg, borderColor: palette.border },
+            pressed && styles.pressed,
+          ]}
         >
           <AppIcon name="arrow-left" size={20} color={palette.text} />
         </Pressable>
-        <View style={styles.headerTitleWrap}>
-          <Text accessibilityRole="header" style={styles.title}>
-            Savings Goals
-          </Text>
-          <Text style={styles.subtitle}>
-            Track earmarked savings targets & milestones
-          </Text>
-        </View>
+        <Text
+          accessibilityRole="header"
+          style={[styles.title, { color: palette.text, fontSize: size(22) }]}
+          numberOfLines={1}
+        >
+          Savings Goals
+        </Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="New savings goal"
           onPress={() => setNewModalOpen(true)}
           style={({ pressed }) => [
-            styles.headerPlusBtn,
+            styles.plusBtn,
+            { backgroundColor: palette.primary },
             pressed && styles.pressed,
           ]}
         >
-          <AppIcon name="plus" size={22} color="#FFFFFF" />
+          <AppIcon name="plus" size={20} color="#FFFFFF" />
         </Pressable>
       </View>
 
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* Hero Summary */}
-        <View style={styles.heroCard}>
-          <View style={styles.heroWaveOuter} />
-          <View style={styles.heroWaveInner} />
-
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 8,
-            }}
-          >
-            <Text style={styles.heroEyebrow}>
-              Total earmarked · {primaryCurrency}
+        <View style={styles.hero}>
+          <View style={styles.heroTop}>
+            <Text style={[styles.heroLabel, { fontSize: size(11) }]}>
+              TOTAL EARMARKED · {primaryCurrency}
             </Text>
-            <View
-              style={{
-                backgroundColor: 'rgba(255, 255, 255, 0.16)',
-                paddingHorizontal: 10,
-                paddingVertical: 3,
-                borderRadius: 999,
-              }}
-            >
-              <Text
-                style={{
-                  color: '#FFFFFF',
-                  fontSize: 11,
-                  fontWeight: '800',
-                  fontVariant: ['tabular-nums'],
-                }}
-              >
+            <View style={styles.heroPctPill}>
+              <Text style={[styles.heroPctText, { fontSize: size(11) }]}>
                 {overallPct}% reached
               </Text>
             </View>
           </View>
 
-          <Text style={styles.heroAmount}>
+          <Text style={[styles.heroAmount, { fontSize: size(34) }]}>
             {formatMinorToMoney(totalSavedMinor, primaryCurrency)}
           </Text>
 
-          <View
-            style={{
-              height: 6,
-              borderRadius: 3,
-              backgroundColor: 'rgba(255, 255, 255, 0.16)',
-              overflow: 'hidden',
-            }}
-          >
+          <View style={styles.heroTrack}>
             <View
-              style={{
-                height: '100%',
-                width: `${overallPct}%`,
-                borderRadius: 3,
-                backgroundColor: overallPct >= 100 ? '#4ADE80' : '#C084FC',
-              }}
+              style={[
+                styles.heroFill,
+                {
+                  width: `${overallPct}%`,
+                  backgroundColor: overallPct >= 100 ? '#4ADE80' : '#C084FC',
+                },
+              ]}
             />
           </View>
 
-          <View style={styles.heroStatsRow}>
-            <View style={styles.heroStatTile}>
-              <Text style={styles.heroStatLabel}>Total target</Text>
-              <Text style={styles.heroStatValue} numberOfLines={1}>
+          <View style={styles.heroStats}>
+            <View style={styles.heroStat}>
+              <Text style={styles.statLabel}>TARGET</Text>
+              <Text style={[styles.statVal, { fontSize: size(15) }]} numberOfLines={1}>
                 {formatMinorToMoney(totalTargetMinor, primaryCurrency)}
               </Text>
             </View>
-            <View style={styles.heroStatTile}>
-              <Text style={styles.heroStatLabel}>Goals</Text>
-              <Text style={styles.heroStatValue} numberOfLines={1}>
+            <View style={styles.heroStatDivider} />
+            <View style={styles.heroStat}>
+              <Text style={styles.statLabel}>GOALS</Text>
+              <Text style={[styles.statVal, { fontSize: size(15) }]} numberOfLines={1}>
                 {goalsState.goals.length} active
                 {completedCount > 0 ? ` · ${completedCount} done` : ''}
               </Text>
@@ -189,396 +161,115 @@ function UnlockedGoalsScreen() {
         </View>
 
         {goalsState.busy ? (
-          <ActivityIndicator
-            accessibilityLabel="Updating savings goals"
-            color={palette.primary}
-          />
+          <ActivityIndicator accessibilityLabel="Updating savings goals" color={palette.primary} />
         ) : null}
-
         {goalsState.error ? (
-          <View style={styles.errorBanner}>
-            <Text style={styles.errorText}>{goalsState.error}</Text>
+          <View style={[styles.banner, { backgroundColor: isDark ? '#351420' : '#FEECEC' }]}>
+            <Text style={{ color: isDark ? '#FB7185' : '#BE123C', fontWeight: '600', fontSize: size(13) }}>
+              {goalsState.error}
+            </Text>
           </View>
         ) : null}
-
         {goalsState.message ? (
-          <View style={styles.successBanner}>
-            <Text style={styles.successText}>{goalsState.message}</Text>
+          <View style={[styles.banner, { backgroundColor: isDark ? '#122B1E' : '#E6F7ED' }]}>
+            <Text style={{ color: isDark ? '#4ADE80' : '#15803D', fontWeight: '600', fontSize: size(13) }}>
+              {goalsState.message}
+            </Text>
           </View>
         ) : null}
 
-        <Text style={styles.eyebrow}>Active goals</Text>
+        <Text style={[styles.sectionLabel, { color: palette.muted, fontSize: size(11) }]}>
+          ACTIVE GOALS
+        </Text>
 
         {goalsState.goals.length === 0 ? (
-          <View style={styles.panelCard}>
-            <View style={styles.emptyState}>
-              <View style={styles.emptyIconCircle}>
-                <AppIcon name="trending-up" size={24} color={palette.primary} />
-              </View>
-              <Text style={styles.emptyTitle}>Start your first goal</Text>
-              <Text style={styles.emptyBody}>
-                Set a target for emergency funds, travel, or big purchases
-                without duplicating wallet balances.
-              </Text>
-              <Pressable
-                onPress={() => setNewModalOpen(true)}
-                style={({ pressed }) => [
-                  styles.emptyCta,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <AppIcon name="plus" size={16} color="#FFFFFF" />
-                <Text style={styles.emptyCtaText}>New savings goal</Text>
-              </Pressable>
+          <View style={[styles.empty, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+            <View style={[styles.emptyIcon, { backgroundColor: isDark ? '#2A1D42' : '#F2EAFF' }]}>
+              <PiggyBank size={26} color={palette.primary} strokeWidth={2} />
             </View>
+            <Text style={[styles.emptyTitle, { color: palette.text, fontSize: size(16) }]}>
+              Start your first goal
+            </Text>
+            <Text style={[styles.emptyBody, { color: palette.muted, fontSize: size(13) }]}>
+              Track emergency funds, travel, or big purchases without duplicating wallet balances.
+            </Text>
+            <Pressable
+              onPress={() => setNewModalOpen(true)}
+              style={[styles.emptyCta, { backgroundColor: palette.primary }]}
+            >
+              <AppIcon name="plus" size={16} color="#FFFFFF" />
+              <Text style={[styles.emptyCtaText, { fontSize: size(14) }]}>New savings goal</Text>
+            </Pressable>
           </View>
         ) : (
-          goalsState.goals.map((goal) => {
-            const pct = Math.min(100, Math.max(0, goal.percentComplete));
-            const done = goal.status === 'completed' || pct >= 100;
-            const remainingMinor = Math.max(0, goal.targetMinor - goal.savedMinor);
-            const accentColor = done
-              ? isDark
-                ? '#4ADE80'
-                : '#16A34A'
-              : '#7525D8';
-            return (
-              <View
+          <View style={styles.list}>
+            {goalsState.goals.map((goal) => (
+              <GoalCard
                 key={goal.id}
-                style={[
-                  styles.card,
-                  { borderLeftWidth: 4, borderLeftColor: accentColor },
-                ]}
-              >
-                <View style={styles.activityTop}>
-                  <View
-                    style={[
-                      styles.cardIconTile,
-                      done && {
-                        backgroundColor: isDark ? '#122B1E' : '#ECFDF3',
-                      },
-                    ]}
-                  >
-                    <AppIcon
-                      name={done ? 'check-circle' : 'trending-up'}
-                      size={17}
-                      color={accentColor}
-                    />
-                  </View>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={styles.bentoTitle}>{goal.name}</Text>
-                    <Text style={styles.rowMeta}>
-                      {goal.targetDate
-                        ? `Target ${goal.targetDate}`
-                        : 'No deadline'}
-                      {goal.linkedEnvelopeName
-                        ? ` · ${goal.linkedEnvelopeName}`
-                        : ''}
-                    </Text>
-                  </View>
-                  <View
-                    style={[
-                      styles.kindPill,
-                      done
-                        ? styles.kindPillIncome
-                        : { backgroundColor: isDark ? '#2B1B46' : '#F3E8FF' },
-                    ]}
-                  >
-                    <Text
-                      style={
-                        done
-                          ? styles.kindPillTextIncome
-                          : {
-                              color: palette.primary,
-                              fontSize: 12,
-                              fontWeight: '800',
-                            }
-                      }
-                    >
-                      {done ? 'Reached' : `${goal.percentComplete}%`}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={styles.progressTrack}>
-                  <View
-                    style={[
-                      done ? styles.progressFillSuccess : styles.progressFill,
-                      { width: `${pct}%` },
-                    ]}
-                  />
-                </View>
-
-                <View style={styles.activityTop}>
-                  <Text style={styles.rowAmount}>
-                    {formatMinorToMoney(goal.savedMinor, goal.currencyCode)}{' '}
-                    <Text style={styles.rowMeta}>
-                      / {formatMinorToMoney(goal.targetMinor, goal.currencyCode)}
-                    </Text>
-                  </Text>
-                  <Text style={styles.rowMeta}>
-                    {done
-                      ? 'Goal complete'
-                      : `${formatMinorToMoney(remainingMinor, goal.currencyCode)} left`}
-                  </Text>
-                </View>
-
-                <View style={styles.chipRow}>
-                  <Pressable
-                    onPress={() => {
-                      goalsState.setMoveGoalId(goal.id);
-                      setMoveModalOpen(true);
-                    }}
-                    style={({ pressed }) => [
-                      styles.btnPrimary,
-                      { flex: 1, height: 40 },
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    <Text style={styles.btnPrimaryText}>Add / Withdraw</Text>
-                  </Pressable>
-                  <Pressable
-                    disabled={goalsState.busy}
-                    onPress={() =>
-                      Alert.alert(
-                        `Archive ${goal.name}?`,
-                        'Archived goals keep their history and are hidden from active goals.',
-                        [
-                          { text: 'Cancel', style: 'cancel' },
-                          {
-                            text: 'Archive',
-                            onPress: () => {
-                              void goalsState.archiveGoal(goal.id);
-                            },
-                          },
-                        ]
-                      )
-                    }
-                    style={({ pressed }) => [
-                      styles.btnSecondary,
-                      { height: 40 },
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    <Text style={styles.btnSecondaryText}>Archive</Text>
-                  </Pressable>
-                </View>
-              </View>
-            );
-          })
+                goal={goal}
+                busy={goalsState.busy}
+                onMove={() => {
+                  goalsState.setMoveGoalId(goal.id);
+                  setMoveModalOpen(true);
+                }}
+                onArchive={() => void goalsState.archiveGoal(goal.id)}
+              />
+            ))}
+          </View>
         )}
       </ScrollView>
 
-      {/* New Savings Goal Pop-Up Modal */}
-      <Modal
+      <NewGoalSheet
         visible={newModalOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setNewModalOpen(false)}
-      >
-        <KeyboardAvoidingView
-          style={styles.modalBackdrop}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <View style={styles.modalCard}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>New savings goal</Text>
-              <Pressable onPress={() => setNewModalOpen(false)}>
-                <AppIcon name="x" size={18} color={palette.muted} />
-              </Pressable>
-            </View>
-
-            <ScrollView
-              contentContainerStyle={styles.modalBody}
-              keyboardShouldPersistTaps="handled"
-            >
-              <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>Goal name</Text>
-                <TextInput
-                  value={goalsState.name}
-                  onChangeText={goalsState.setName}
-                  placeholder="e.g. Emergency Fund, Laptop"
-                  placeholderTextColor={palette.muted}
-                  style={styles.input}
-                  maxLength={120}
-                />
-              </View>
-
-              <View style={styles.kpiRow}>
-                <View style={[styles.fieldGroup, { width: 96 }]}>
-                  <Text style={styles.fieldLabel}>Currency</Text>
-                  <TextInput
-                    value={goalsState.currencyCode}
-                    onChangeText={goalsState.setCurrencyCode}
-                    maxLength={3}
-                    autoCapitalize="characters"
-                    style={styles.input}
-                  />
-                </View>
-                <View style={[styles.fieldGroup, { flex: 1 }]}>
-                  <Text style={styles.fieldLabel}>
-                    Target ({normalizedCurrency || 'PHP'})
-                  </Text>
-                  <TextInput
-                    value={goalsState.targetAmount}
-                    onChangeText={goalsState.setTargetAmount}
-                    placeholder="0.00"
-                    placeholderTextColor={palette.muted}
-                    keyboardType="decimal-pad"
-                    style={styles.input}
-                  />
-                </View>
-              </View>
-
-              <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>
-                  Target date (YYYY-MM-DD, optional)
-                </Text>
-                <TextInput
-                  value={goalsState.targetDate}
-                  onChangeText={goalsState.setTargetDate}
-                  placeholder="2027-06-30"
-                  placeholderTextColor={palette.muted}
-                  maxLength={10}
-                  style={styles.input}
-                />
-              </View>
-
-              {matchingEnvelopes.length > 0 ? (
-                <View style={styles.fieldGroup}>
-                  <Text style={styles.fieldLabel}>
-                    Linked envelope (optional)
-                  </Text>
-                  <View style={styles.chipRow}>
-                    {[{ id: '', name: 'None' }, ...matchingEnvelopes].map(
-                      (env) => {
-                        const active = goalsState.linkedEnvelopeId === env.id;
-                        return (
-                          <Pressable
-                            key={env.id || 'none'}
-                            onPress={() =>
-                              goalsState.setLinkedEnvelopeId(env.id)
-                            }
-                            style={[styles.chip, active && styles.chipActive]}
-                          >
-                            <Text
-                              style={[
-                                styles.chipText,
-                                active && styles.chipTextActive,
-                              ]}
-                            >
-                              {env.name}
-                            </Text>
-                          </Pressable>
-                        );
-                      }
-                    )}
-                  </View>
-                </View>
-              ) : null}
-            </ScrollView>
-
-            <View style={styles.modalFooter}>
-              <Pressable
-                onPress={() => setNewModalOpen(false)}
-                style={({ pressed }) => [
-                  styles.btnSecondary,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text style={styles.btnSecondaryText}>Cancel</Text>
-              </Pressable>
-              <Pressable
-                disabled={goalsState.busy || !goalsState.name.trim()}
-                onPress={() => void handleCreateGoal()}
-                style={({ pressed }) => [
-                  styles.btnPrimary,
-                  pressed && styles.pressed,
-                  (goalsState.busy || !goalsState.name.trim()) &&
-                    styles.disabled,
-                ]}
-              >
-                <Text style={styles.btnPrimaryText}>Create goal</Text>
-              </Pressable>
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
-
-      {/* Update Goal Progress Pop-Up Modal */}
-      <Modal
+        vm={goalsState}
+        onClose={() => setNewModalOpen(false)}
+        onCreate={() => void handleCreateGoal()}
+      />
+      <MoveGoalSheet
         visible={moveModalOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setMoveModalOpen(false)}
-      >
-        <KeyboardAvoidingView
-          style={styles.modalBackdrop}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <View style={styles.modalCard}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>
-                {selectedMoveGoal?.name ?? 'Update goal'}
-              </Text>
-              <Pressable onPress={() => setMoveModalOpen(false)}>
-                <AppIcon name="x" size={18} color={palette.muted} />
-              </Pressable>
-            </View>
-
-            <View style={styles.modalBody}>
-              <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>
-                  Amount ({selectedMoveGoal?.currencyCode ?? 'PHP'})
-                </Text>
-                <TextInput
-                  value={goalsState.moveAmount}
-                  onChangeText={goalsState.setMoveAmount}
-                  placeholder="0.00"
-                  placeholderTextColor={palette.muted}
-                  keyboardType="decimal-pad"
-                  style={styles.input}
-                />
-              </View>
-
-              <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>Note (optional)</Text>
-                <TextInput
-                  value={goalsState.moveNote}
-                  onChangeText={goalsState.setMoveNote}
-                  placeholder="e.g. Monthly deposit"
-                  placeholderTextColor={palette.muted}
-                  style={styles.input}
-                  maxLength={160}
-                />
-              </View>
-            </View>
-
-            <View style={styles.modalFooter}>
-              <Pressable
-                disabled={goalsState.busy}
-                onPress={() => void handleMovement('withdraw')}
-                style={({ pressed }) => [
-                  styles.btnSecondary,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text style={styles.btnSecondaryText}>Withdraw</Text>
-              </Pressable>
-              <Pressable
-                disabled={goalsState.busy}
-                onPress={() => void handleMovement('add')}
-                style={({ pressed }) => [
-                  styles.btnPrimary,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text style={styles.btnPrimaryText}>Add funds</Text>
-              </Pressable>
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+        goal={selectedMoveGoal}
+        vm={goalsState}
+        onClose={() => setMoveModalOpen(false)}
+        onSubmit={(mode) => void handleMovement(mode)}
+      />
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  safe: { flex: 1 },
+  header: {
+    flexDirection: 'row', alignItems: 'center', gap: 12,
+    paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12,
+  },
+  circleBtn: {
+    width: 40, height: 40, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  title: { flex: 1, fontWeight: '800', letterSpacing: -0.4 },
+  plusBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  content: { paddingHorizontal: 16, paddingBottom: 40, gap: 14 },
+  hero: { backgroundColor: '#2B0D4F', borderRadius: 22, padding: 18, gap: 12 },
+  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  heroLabel: { color: 'rgba(255,255,255,0.68)', fontWeight: '700', letterSpacing: 0.7 },
+  heroPctPill: { backgroundColor: 'rgba(255,255,255,0.16)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  heroPctText: { color: '#FFFFFF', fontWeight: '800', fontVariant: ['tabular-nums'] },
+  heroAmount: { color: '#FFFFFF', fontWeight: '800', letterSpacing: -0.8, fontVariant: ['tabular-nums'] },
+  heroTrack: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.18)', overflow: 'hidden' },
+  heroFill: { height: '100%', borderRadius: 3 },
+  heroStats: { flexDirection: 'row', alignItems: 'center', paddingTop: 4 },
+  heroStat: { flex: 1, gap: 2 },
+  heroStatDivider: { width: 1, height: 28, backgroundColor: 'rgba(255,255,255,0.16)', marginHorizontal: 12 },
+  statLabel: { color: 'rgba(255,255,255,0.6)', fontSize: 10, fontWeight: '700', letterSpacing: 0.6 },
+  statVal: { color: '#FFFFFF', fontWeight: '700', fontVariant: ['tabular-nums'] },
+  banner: { borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10 },
+  sectionLabel: { fontWeight: '700', letterSpacing: 0.7, marginTop: 4, paddingHorizontal: 2 },
+  list: { gap: 10 },
+  empty: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, padding: 24, alignItems: 'center', gap: 10 },
+  emptyIcon: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  emptyTitle: { fontWeight: '800' },
+  emptyBody: { textAlign: 'center', lineHeight: 19 },
+  emptyCta: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 18, minHeight: 44, borderRadius: 14, marginTop: 4 },
+  emptyCtaText: { color: '#FFFFFF', fontWeight: '800' },
+  pressed: { opacity: 0.75 },
+});

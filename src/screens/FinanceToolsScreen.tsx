@@ -90,24 +90,8 @@ function UnlockedFinanceToolsScreen() {
     tintColor: string;
     badge?: number;
     fullWidth?: boolean;
-    route: '/finance/goals' | '/finance/calculator' | '/finance/recurring';
+    route: '/finance/recurring';
   }[] = [
-    {
-      title: 'Savings Goals',
-      desc: 'Targets & milestones',
-      icon: 'trending-up',
-      tintBg: isDark ? '#122B1E' : '#ECFDF3',
-      tintColor: isDark ? '#4ADE80' : '#15803D',
-      route: '/finance/goals',
-    },
-    {
-      title: 'Calculator',
-      desc: 'Splits & percentages',
-      icon: 'wand',
-      tintBg: isDark ? '#2B1B46' : '#F3E8FF',
-      tintColor: isDark ? '#C084FC' : '#7525D8',
-      route: '/finance/calculator',
-    },
     {
       title: 'Recurring Bills',
       desc: 'Scheduled bills & due approvals',

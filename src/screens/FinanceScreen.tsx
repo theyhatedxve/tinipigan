@@ -18,6 +18,7 @@ import {
 import Svg, { Path } from 'react-native-svg';
 
 import { AppIcon } from '../components/AppIcon';
+import { FinanceSavingsGoalsSection } from '../components/FinanceSavingsGoalsSection';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import {
@@ -512,6 +513,12 @@ function Overview({
         </Pressable>
       </View>
 
+      {/* Savings Goals Section */}
+      <FinanceSavingsGoalsSection
+        goals={savingsGoals}
+        displayMoney={displayMoney}
+      />
+
       {finance.summary && finance.summary.pendingBillsCount > 0 ? (
         <View style={styles.overspendBanner}>
           <Text style={styles.overspendBannerTitle}>
@@ -915,89 +922,7 @@ function Overview({
         )}
       </View>
 
-      {/* Savings Goals Reflection Section */}
-      {savingsGoals.length > 0 ? (
-        <View style={styles.section}>
-          <View style={styles.sectionHeaderRow}>
-            <View style={styles.sectionTitleCluster}>
-              <View style={styles.sectionIconTile}>
-                <AppIcon name="trending-up" size={15} color={incomeColor} />
-              </View>
-              <Text accessibilityRole="header" style={styles.sectionEyebrow}>
-                Savings
-              </Text>
-              <View style={styles.sectionCountPill}>
-                <Text style={styles.sectionCountText}>
-                  {savingsGoals.length}
-                </Text>
-              </View>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push('/finance/goals')}
-              style={({ pressed }) => [
-                styles.sectionPillBtn,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={styles.sectionPillBtnText}>Manage</Text>
-              <AppIcon name="chevron-right" size={14} color="#7525D8" />
-            </Pressable>
-          </View>
-
-          {savingsGoals.map((goal) => {
-            const pct = Math.min(100, Math.max(0, goal.percentComplete));
-            const done = goal.status === 'completed' || pct >= 100;
-            return (
-              <Pressable
-                key={goal.id}
-                accessibilityRole="button"
-                onPress={() => router.push('/finance/goals')}
-                style={({ pressed }) => [
-                  styles.envelopeCard,
-                  {
-                    borderLeftWidth: 4,
-                    borderLeftColor: done ? incomeColor : '#7525D8',
-                  },
-                  pressed && styles.pressed,
-                ]}
-              >
-                <View style={styles.envelopeTopRow}>
-                  <Text style={styles.envelopeName} numberOfLines={1}>
-                    {goal.name}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.envelopeLeftText,
-                      done && { color: incomeColor },
-                    ]}
-                  >
-                    {done ? 'Reached' : `${goal.percentComplete}%`}
-                  </Text>
-                </View>
-
-                <View style={styles.progressTrack}>
-                  <View
-                    style={[
-                      styles.progressFill,
-                      {
-                        width: `${pct}%`,
-                        backgroundColor: done ? incomeColor : '#7525D8',
-                      },
-                    ]}
-                  />
-                </View>
-
-                <Text style={styles.envelopeSpentText}>
-                  {displayMoney(goal.savedMinor, goal.currencyCode)} of{' '}
-                  {displayMoney(goal.targetMinor, goal.currencyCode)}
-                  {goal.targetDate ? ` · Target ${goal.targetDate}` : ''}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
+      {/* Savings Goals moved directly under Income & Expenses */}
 
       <Modal
         visible={newWalletOpen}
@@ -2134,6 +2059,37 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
                   <View style={{ flex: 1 }}>
                     <Text style={styles.fabMenuTitle}>Transfer funds</Text>
                     <Text style={styles.fabMenuSub}>Move between wallets</Text>
+                  </View>
+                </Pressable>
+
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setFabMenuOpen(false);
+                    router.push('/finance/calculator');
+                  }}
+                  style={({ pressed }) => [
+                    styles.fabMenuItem,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.fabMenuIcon,
+                      { backgroundColor: isDark ? '#2B1B46' : '#F3E8FF' },
+                    ]}
+                  >
+                    <AppIcon
+                      name="wand"
+                      size={18}
+                      color={isDark ? '#C084FC' : '#7525D8'}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.fabMenuTitle}>Calculator</Text>
+                    <Text style={styles.fabMenuSub}>
+                      Affordability &amp; budget split
+                    </Text>
                   </View>
                 </Pressable>
               </Pressable>
