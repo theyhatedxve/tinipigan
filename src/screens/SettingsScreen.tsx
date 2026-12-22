@@ -6,7 +6,6 @@ import {
   Alert,
   Image,
   KeyboardAvoidingView,
-  Linking,
   Modal,
   Platform,
   Pressable,
@@ -19,6 +18,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon, type AppIconName } from '../components/AppIcon';
+import { SettingsAboutSection } from '../components/SettingsAboutSection';
 import { SettingsAppearanceSection } from '../components/SettingsAppearanceSection';
 import { SettingsDataSection } from '../components/SettingsDataSection';
 import { SettingsHub } from '../components/SettingsHub';
@@ -577,76 +577,7 @@ export function SettingsScreen({ section }: { section?: SettingsSection } = {}) 
 
         {/* 5. ABOUT */}
         {activeTab === 'about' ? (
-          <View style={styles.card}>
-            <View style={styles.cardRow}>
-              <View
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 12,
-                  overflow: 'hidden',
-                  backgroundColor: '#FFFFFF',
-                  borderWidth: 1,
-                  borderColor: palette.border,
-                }}
-              >
-                <Image
-                  source={require('../../assets/analytics-ribbon-icon.png')}
-                  style={{ width: '100%', height: '100%' }}
-                  resizeMode="cover"
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.rowTitle}>Tinipigan</Text>
-                <Text style={styles.rowSub}>
-                  Encrypted Personal Life OS · Local-first
-                </Text>
-              </View>
-            </View>
-
-            <View style={[styles.cardDivider, styles.cardRow]}>
-              <Text style={styles.rowTitle}>Version</Text>
-              <View style={styles.versionPill}>
-                <Text style={styles.versionPillText}>v{appVersion}</Text>
-              </View>
-            </View>
-
-            <View style={[styles.cardDivider, styles.cardRow]}>
-              <Text style={styles.rowTitle}>Developer</Text>
-              <Text style={styles.rowSub}>Christian Dave</Text>
-            </View>
-
-            <View style={[styles.cardDivider, { gap: 4 }]}>
-              <Text style={styles.rowTitle}>Description</Text>
-              <Text style={styles.rowSub}>
-                Local-first encrypted password vault, tasks, notes, calendar,
-                envelopes, and Personal Life OS.
-              </Text>
-            </View>
-
-            <View style={[styles.cardDivider, { gap: 10 }]}>
-              <View>
-                <Text style={styles.rowTitle}>Project &amp; releases</Text>
-                <Text style={styles.rowSub}>
-                  View source, release notes, and documentation on GitHub.
-                </Text>
-              </View>
-              <Pressable
-                onPress={() => void Linking.openURL(repoUrl)}
-                style={({ pressed }) => [
-                  styles.secondaryBtn,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <AppIcon name="link" size={15} color={palette.primary} />
-                <Text style={styles.secondaryBtnText}>Open GitHub project</Text>
-              </Pressable>
-            </View>
-
-            <Text style={styles.footerNote}>
-              © 2026 Tinipigan. Local-first &amp; encrypted on device.
-            </Text>
-          </View>
+          <SettingsAboutSection appVersion={appVersion} repoUrl={repoUrl} />
         ) : null}
       </ScrollView>
 
