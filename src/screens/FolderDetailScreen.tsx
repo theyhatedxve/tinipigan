@@ -93,7 +93,7 @@ export function FolderDetailScreen({ folderId }: FolderDetailScreenProps) {
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView
         style={styles.editorKeyboardWrap}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <View style={styles.editorHeaderRow}>
           <View style={styles.editorHeaderLeft}>

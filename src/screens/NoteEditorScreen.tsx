@@ -257,7 +257,7 @@ export function NoteEditorScreen({ noteId }: NoteEditorScreenProps) {
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView
         style={styles.editorKeyboardWrap}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         {/* Top Breadcrumb Bar */}
         <View style={styles.editorTopBar}>

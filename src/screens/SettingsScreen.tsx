@@ -1404,7 +1404,7 @@ export function SettingsScreen({ section }: { section?: SettingsSection } = {}) 
       >
         <KeyboardAvoidingView
           style={styles.modalBackdrop}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>

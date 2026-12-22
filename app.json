@@ -16,6 +16,7 @@
         "foregroundImage": "./assets/analytics-ribbon-icon.png"
       },
       "predictiveBackGestureEnabled": false,
+      "softwareKeyboardLayoutMode": "resize",
       "package": "com.devdb01.tinipigan",
       "versionCode": 8,
       "allowBackup": false,
