@@ -21,6 +21,7 @@ export function MascotOverlay() {
       <MascotFab mood={mood} onPress={() => setOpen(true)} />
       <MascotChatSheet
         visible={open}
+        mood={mood}
         messages={messages}
         busy={busy}
         onClose={() => setOpen(false)}

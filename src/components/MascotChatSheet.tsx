@@ -16,13 +16,15 @@ import {
   MASCOT_CONFIG,
   MASCOT_QUICK_PROMPTS,
 } from '../logic/mascot/mascotConfig';
-import type { ChatMessage } from '../logic/mascot/mascotTypes';
+import type { ChatMessage, MascotMood } from '../logic/mascot/mascotTypes';
 import { getMascotStyles } from '../styles/mascot.styles';
 import { AppIcon } from './AppIcon';
+import { MascotAvatar } from './MascotAvatar';
 import { MascotDraftCard } from './MascotDraftCard';
 
 type MascotChatSheetProps = {
   visible: boolean;
+  mood: MascotMood;
   messages: ChatMessage[];
   busy: boolean;
   onClose: () => void;
@@ -34,6 +36,7 @@ type MascotChatSheetProps = {
 
 export function MascotChatSheet({
   visible,
+  mood,
   messages,
   busy,
   onClose,
@@ -71,7 +74,7 @@ export function MascotChatSheet({
           <View style={styles.header}>
             <View style={styles.headerLeft}>
               <View style={styles.avatarCircle}>
-                <AppIcon name="wand" size={18} color={palette.primary} />
+                <MascotAvatar mood={mood} size={32} />
               </View>
               <View>
                 <Text style={styles.headerTitle}>{MASCOT_CONFIG.name}</Text>

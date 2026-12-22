@@ -5,7 +5,7 @@ import { usePreferences } from '../context/PreferencesContext';
 import { MASCOT_CONFIG } from '../logic/mascot/mascotConfig';
 import type { MascotMood } from '../logic/mascot/mascotTypes';
 import { getMascotStyles } from '../styles/mascot.styles';
-import { AppIcon } from './AppIcon';
+import { MascotAvatar } from './MascotAvatar';
 
 type MascotFabProps = {
   mood: MascotMood;
@@ -23,7 +23,7 @@ export function MascotFab({ mood, onPress }: MascotFabProps) {
       : mood === 'warning'
         ? palette.warning
         : mood === 'thinking'
-          ? palette.primaryLight
+          ? palette.primary
           : palette.success;
 
   return (
@@ -31,10 +31,9 @@ export function MascotFab({ mood, onPress }: MascotFabProps) {
       accessibilityRole="button"
       accessibilityLabel={`Open ${MASCOT_CONFIG.name}`}
       onPress={onPress}
-      style={({ pressed }) => [styles.fab, pressed && { opacity: 0.86 }]}
+      style={({ pressed }) => [styles.fab, pressed && { opacity: 0.88 }]}
     >
-      {/* Swap this AppIcon for the final mascot sprite/SVG once ready. */}
-      <AppIcon name="wand" size={22} color={palette.primaryText} />
+      <MascotAvatar mood={mood} size={42} />
       <View style={[styles.fabDot, { backgroundColor: dotColor }]} />
     </Pressable>
   );

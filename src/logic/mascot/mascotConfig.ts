@@ -1,5 +1,32 @@
 // Central config for the Tinipigan mascot.
-// Swap the name, greeting, or avatar component here once final artwork is ready.
+// Swap the name, greeting, or artwork mapping here whenever needed.
+
+import type { ImageSourcePropType } from 'react-native';
+
+import type { MascotMood } from './mascotTypes';
+
+export const MASCOT_IMAGES = {
+  welcome: require('../../../assets/Mascot/welcome.png') as ImageSourcePropType,
+  celebrate: require('../../../assets/Mascot/celebrate.png') as ImageSourcePropType,
+  planning: require('../../../assets/Mascot/planning.png') as ImageSourcePropType,
+  rest: require('../../../assets/Mascot/rest.png') as ImageSourcePropType,
+  savings: require('../../../assets/Mascot/savings.png') as ImageSourcePropType,
+  search: require('../../../assets/Mascot/search.png') as ImageSourcePropType,
+} as const;
+
+export function getMascotImageForMood(mood: MascotMood): ImageSourcePropType {
+  switch (mood) {
+    case 'happy':
+      return MASCOT_IMAGES.celebrate;
+    case 'thinking':
+      return MASCOT_IMAGES.search;
+    case 'warning':
+      return MASCOT_IMAGES.planning;
+    case 'idle':
+    default:
+      return MASCOT_IMAGES.welcome;
+  }
+}
 
 export const MASCOT_CONFIG = {
   name: 'Assistant',
