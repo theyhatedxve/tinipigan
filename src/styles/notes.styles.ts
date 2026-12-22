@@ -9,12 +9,9 @@ export function getNotesStyles(
   largeText: boolean
 ) {
   const size = (value: number) => scaleFontSize(value, largeText);
-  const heroBg = isDark ? '#211038' : '#2B0D4F';
-  const heroBorder = isDark ? '#3B245E' : '#2B0D4F';
-  const heroDivider = 'rgba(255, 255, 255, 0.14)';
-  const heroMuted = '#C9B8E8';
-  const chipIdleBg = isDark ? '#211932' : '#F2ECF9';
-  const chipActiveBg = isDark ? '#332154' : '#E8D9FB';
+  const chipIdleBg = isDark ? '#211932' : '#EFE8FA';
+  const chipActiveBg = isDark ? '#3B285E' : '#2B0D4F';
+  const searchBg = isDark ? '#1D162B' : '#EFEAF8';
 
   const core = StyleSheet.create({
     safeArea: {
@@ -23,18 +20,11 @@ export function getNotesStyles(
     },
     screenContainer: {
       flex: 1,
-      paddingHorizontal: 16,
-    },
-    heroCard: {
-      backgroundColor: heroBg,
-      borderRadius: 20,
-      borderWidth: 1,
-      borderColor: heroBorder,
       paddingHorizontal: 18,
-      paddingTop: 18,
-      paddingBottom: 16,
-      gap: 16,
-      marginBottom: 16,
+    },
+    topHeader: {
+      paddingBottom: 14,
+      gap: 3,
     },
     headerRow: {
       flexDirection: 'row',
@@ -42,60 +32,33 @@ export function getNotesStyles(
       justifyContent: 'space-between',
       gap: 12,
     },
-    headerTextGroup: {
-      flex: 1,
-      gap: 2,
-    },
     headerTitle: {
-      fontSize: size(26),
+      fontSize: size(32),
       fontWeight: '800',
-      color: '#FFFFFF',
-      letterSpacing: -0.6,
+      color: isDark ? '#FFFFFF' : '#2B0D4F',
+      letterSpacing: -0.9,
     },
     headerSubtitle: {
       fontSize: size(13),
-      color: heroMuted,
-      fontWeight: '400',
+      color: palette.muted,
+      fontWeight: '500',
+      fontVariant: ['tabular-nums'],
     },
-    addIconButton: {
+    addCircleBtn: {
       width: 42,
       height: 42,
-      borderRadius: 12,
+      borderRadius: 21,
       backgroundColor: palette.primary,
       alignItems: 'center',
       justifyContent: 'center',
-    },
-    heroStatsStrip: {
-      flexDirection: 'row',
-      alignItems: 'stretch',
-      paddingTop: 14,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: heroDivider,
-    },
-    heroStatCell: {
-      flex: 1,
-      alignItems: 'flex-start',
-      gap: 2,
-    },
-    heroStatCellBorder: {
-      borderLeftWidth: StyleSheet.hairlineWidth,
-      borderLeftColor: heroDivider,
-      paddingLeft: 14,
-    },
-    heroStatValue: {
-      fontSize: size(22),
-      fontWeight: '800',
-      color: '#FFFFFF',
-      fontVariant: ['tabular-nums'],
-      letterSpacing: -0.3,
-    },
-    heroStatLabel: {
-      fontSize: size(12),
-      fontWeight: '500',
-      color: heroMuted,
+      shadowColor: palette.primary,
+      shadowOpacity: isDark ? 0.35 : 0.24,
+      shadowRadius: 8,
+      shadowOffset: { width: 0, height: 3 },
+      elevation: 4,
     },
     primaryActionPressed: {
-      opacity: 0.82,
+      opacity: 0.72,
     },
     searchToolbarRow: {
       flexDirection: 'row',
@@ -106,19 +69,17 @@ export function getNotesStyles(
       flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: palette.surface,
-      borderWidth: 1,
-      borderColor: palette.border,
-      borderRadius: 12,
-      paddingHorizontal: 12,
-      minHeight: 42,
+      backgroundColor: searchBg,
+      borderRadius: 14,
+      paddingHorizontal: 13,
+      minHeight: 46,
       gap: 8,
     },
     searchInput: {
       flex: 1,
-      fontSize: size(14),
+      fontSize: size(15),
       color: palette.text,
-      paddingVertical: 6,
+      paddingVertical: 8,
     },
     clearButton: {
       minHeight: 30,
@@ -127,12 +88,12 @@ export function getNotesStyles(
       justifyContent: 'center',
     },
     folderFilterScroll: {
-      paddingBottom: 12,
+      paddingBottom: 14,
       gap: 8,
     },
     filterChip: {
       minHeight: 34,
-      paddingHorizontal: 12,
+      paddingHorizontal: 14,
       paddingVertical: 6,
       borderRadius: 999,
       backgroundColor: chipIdleBg,
@@ -143,21 +104,22 @@ export function getNotesStyles(
       backgroundColor: chipActiveBg,
     },
     filterChipText: {
-      fontSize: size(12),
+      fontSize: size(13),
       fontWeight: '600',
-      color: palette.muted,
+      color: isDark ? '#C9B8E8' : '#53466B',
       includeFontPadding: false,
     },
     filterChipTextActive: {
-      color: palette.primary,
+      color: '#FFFFFF',
       fontWeight: '700',
     },
     listContent: {
-      paddingBottom: 24,
+      paddingBottom: 28,
+      gap: 14,
     },
     listSurface: {
       backgroundColor: palette.surface,
-      borderRadius: 18,
+      borderRadius: 20,
       borderWidth: 1,
       borderColor: palette.border,
       overflow: 'hidden',
@@ -172,9 +134,10 @@ export function getNotesStyles(
     cardDivider: {
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: palette.border,
+      marginLeft: 16,
     },
     cardPressed: {
-      opacity: 0.72,
+      opacity: 0.65,
     },
     cardMain: {
       flex: 1,
@@ -189,12 +152,13 @@ export function getNotesStyles(
       fontSize: size(15),
       fontWeight: '700',
       color: palette.text,
+      letterSpacing: -0.2,
       flexShrink: 1,
     },
     cardPreview: {
       fontSize: size(13),
       color: palette.muted,
-      lineHeight: size(18),
+      lineHeight: size(19),
     },
     cardMeta: {
       fontSize: size(12),
@@ -205,9 +169,14 @@ export function getNotesStyles(
     moreIconBtn: {
       width: 32,
       height: 32,
-      borderRadius: 8,
+      borderRadius: 16,
       alignItems: 'center',
       justifyContent: 'center',
+    },
+    footerHint: {
+      fontSize: size(12),
+      color: palette.muted,
+      textAlign: 'center',
     },
   });
 

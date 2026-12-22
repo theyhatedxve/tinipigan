@@ -42,77 +42,89 @@ export function NoteActionModals({
       <Modal
         visible={Boolean(menuNote)}
         transparent
-        animationType="fade"
+        animationType="slide"
         onRequestClose={onCloseMenu}
       >
         <View style={styles.modalOverlay}>
           {menuNote ? (
             <View style={styles.modalCard}>
+              <View style={styles.sheetHandle} />
+
               <View style={styles.modalHeader}>
                 <Text style={styles.modalTitle} numberOfLines={1}>
                   {menuNote.title.trim() || 'Untitled note'}
                 </Text>
                 <Pressable
                   accessibilityRole="button"
+                  hitSlop={6}
                   onPress={onCloseMenu}
-                  style={styles.moreIconBtn}
+                  style={styles.modalCloseCircle}
                 >
-                  <AppIcon name="x" color={palette.muted} size={18} />
+                  <AppIcon name="x" color={palette.muted} size={17} />
                 </Pressable>
               </View>
 
               <View style={styles.modalBody}>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    onCloseMenu();
-                    onStartMove(menuNote);
-                  }}
-                  style={styles.menuActionRow}
-                >
-                  <AppIcon name="folders" color={palette.primary} size={18} />
-                  <Text style={styles.menuActionText}>Move to folder</Text>
-                </Pressable>
+                <View style={styles.modalGroup}>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      onCloseMenu();
+                      onStartMove(menuNote);
+                    }}
+                    style={styles.menuActionRow}
+                  >
+                    <AppIcon name="folders" color={palette.primary} size={18} />
+                    <Text style={styles.menuActionText}>Move to folder</Text>
+                  </Pressable>
 
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    onCloseMenu();
-                    onToggleFavorite(menuNote);
-                  }}
-                  style={[styles.menuActionRow, styles.cardDivider]}
-                >
-                  <AppIcon name="favorites" color={palette.primary} size={18} />
-                  <Text style={styles.menuActionText}>
-                    {menuNote.isFavorite
-                      ? 'Remove from favorites'
-                      : 'Add to favorites'}
-                  </Text>
-                </Pressable>
+                  <View style={styles.cardDivider} />
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      onCloseMenu();
+                      onToggleFavorite(menuNote);
+                    }}
+                    style={styles.menuActionRow}
+                  >
+                    <AppIcon
+                      name="favorites"
+                      color={palette.primary}
+                      size={18}
+                    />
+                    <Text style={styles.menuActionText}>
+                      {menuNote.isFavorite
+                        ? 'Remove from favorites'
+                        : 'Add to favorites'}
+                    </Text>
+                  </Pressable>
 
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    onCloseMenu();
-                    onDuplicate(menuNote);
-                  }}
-                  style={[styles.menuActionRow, styles.cardDivider]}
-                >
-                  <AppIcon name="copy" color={palette.primary} size={18} />
-                  <Text style={styles.menuActionText}>Duplicate</Text>
-                </Pressable>
+                  <View style={styles.cardDivider} />
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      onCloseMenu();
+                      onDuplicate(menuNote);
+                    }}
+                    style={styles.menuActionRow}
+                  >
+                    <AppIcon name="copy" color={palette.primary} size={18} />
+                    <Text style={styles.menuActionText}>Duplicate</Text>
+                  </Pressable>
 
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    onCloseMenu();
-                    onRequestDelete(menuNote);
-                  }}
-                  style={[styles.menuActionRow, styles.cardDivider]}
-                >
-                  <AppIcon name="trash" color={palette.danger} size={18} />
-                  <Text style={styles.menuActionTextDanger}>Delete note</Text>
-                </Pressable>
+                  <View style={styles.cardDivider} />
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      onCloseMenu();
+                      onRequestDelete(menuNote);
+                    }}
+                    style={styles.menuActionRow}
+                  >
+                    <AppIcon name="trash" color={palette.danger} size={18} />
+                    <Text style={styles.menuActionTextDanger}>Delete note</Text>
+                  </Pressable>
+                </View>
               </View>
             </View>
           ) : null}
@@ -122,74 +134,82 @@ export function NoteActionModals({
       <Modal
         visible={Boolean(moveNote)}
         transparent
-        animationType="fade"
+        animationType="slide"
         onRequestClose={onCloseMove}
       >
         <View style={styles.modalOverlay}>
           {moveNote ? (
             <View style={styles.modalCard}>
+              <View style={styles.sheetHandle} />
+
               <View style={styles.modalHeader}>
                 <Text style={styles.modalTitle}>Move to folder</Text>
                 <Pressable
                   accessibilityRole="button"
+                  hitSlop={6}
                   onPress={onCloseMove}
-                  style={styles.moreIconBtn}
+                  style={styles.modalCloseCircle}
                 >
-                  <AppIcon name="x" color={palette.muted} size={18} />
+                  <AppIcon name="x" color={palette.muted} size={17} />
                 </Pressable>
               </View>
 
               <ScrollView contentContainerStyle={styles.modalBody}>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    onCloseMove();
-                    onMoveToFolder(moveNote.id, null);
-                  }}
-                  style={[
-                    styles.menuActionRow,
-                    moveNote.folderId === null && styles.menuActionRowActive,
-                  ]}
-                >
-                  <AppIcon name="folders" color={palette.muted} size={18} />
-                  <Text style={styles.menuActionText}>No folder</Text>
-                  {moveNote.folderId === null ? (
-                    <AppIcon name="check" color={palette.primary} size={18} />
-                  ) : null}
-                </Pressable>
+                <View style={styles.modalGroup}>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      onCloseMove();
+                      onMoveToFolder(moveNote.id, null);
+                    }}
+                    style={[
+                      styles.menuActionRow,
+                      moveNote.folderId === null && styles.menuActionRowActive,
+                    ]}
+                  >
+                    <AppIcon name="folders" color={palette.muted} size={18} />
+                    <Text style={styles.menuActionText}>No folder</Text>
+                    {moveNote.folderId === null ? (
+                      <AppIcon name="check" color={palette.primary} size={18} />
+                    ) : null}
+                  </Pressable>
 
-                {folders.map((folder) => {
-                  const selected = moveNote.folderId === folder.id;
-                  return (
-                    <Pressable
-                      key={folder.id}
-                      accessibilityRole="button"
-                      onPress={() => {
-                        onCloseMove();
-                        onMoveToFolder(moveNote.id, folder.id);
-                      }}
-                      style={[
-                        styles.menuActionRow,
-                        styles.cardDivider,
-                        selected && styles.menuActionRowActive,
-                      ]}
-                    >
-                      <AppIcon
-                        name="folders"
-                        color={selected ? palette.primary : palette.muted}
-                        size={18}
-                      />
-                      <Text style={styles.menuActionText}>{folder.name}</Text>
-                      {selected ? (
-                        <AppIcon
-                          name="check"
-                          color={palette.primary}
-                          size={18}
-                        />
-                      ) : null}
-                    </Pressable>
-                  );
-                })}
+                  {folders.map((folder) => {
+                    const selected = moveNote.folderId === folder.id;
+                    return (
+                      <View key={folder.id}>
+                        <View style={styles.cardDivider} />
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => {
+                            onCloseMove();
+                            onMoveToFolder(moveNote.id, folder.id);
+                          }}
+                          style={[
+                            styles.menuActionRow,
+                            selected && styles.menuActionRowActive,
+                          ]}
+                        >
+                          <AppIcon
+                            name="folders"
+                            color={selected ? palette.primary : palette.muted}
+                            size={18}
+                          />
+                          <Text style={styles.menuActionText}>
+                            {folder.name}
+                          </Text>
+                          {selected ? (
+                            <AppIcon
+                              name="check"
+                              color={palette.primary}
+                              size={18}
+                            />
+                          ) : null}
+                        </Pressable>
+                      </View>
+                    );
+                  })}
+                </View>
               </ScrollView>
             </View>
           ) : null}

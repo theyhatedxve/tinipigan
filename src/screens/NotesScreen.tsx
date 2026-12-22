@@ -45,11 +45,10 @@ export function NotesScreen() {
 
   const isSearching = searchQuery.trim().length > 0;
   const favCount = notes.filter((n) => n.isFavorite).length;
-  const stats = [
-    { label: 'Notes', value: notes.length },
-    { label: 'Favorites', value: favCount },
-    { label: 'Folders', value: folders.length },
-  ];
+  const summaryText =
+    favCount > 0
+      ? `${notes.length} ${notes.length === 1 ? 'note' : 'notes'} · ${favCount} favorite${favCount === 1 ? '' : 's'}`
+      : `${notes.length} ${notes.length === 1 ? 'note' : 'notes'} · Encrypted locally`;
 
   return (
     <View
@@ -59,51 +58,33 @@ export function NotesScreen() {
       ]}
     >
       <View style={styles.screenContainer}>
-        {/* Flat Deep Purple Masthead */}
-        <View style={styles.heroCard}>
+        {/* Modern Large-Title Mobile Header */}
+        <View style={styles.topHeader}>
           <View style={styles.headerRow}>
-            <View style={styles.headerTextGroup}>
-              <Text accessibilityRole="header" style={styles.headerTitle}>
-                Notes
-              </Text>
-              <Text style={styles.headerSubtitle}>
-                Markdown notes · Encrypted locally.
-              </Text>
-            </View>
+            <Text accessibilityRole="header" style={styles.headerTitle}>
+              Notes
+            </Text>
 
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Create new note"
               onPress={openNewNote}
               style={({ pressed }) => [
-                styles.addIconButton,
+                styles.addCircleBtn,
                 pressed && styles.primaryActionPressed,
               ]}
             >
-              <AppIcon name="plus" color={palette.primaryText} size={20} />
+              <AppIcon name="plus" color={palette.primaryText} size={22} />
             </Pressable>
           </View>
 
-          <View style={styles.heroStatsStrip}>
-            {stats.map((stat, idx) => (
-              <View
-                key={stat.label}
-                style={[
-                  styles.heroStatCell,
-                  idx > 0 && styles.heroStatCellBorder,
-                ]}
-              >
-                <Text style={styles.heroStatValue}>{stat.value}</Text>
-                <Text style={styles.heroStatLabel}>{stat.label}</Text>
-              </View>
-            ))}
-          </View>
+          <Text style={styles.headerSubtitle}>{summaryText}</Text>
         </View>
 
-        {/* Search */}
+        {/* Soft Full-Width Search Bar */}
         <View style={styles.searchToolbarRow}>
           <View style={styles.searchRow}>
-            <AppIcon name="search" color={palette.muted} size={16} />
+            <AppIcon name="search" color={palette.muted} size={17} />
             <TextInput
               accessibilityLabel="Search notes"
               autoCapitalize="none"
@@ -118,6 +99,7 @@ export function NotesScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Clear search"
+                hitSlop={6}
                 onPress={clearSearch}
                 style={styles.clearButton}
               >
@@ -127,7 +109,7 @@ export function NotesScreen() {
           </View>
         </View>
 
-        {/* Folder & Favorite filter chips */}
+        {/* High-Contrast Filter Pills */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -148,7 +130,7 @@ export function NotesScreen() {
                 folderFilter === 'all' && styles.filterChipTextActive,
               ]}
             >
-              All notes
+              All
             </Text>
           </Pressable>
 
@@ -204,13 +186,16 @@ export function NotesScreen() {
           </View>
         ) : notes.length === 0 ? (
           <View style={styles.emptyCard}>
+            <View style={styles.emptyIconCircle}>
+              <AppIcon name="notes" color={palette.primary} size={20} />
+            </View>
             <Text style={styles.emptyTitle}>
               {isSearching ? 'No matching notes' : 'No notes yet'}
             </Text>
             <Text style={styles.emptyMessage}>
               {isSearching
                 ? 'Try another keyword or clear your search.'
-                : 'Create a markdown note to get started.'}
+                : 'Tap + to capture your first encrypted markdown note.'}
             </Text>
             <Pressable
               accessibilityRole="button"
@@ -242,6 +227,9 @@ export function NotesScreen() {
                 />
               ))}
             </View>
+            <Text style={styles.footerHint}>
+              Encrypted locally · Markdown supported
+            </Text>
           </ScrollView>
         )}
       </View>

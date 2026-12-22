@@ -29,52 +29,51 @@ export function NoteCard({
     .trim();
   const timestamp = formatNoteTimestamp(note.lastEditedAt);
   const metaText = note.folderName
-    ? `${note.folderName} · ${timestamp}`
+    ? `${timestamp} · ${note.folderName}`
     : timestamp;
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Open note ${displayTitle}. ${metaText}`}
-      onPress={() => onOpen(note.id)}
-      style={({ pressed }) => [
-        styles.card,
-        showDivider && styles.cardDivider,
-        pressed && styles.cardPressed,
-      ]}
-    >
-      <View style={styles.cardMain}>
-        <View style={styles.cardTitleRow}>
-          {note.isFavorite ? (
-            <AppIcon name="favorites" color={palette.primary} size={14} />
+    <View>
+      {showDivider ? <View style={styles.cardDivider} /> : null}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Open note ${displayTitle}. ${metaText}`}
+        onPress={() => onOpen(note.id)}
+        style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+      >
+        <View style={styles.cardMain}>
+          <View style={styles.cardTitleRow}>
+            {note.isFavorite ? (
+              <AppIcon name="favorites" color={palette.primary} size={13} />
+            ) : null}
+            <Text style={styles.cardTitle} numberOfLines={1}>
+              {displayTitle}
+            </Text>
+          </View>
+
+          {preview ? (
+            <Text style={styles.cardPreview} numberOfLines={2}>
+              {preview}
+            </Text>
           ) : null}
-          <Text style={styles.cardTitle} numberOfLines={1}>
-            {displayTitle}
+
+          <Text style={styles.cardMeta} numberOfLines={1}>
+            {metaText}
           </Text>
         </View>
 
-        {preview ? (
-          <Text style={styles.cardPreview} numberOfLines={2}>
-            {preview}
-          </Text>
+        {onOpenMenu ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Actions for ${displayTitle}`}
+            hitSlop={8}
+            onPress={() => onOpenMenu(note)}
+            style={styles.moreIconBtn}
+          >
+            <AppIcon name="more-vertical" color={palette.muted} size={17} />
+          </Pressable>
         ) : null}
-
-        <Text style={styles.cardMeta} numberOfLines={1}>
-          {metaText}
-        </Text>
-      </View>
-
-      {onOpenMenu ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Actions for ${displayTitle}`}
-          hitSlop={6}
-          onPress={() => onOpenMenu(note)}
-          style={styles.moreIconBtn}
-        >
-          <AppIcon name="more-vertical" color={palette.muted} size={17} />
-        </Pressable>
-      ) : null}
-    </Pressable>
+      </Pressable>
+    </View>
   );
 }
