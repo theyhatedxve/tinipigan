@@ -24,20 +24,16 @@ import { CashflowCategoryGrid } from './CashflowCategoryGrid';
 import { CashflowEnvelopeFields } from './CashflowEnvelopeFields';
 import { CashflowFooterBar } from './CashflowFooterBar';
 import {
+  CURRENCY_OPTIONS,
+  CashflowPickerMenu,
+  currencySymbol,
+} from './CashflowPickerMenu';
+import {
   SimpleClockPickerModal,
   SimpleDatePickerModal,
   formatDisplayDate,
   formatDisplayTime,
 } from './DateTimePickerModals';
-
-const CURRENCIES = ['PHP', 'USD', 'EUR'] as const;
-
-function currencySymbol(code: string): string {
-  if (code === 'PHP') return '₱';
-  if (code === 'USD') return '$';
-  if (code === 'EUR') return '€';
-  return code;
-}
 
 export type CashflowFormSheetProps = {
   isIncome: boolean;
@@ -54,6 +50,7 @@ export function CashflowFormSheet({
 }: CashflowFormSheetProps) {
   const { palette, isDark } = usePreferences();
   const [showPad, setShowPad] = useState(true);
+  const [currencyMenuOpen, setCurrencyMenuOpen] = useState(false);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
   const [clockPickerOpen, setClockPickerOpen] = useState(false);
   const [logHour, setLogHour] = useState(() => new Date().getHours());
@@ -62,15 +59,7 @@ export function CashflowFormSheet({
   const accent = isIncome ? '#16A34A' : '#E11D48';
   const softBg = isDark ? '#1A1328' : '#F4F0FA';
   const hasAmount = vm.formAmount.trim().length > 0 && vm.formAmount !== '0';
-
-  function cycleCurrency() {
-    if (isIncome && vm.editingId !== null) return;
-    const idx = CURRENCIES.indexOf(
-      vm.formCurrency as (typeof CURRENCIES)[number]
-    );
-    const next = CURRENCIES[(idx + 1) % CURRENCIES.length];
-    vm.changeFormCurrency(next);
-  }
+  const currencyLocked = isIncome && vm.editingId !== null;
 
   return (
     <Modal
@@ -139,15 +128,18 @@ export function CashflowFormSheet({
             >
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Change currency"
+                accessibilityLabel="Select currency"
+                disabled={currencyLocked}
                 hitSlop={8}
-                onPress={cycleCurrency}
+                onPress={() => setCurrencyMenuOpen(true)}
                 style={[local.currencyBtn, { backgroundColor: softBg }]}
               >
                 <Text style={[local.currencyText, { color: palette.text }]}>
                   {currencySymbol(vm.formCurrency)}
                 </Text>
-                <AppIcon name="chevron-down" size={12} color={palette.muted} />
+                {!currencyLocked ? (
+                  <AppIcon name="chevron-down" size={12} color={palette.muted} />
+                ) : null}
               </Pressable>
               <Text
                 style={[local.amountValue, { color: hasAmount ? accent : palette.muted }, !hasAmount && { opacity: 0.45 }]}
@@ -252,6 +244,15 @@ export function CashflowFormSheet({
         </View>
       </KeyboardAvoidingView>
 
+      <CashflowPickerMenu
+        visible={currencyMenuOpen}
+        title="Select Currency"
+        options={CURRENCY_OPTIONS}
+        selectedId={vm.formCurrency}
+        accentColor={accent}
+        onSelect={vm.changeFormCurrency}
+        onClose={() => setCurrencyMenuOpen(false)}
+      />
       <SimpleDatePickerModal
         visible={datePickerOpen}
         value={vm.formDate}

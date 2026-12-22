@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { usePreferences } from '../context/PreferencesContext';
 import { scaleFontSize } from '../styles/theme';
 import { AppIcon } from './AppIcon';
+import { CashflowPickerMenu } from './CashflowPickerMenu';
 
 export type WalletOption = {
   id: string;
@@ -29,6 +31,7 @@ export function CashflowFooterBar({
   onSave,
 }: CashflowFooterBarProps) {
   const { palette, isDark, preferences } = usePreferences();
+  const [menuOpen, setMenuOpen] = useState(false);
   const activeWallet =
     wallets.find((w) => w.id === selectedWalletId) ?? wallets[0];
   const pillBg = isDark ? '#1A1328' : '#F4F0FA';
@@ -36,13 +39,11 @@ export function CashflowFooterBar({
   const saveBg = canSave ? activeAccent : isDark ? '#241B35' : '#E5DEF2';
   const saveFg = canSave ? '#FFFFFF' : palette.muted;
   const size = (v: number) => scaleFontSize(v, preferences.largeText);
-
-  function cycleWallet() {
-    if (wallets.length <= 1) return;
-    const idx = wallets.findIndex((w) => w.id === activeWallet?.id);
-    const next = wallets[(idx + 1) % wallets.length];
-    if (next) onSelectWallet(next.id);
-  }
+  const walletOptions = wallets.map((w) => ({
+    id: w.id,
+    label: w.name,
+    badgeText: (w.name || 'W').charAt(0).toUpperCase(),
+  }));
 
   return (
     <View
@@ -53,8 +54,9 @@ export function CashflowFooterBar({
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Switch account wallet"
-        onPress={cycleWallet}
+        accessibilityLabel="Select account wallet"
+        disabled={wallets.length === 0}
+        onPress={() => setMenuOpen(true)}
         style={({ pressed }) => [
           styles.accountPill,
           { backgroundColor: pillBg, borderColor: palette.border },
@@ -95,7 +97,7 @@ export function CashflowFooterBar({
             {activeWallet?.name ?? 'No wallet'}
           </Text>
         </View>
-        {wallets.length > 1 ? (
+        {wallets.length > 0 ? (
           <AppIcon name="chevron-down" size={14} color={palette.muted} />
         ) : null}
       </Pressable>
@@ -121,6 +123,15 @@ export function CashflowFooterBar({
               : 'Save Expense'}
         </Text>
       </Pressable>
+      <CashflowPickerMenu
+        visible={menuOpen}
+        title="Select Account"
+        options={walletOptions}
+        selectedId={activeWallet?.id ?? ''}
+        accentColor={activeAccent}
+        onSelect={onSelectWallet}
+        onClose={() => setMenuOpen(false)}
+      />
     </View>
   );
 }
