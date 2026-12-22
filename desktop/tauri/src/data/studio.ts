@@ -1,7 +1,6 @@
 import {
   addMinor,
   formatMinorToMoney,
-  parseMoneyInputToMinor,
   subtractMinor,
 } from '@mobile-logic/finance/moneyMath';
 import { invoke } from '@tauri-apps/api/core';
@@ -27,10 +26,6 @@ export const changeStudio = (change: StudioChange) => invoke<Workspace>('change_
 export const copyText = (value: string) => invoke<void>('copy_generated', { value });
 
 export const money = (cents: number) => formatMinorToMoney(cents, 'PHP');
-export const centsFrom = (value: string) => {
-  const parsed = parseMoneyInputToMinor(value, true, 'PHP');
-  return parsed.ok ? parsed.data : NaN;
-};
 export function dateKey(date = new Date()) {
   const clock = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
   return clock.toISOString().slice(0, 10);

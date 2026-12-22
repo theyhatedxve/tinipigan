@@ -98,7 +98,6 @@
   font-weight: 580;
 }
 .settings-input:focus-visible { border-color: var(--accent); background: var(--input); }
-.settings-pill-group { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .settings-accent-grid { display: grid; grid-template-columns: repeat(3, minmax(0, auto)); gap: 7px; }
 .settings-choice {
   min-height: 34px;

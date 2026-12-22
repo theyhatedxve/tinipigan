@@ -6,8 +6,6 @@ export type CategoryKind = 'income' | 'expense';
 
 export type TransactionType = 'income' | 'expense' | 'transfer' | 'adjustment';
 
-export type TransactionStatus = 'posted' | 'voided';
-
 export type TransactionSourceKind =
   | 'manual'
   | 'recurring_approval'
@@ -20,14 +18,6 @@ export type EnvelopeMovementType =
   | 'transfer_in'
   | 'transfer_out'
   | 'adjustment';
-
-export type BudgetPeriodStatus = 'open' | 'closed';
-
-export type RecurringOccurrenceStatus =
-  | 'pending'
-  | 'approved'
-  | 'skipped'
-  | 'cancelled';
 
 export type SavingsGoalStatus = 'active' | 'completed' | 'archived';
 

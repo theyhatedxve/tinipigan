@@ -5,7 +5,6 @@ export const MAX_TASK_DESCRIPTION_LENGTH = 2_000;
 export const MAX_CHECKLIST_LABEL_LENGTH = 200;
 
 export type TaskStatus = 'open' | 'in_progress' | 'done';
-export type TaskFilter = 'all' | 'active' | 'in_progress' | 'done';
 export type TaskPriority = 'low' | 'medium' | 'high';
 export type TaskSortBy = 'due_date' | 'priority';
 

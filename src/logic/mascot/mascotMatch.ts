@@ -7,43 +7,6 @@ export function normalizeText(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
-function similarityScore(query: string, candidate: string): number {
-  const q = normalizeText(query);
-  const c = normalizeText(candidate);
-  if (!q || !c) return 0;
-  if (q === c) return 1;
-  if (c.includes(q) || q.includes(c)) return 0.85;
-
-  const qTokens = new Set(q.split(' '));
-  const cTokens = new Set(c.split(' '));
-  let overlap = 0;
-  for (const token of qTokens) {
-    if (token.length >= 2 && cTokens.has(token)) overlap += 1;
-  }
-  if (overlap > 0) {
-    return (2 * overlap) / (qTokens.size + cTokens.size);
-  }
-  return 0;
-}
-
-export function findBestEntity<T extends NamedEntity>(
-  text: string,
-  items: readonly T[]
-): T | undefined {
-  const normalized = normalizeText(text);
-  let bestItem: T | undefined;
-  let bestScore = 0;
-
-  for (const item of items) {
-    const score = similarityScore(normalized, item.name);
-    if (score > bestScore && score >= 0.45) {
-      bestScore = score;
-      bestItem = item;
-    }
-  }
-  return bestItem;
-}
-
 export function findEntityInSentence<T extends NamedEntity>(
   sentence: string,
   items: readonly T[]
@@ -159,14 +122,6 @@ export function extractDueTimestamp(
   }
 
   return { dueAt: null, matchedText: null };
-}
-
-export function extractTimeHHMM(text: string): string {
-  const clock = parseClockTime(text);
-  if (!clock) return '08:00';
-  return `${String(clock.hours).padStart(2, '0')}:${String(
-    clock.minutes
-  ).padStart(2, '0')}`;
 }
 
 export function formatShortDue(timestampMs: number | null): string {

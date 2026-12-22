@@ -17,34 +17,6 @@ import {
 
 export type NoteSaveStatus = 'new' | 'saving' | 'saved' | 'error';
 
-export function formatEditedLabel(timestampMs: number): string {
-  const edited = new Date(timestampMs);
-  const now = new Date();
-
-  const startOfToday = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate()
-  ).getTime();
-  const startOfEdited = new Date(
-    edited.getFullYear(),
-    edited.getMonth(),
-    edited.getDate()
-  ).getTime();
-
-  const dayDiff = Math.round(
-    (startOfToday - startOfEdited) / (24 * 60 * 60 * 1000)
-  );
-  if (dayDiff === 0) return 'Edited today';
-  if (dayDiff === 1) return 'Edited yesterday';
-
-  const shortDate = edited.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-  });
-  return `Edited ${shortDate}`;
-}
-
 export function formatNoteTimestamp(timestampMs: number): string {
   const d = new Date(timestampMs);
   const datePart = d.toLocaleDateString('en-US', {
