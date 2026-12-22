@@ -414,9 +414,6 @@ function Overview({
     <>
       {/* Elevated Available Balance Hero Card */}
       <View style={styles.heroCard}>
-        <View style={styles.heroWaveOuter} />
-        <View style={styles.heroWaveInner} />
-
         <View style={styles.heroTopRow}>
           <Text style={styles.heroEyebrow}>
             {formatMonthDisplay(finance.summary?.monthLabel)} · Available
@@ -532,17 +529,12 @@ function Overview({
       <View style={styles.section}>
         <View style={styles.sectionHeaderRow}>
           <View style={styles.sectionTitleCluster}>
-            <View style={styles.sectionIconTile}>
-              <AppIcon name="envelope" size={15} color="#7525D8" />
-            </View>
             <Text accessibilityRole="header" style={styles.sectionEyebrow}>
               Envelopes
             </Text>
-            <View style={styles.sectionCountPill}>
-              <Text style={styles.sectionCountText}>
-                {literalEnvelopes.length}
-              </Text>
-            </View>
+            <Text style={styles.sectionCountText}>
+              {literalEnvelopes.length}
+            </Text>
           </View>
           <Pressable
             accessibilityRole="button"
@@ -1887,7 +1879,12 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
       : TITLE[page];
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView
+      style={[
+        styles.safeArea,
+        { paddingTop: Math.max(insets.top, 12) + 4 },
+      ]}
+    >
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
