@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -19,7 +19,10 @@ import { getNotesStyles } from '../styles/notes.styles';
 
 export function NotesScreen() {
   const { palette, isDark, preferences } = usePreferences();
-  const styles = getNotesStyles(palette, isDark, preferences.largeText);
+  const styles = useMemo(
+    () => getNotesStyles(palette, isDark, preferences.largeText),
+    [palette, isDark, preferences.largeText]
+  );
 
   const {
     notes,

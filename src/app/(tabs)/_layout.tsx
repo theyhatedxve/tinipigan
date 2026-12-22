@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Tabs } from 'expo-router';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,7 +11,10 @@ import { getTabsStyles } from '../../styles/tabs.styles';
 export default function TabsLayout() {
   const { palette, preferences } = usePreferences();
   const insets = useSafeAreaInsets();
-  const styles = getTabsStyles(palette, preferences.largeText, insets.bottom);
+  const styles = useMemo(
+    () => getTabsStyles(palette, preferences.largeText, insets.bottom),
+    [palette, preferences.largeText, insets.bottom]
+  );
 
   return (
     <View style={{ flex: 1, backgroundColor: palette.background }}>

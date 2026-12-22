@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -33,7 +33,10 @@ export function DashboardScreen() {
     lockNow,
   } = useDashboard();
   const { palette, isDark, preferences } = usePreferences();
-  const styles = getDashboardStyles(palette, preferences.largeText, isDark);
+  const styles = useMemo(
+    () => getDashboardStyles(palette, preferences.largeText, isDark),
+    [palette, preferences.largeText, isDark]
+  );
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const protectionPct = Math.round(
