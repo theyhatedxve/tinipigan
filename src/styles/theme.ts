@@ -227,3 +227,13 @@ export const typography = {
   heading: 24,
   title: 32,
 };
+
+export const typeScale = {
+  caption: { fontSize: 11, lineHeight: 14, letterSpacing: 0.2, fontWeight: '600' as const },
+  small: { fontSize: 12, lineHeight: 16, letterSpacing: 0.1, fontWeight: '500' as const },
+  body: { fontSize: 14, lineHeight: 20, letterSpacing: 0, fontWeight: '400' as const },
+  cardTitle: { fontSize: 16, lineHeight: 22, letterSpacing: -0.2, fontWeight: '700' as const },
+  section: { fontSize: 20, lineHeight: 26, letterSpacing: -0.35, fontWeight: '700' as const },
+  heading: { fontSize: 24, lineHeight: 30, letterSpacing: -0.45, fontWeight: '800' as const },
+  title: { fontSize: 32, lineHeight: 38, letterSpacing: -0.6, fontWeight: '800' as const },
+};
