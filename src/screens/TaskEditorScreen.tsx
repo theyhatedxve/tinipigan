@@ -10,7 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppButton } from '../components/AppButton';
 import { AppIcon } from '../components/AppIcon';
@@ -49,6 +49,7 @@ function formatDueSummary(dateText: string, timeText: string): string {
 
 export function TaskEditorScreen({ taskId }: TaskEditorScreenProps) {
   const { palette, isDark, preferences } = usePreferences();
+  const insets = useSafeAreaInsets();
   const styles = getTasksStyles(palette, isDark, preferences.largeText);
 
   const {
@@ -89,17 +90,21 @@ export function TaskEditorScreen({ taskId }: TaskEditorScreenProps) {
 
   if (isLoading) {
     return (
-      <SafeAreaView style={styles.safeArea}>
+      <View
+        style={[styles.safeArea, { paddingTop: Math.max(insets.top, 12) + 8 }]}
+      >
         <View style={styles.centerState}>
           <ActivityIndicator color={palette.primary} size="large" />
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   if (notFound) {
     return (
-      <SafeAreaView style={styles.safeArea}>
+      <View
+        style={[styles.safeArea, { paddingTop: Math.max(insets.top, 12) + 8 }]}
+      >
         <View style={styles.centerState}>
           <Text style={styles.emptyTitle}>Task not found</Text>
           <Text style={styles.emptyMessage}>
@@ -107,12 +112,14 @@ export function TaskEditorScreen({ taskId }: TaskEditorScreenProps) {
           </Text>
           <AppButton title="Back to Tasks" onPress={goBackToList} />
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <View
+      style={[styles.safeArea, { paddingTop: Math.max(insets.top, 12) + 8 }]}
+    >
       <KeyboardAvoidingView
         style={styles.editorKeyboardWrap}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -455,6 +462,6 @@ export function TaskEditorScreen({ taskId }: TaskEditorScreenProps) {
           </Pressable>
         </View>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }

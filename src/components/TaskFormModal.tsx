@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -10,21 +9,27 @@ import {
   View,
 } from 'react-native';
 
-import { AppIcon } from './AppIcon';
 import { usePreferences } from '../context/PreferencesContext';
 import type { TaskPriority, TaskStatus } from '../logic/tasks/taskLogic';
 import { getTasksStyles } from '../styles/tasks.styles';
+import { AppIcon } from './AppIcon';
 
-const PRIORITY_OPTIONS: { id: TaskPriority; label: string }[] = [
-  { id: 'low', label: 'Low' },
-  { id: 'medium', label: 'Medium' },
-  { id: 'high', label: 'High' },
+const PRIORITY_OPTIONS: { id: TaskPriority; label: string; dot: string }[] = [
+  { id: 'low', label: 'Low', dot: '#16A34A' },
+  { id: 'medium', label: 'Medium', dot: '#D97706' },
+  { id: 'high', label: 'High', dot: '#DC2626' },
 ];
 
 const STATUS_OPTIONS: { id: TaskStatus; label: string }[] = [
   { id: 'open', label: 'To Do' },
-  { id: 'in_progress', label: 'In Progress' },
-  { id: 'done', label: 'Completed' },
+  { id: 'in_progress', label: 'Doing' },
+  { id: 'done', label: 'Done' },
+];
+
+const DATE_PRESETS = [
+  { label: 'Today', days: 0 },
+  { label: 'Tomorrow', days: 1 },
+  { label: '+7 days', days: 7 },
 ];
 
 export type TaskFormModalProps = {
@@ -50,62 +55,37 @@ export type TaskFormModalProps = {
   onDelete?: () => void;
 };
 
-export function TaskFormModal({
-  visible,
-  isEditing,
-  isSaving,
-  title,
-  onChangeTitle,
-  description,
-  onChangeDescription,
-  dueDate,
-  onChangeDueDate,
-  onApplyDatePreset,
-  priority,
-  onChangePriority,
-  status,
-  onChangeStatus,
-  tagsText,
-  onChangeTagsText,
-  errorMessage,
-  onClose,
-  onSave,
-  onDelete,
-}: TaskFormModalProps) {
+export function TaskFormModal(props: TaskFormModalProps) {
   const { palette, isDark, preferences } = usePreferences();
   const styles = getTasksStyles(palette, isDark, preferences.largeText);
-  const [openDropdown, setOpenDropdown] = useState<
-    'status' | 'priority' | null
-  >(null);
-
-  function handleClose() {
-    setOpenDropdown(null);
-    onClose();
-  }
+  const canSave = !props.isSaving && Boolean(props.title.trim());
 
   return (
     <Modal
-      visible={visible}
+      visible={props.visible}
       transparent
-      animationType="fade"
-      onRequestClose={handleClose}
+      animationType="slide"
+      onRequestClose={props.onClose}
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.modalOverlay}
       >
         <View style={styles.modalCard}>
+          <View style={styles.sheetHandle} />
+
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>
-              {isEditing ? 'Edit task' : 'New task'}
+              {props.isEditing ? 'Task details' : 'New task'}
             </Text>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Close"
-              onPress={handleClose}
-              style={styles.rowActionBtn}
+              hitSlop={6}
+              onPress={props.onClose}
+              style={styles.modalCloseCircle}
             >
-              <AppIcon name="x" color={palette.muted} size={18} />
+              <AppIcon name="x" color={palette.muted} size={17} />
             </Pressable>
           </View>
 
@@ -113,270 +93,190 @@ export function TaskFormModal({
             contentContainerStyle={styles.modalBody}
             keyboardShouldPersistTaps="handled"
           >
-            {errorMessage ? (
+            {props.errorMessage ? (
               <View style={styles.errorBanner} accessibilityRole="alert">
-                <Text style={styles.errorBannerText}>{errorMessage}</Text>
+                <Text style={styles.errorBannerText}>{props.errorMessage}</Text>
               </View>
             ) : null}
 
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldEyebrow}>TITLE</Text>
+            <View>
               <TextInput
                 accessibilityLabel="Task title"
-                value={title}
-                onChangeText={onChangeTitle}
+                value={props.title}
+                onChangeText={props.onChangeTitle}
                 placeholder="What needs doing?"
                 placeholderTextColor={palette.muted}
                 maxLength={200}
-                style={styles.modalInput}
+                style={styles.titleHeroInput}
               />
-            </View>
-
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldEyebrow}>DESCRIPTION</Text>
               <TextInput
                 accessibilityLabel="Task description"
-                value={description}
-                onChangeText={onChangeDescription}
-                placeholder="Details..."
+                value={props.description}
+                onChangeText={props.onChangeDescription}
+                placeholder="Add notes or context (optional)"
                 placeholderTextColor={palette.muted}
                 multiline
                 maxLength={1500}
-                style={[styles.modalInput, styles.modalTextarea]}
+                style={styles.descHeroInput}
               />
             </View>
 
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldEyebrow}>DUE DATE (YYYY-MM-DD)</Text>
-              <TextInput
-                accessibilityLabel="Due date YYYY-MM-DD"
-                value={dueDate}
-                onChangeText={onChangeDueDate}
-                placeholder="2026-12-10"
-                placeholderTextColor={palette.muted}
-                autoCapitalize="none"
-                autoCorrect={false}
-                maxLength={10}
-                style={styles.modalInput}
-              />
-              <View style={styles.presetRow}>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => onApplyDatePreset(0)}
-                  style={styles.presetButton}
-                >
-                  <Text style={styles.presetButtonLabel}>Today</Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => onApplyDatePreset(1)}
-                  style={styles.presetButton}
-                >
-                  <Text style={styles.presetButtonLabel}>Tomorrow</Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => onApplyDatePreset(7)}
-                  style={styles.presetButton}
-                >
-                  <Text style={styles.presetButtonLabel}>+7 Days</Text>
-                </Pressable>
-                {dueDate ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => onChangeDueDate('')}
-                    style={styles.presetButton}
-                  >
-                    <Text style={styles.presetButtonLabel}>Clear</Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            </View>
-
-            <View style={styles.twoColRow}>
-              <View style={styles.twoColItem}>
-                <Text style={styles.fieldEyebrow}>STATUS</Text>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Select status"
-                  onPress={() =>
-                    setOpenDropdown((prev) =>
-                      prev === 'status' ? null : 'status'
-                    )
-                  }
-                  style={[
-                    styles.dropdownTrigger,
-                    openDropdown === 'status' && styles.dropdownTriggerOpen,
-                  ]}
-                >
-                  <Text style={styles.dropdownValueText} numberOfLines={1}>
-                    {STATUS_OPTIONS.find((o) => o.id === status)?.label ??
-                      'To Do'}
-                  </Text>
-                  <AppIcon
-                    name="chevron-down"
-                    color={palette.muted}
-                    size={16}
-                  />
-                </Pressable>
-
-                {openDropdown === 'status' ? (
-                  <View style={styles.dropdownMenu}>
-                    {STATUS_OPTIONS.map((opt) => {
-                      const active = status === opt.id;
-                      return (
-                        <Pressable
-                          key={opt.id}
-                          accessibilityRole="radio"
-                          accessibilityState={{ checked: active }}
-                          onPress={() => {
-                            onChangeStatus(opt.id);
-                            setOpenDropdown(null);
-                          }}
+            <View style={styles.modalGroupCard}>
+              <View style={styles.modalGroupRow}>
+                <Text style={styles.fieldEyebrow}>Status</Text>
+                <View style={styles.segmentedRow}>
+                  {STATUS_OPTIONS.map((opt) => {
+                    const active = props.status === opt.id;
+                    return (
+                      <Pressable
+                        key={opt.id}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: active }}
+                        onPress={() => props.onChangeStatus(opt.id)}
+                        style={[
+                          styles.segmentPill,
+                          active && styles.segmentPillActive,
+                        ]}
+                      >
+                        <Text
                           style={[
-                            styles.dropdownOption,
-                            active && styles.dropdownOptionActive,
+                            styles.segmentLabel,
+                            active && styles.segmentLabelActive,
                           ]}
                         >
-                          <Text
-                            style={[
-                              styles.dropdownOptionText,
-                              active && styles.dropdownOptionTextActive,
-                            ]}
-                          >
-                            {opt.label}
-                          </Text>
-                          {active ? (
-                            <AppIcon
-                              name="check"
-                              color={palette.primary}
-                              size={14}
-                            />
-                          ) : null}
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                ) : null}
+                          {opt.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               </View>
 
-              <View style={styles.twoColItem}>
-                <Text style={styles.fieldEyebrow}>PRIORITY</Text>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Select priority"
-                  onPress={() =>
-                    setOpenDropdown((prev) =>
-                      prev === 'priority' ? null : 'priority'
-                    )
-                  }
-                  style={[
-                    styles.dropdownTrigger,
-                    openDropdown === 'priority' && styles.dropdownTriggerOpen,
-                  ]}
-                >
-                  <Text style={styles.dropdownValueText} numberOfLines={1}>
-                    {PRIORITY_OPTIONS.find((o) => o.id === priority)?.label ??
-                      'Medium'}
-                  </Text>
-                  <AppIcon
-                    name="chevron-down"
-                    color={palette.muted}
-                    size={16}
-                  />
-                </Pressable>
-
-                {openDropdown === 'priority' ? (
-                  <View style={styles.dropdownMenu}>
-                    {PRIORITY_OPTIONS.map((opt) => {
-                      const active = priority === opt.id;
-                      return (
-                        <Pressable
-                          key={opt.id}
-                          accessibilityRole="radio"
-                          accessibilityState={{ checked: active }}
-                          onPress={() => {
-                            onChangePriority(opt.id);
-                            setOpenDropdown(null);
-                          }}
+              <View style={[styles.modalGroupRow, styles.modalGroupDivider]}>
+                <Text style={styles.fieldEyebrow}>Priority</Text>
+                <View style={styles.segmentedRow}>
+                  {PRIORITY_OPTIONS.map((opt) => {
+                    const active = props.priority === opt.id;
+                    return (
+                      <Pressable
+                        key={opt.id}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: active }}
+                        onPress={() => props.onChangePriority(opt.id)}
+                        style={[
+                          styles.segmentPill,
+                          active && styles.segmentPillActive,
+                        ]}
+                      >
+                        <View
                           style={[
-                            styles.dropdownOption,
-                            active && styles.dropdownOptionActive,
+                            styles.priorityDot,
+                            { backgroundColor: active ? '#FFFFFF' : opt.dot },
+                          ]}
+                        />
+                        <Text
+                          style={[
+                            styles.segmentLabel,
+                            active && styles.segmentLabelActive,
                           ]}
                         >
-                          <Text
-                            style={[
-                              styles.dropdownOptionText,
-                              active && styles.dropdownOptionTextActive,
-                            ]}
-                          >
-                            {opt.label}
-                          </Text>
-                          {active ? (
-                            <AppIcon
-                              name="check"
-                              color={palette.primary}
-                              size={14}
-                            />
-                          ) : null}
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                ) : null}
+                          {opt.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+
+              <View style={[styles.modalGroupRow, styles.modalGroupDivider]}>
+                <Text style={styles.fieldEyebrow}>Due date</Text>
+                <TextInput
+                  accessibilityLabel="Due date YYYY-MM-DD"
+                  value={props.dueDate}
+                  onChangeText={props.onChangeDueDate}
+                  placeholder="YYYY-MM-DD"
+                  placeholderTextColor={palette.muted}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  maxLength={10}
+                  style={styles.modalInput}
+                />
+                <View style={styles.presetRow}>
+                  {DATE_PRESETS.map((preset) => (
+                    <Pressable
+                      key={preset.label}
+                      accessibilityRole="button"
+                      onPress={() => props.onApplyDatePreset(preset.days)}
+                      style={styles.presetButton}
+                    >
+                      <Text style={styles.presetButtonLabel}>
+                        {preset.label}
+                      </Text>
+                    </Pressable>
+                  ))}
+                  {props.dueDate ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => props.onChangeDueDate('')}
+                      style={styles.presetButton}
+                    >
+                      <Text style={styles.presetButtonLabel}>Clear</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              </View>
+
+              <View style={[styles.modalGroupRow, styles.modalGroupDivider]}>
+                <Text style={styles.fieldEyebrow}>Tags</Text>
+                <TextInput
+                  accessibilityLabel="Task tags"
+                  value={props.tagsText}
+                  onChangeText={props.onChangeTagsText}
+                  placeholder="dev, finance (max 5)"
+                  placeholderTextColor={palette.muted}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  maxLength={120}
+                  style={styles.modalInput}
+                />
               </View>
             </View>
 
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldEyebrow}>TAGS</Text>
-              <TextInput
-                accessibilityLabel="Task tags"
-                value={tagsText}
-                onChangeText={onChangeTagsText}
-                placeholder="dev, finance (max 5)"
-                placeholderTextColor={palette.muted}
-                autoCapitalize="none"
-                autoCorrect={false}
-                maxLength={120}
-                style={styles.modalInput}
-              />
-            </View>
+            {props.isEditing && props.onDelete ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={props.onDelete}
+                style={styles.dangerTextBtn}
+              >
+                <Text style={styles.dangerTextLabel}>Delete task</Text>
+              </Pressable>
+            ) : null}
           </ScrollView>
 
           <View style={styles.modalFooter}>
-            {isEditing && onDelete ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={onDelete}
-                style={styles.dangerTextBtn}
-              >
-                <Text style={styles.dangerTextLabel}>Delete</Text>
-              </Pressable>
-            ) : null}
-
             <Pressable
               accessibilityRole="button"
-              onPress={handleClose}
+              onPress={props.onClose}
               style={styles.secondaryBtn}
             >
               <Text style={styles.secondaryBtnText}>Cancel</Text>
             </Pressable>
-
             <Pressable
               accessibilityRole="button"
-              disabled={isSaving || !title.trim()}
-              onPress={() => {
-                setOpenDropdown(null);
-                onSave();
-              }}
+              disabled={!canSave}
+              onPress={props.onSave}
               style={({ pressed }) => [
                 styles.primaryBtn,
                 pressed && styles.newTaskButtonPressed,
-                (isSaving || !title.trim()) && { opacity: 0.5 },
+                !canSave && { opacity: 0.5 },
               ]}
             >
               <Text style={styles.primaryBtnText}>
-                {isSaving ? 'Saving…' : 'Save'}
+                {props.isSaving
+                  ? 'Saving…'
+                  : props.isEditing
+                    ? 'Save changes'
+                    : 'Add task'}
               </Text>
             </Pressable>
           </View>

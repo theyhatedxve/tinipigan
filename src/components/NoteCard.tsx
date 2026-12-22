@@ -1,18 +1,24 @@
 import { Pressable, Text, View } from 'react-native';
 
-import { AppIcon } from './AppIcon';
 import { usePreferences } from '../context/PreferencesContext';
 import type { NoteRecord } from '../logic/notes/noteRepository';
 import { formatNoteTimestamp } from '../logic/notes/useNoteEditor';
 import { getNotesStyles } from '../styles/notes.styles';
+import { AppIcon } from './AppIcon';
 
 export type NoteCardProps = {
   note: NoteRecord;
+  showDivider?: boolean;
   onOpen: (id: string) => void;
   onOpenMenu?: (note: NoteRecord) => void;
 };
 
-export function NoteCard({ note, onOpen, onOpenMenu }: NoteCardProps) {
+export function NoteCard({
+  note,
+  showDivider = false,
+  onOpen,
+  onOpenMenu,
+}: NoteCardProps) {
   const { palette, isDark, preferences } = usePreferences();
   const styles = getNotesStyles(palette, isDark, preferences.largeText);
 
@@ -27,62 +33,47 @@ export function NoteCard({ note, onOpen, onOpenMenu }: NoteCardProps) {
     : timestamp;
 
   return (
-    <View style={styles.card}>
-      <View
-        style={[styles.cardIconTile, note.isFavorite && styles.cardIconTileFav]}
-      >
-        <AppIcon
-          name={note.isFavorite ? 'favorites' : 'notes'}
-          color={palette.primary}
-          size={17}
-        />
-      </View>
-
+    <View>
+      {showDivider ? <View style={styles.cardDivider} /> : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Open note ${displayTitle}. ${metaText}`}
         onPress={() => onOpen(note.id)}
-        style={({ pressed }) => [
-          styles.cardMain,
-          pressed && styles.cardPressed,
-        ]}
+        style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
       >
-        <View style={styles.cardTitleRow}>
-          <Text style={styles.cardTitle} numberOfLines={1}>
-            {displayTitle}
-          </Text>
-        </View>
+        <View style={styles.cardMain}>
+          <View style={styles.cardTitleRow}>
+            {note.isFavorite ? (
+              <AppIcon name="favorites" color={palette.primary} size={13} />
+            ) : null}
+            <Text style={styles.cardTitle} numberOfLines={1}>
+              {displayTitle}
+            </Text>
+          </View>
 
-        {preview ? (
-          <Text style={styles.cardPreview} numberOfLines={2}>
-            {preview}
-          </Text>
-        ) : null}
-
-        <View style={styles.cardMetaRow}>
-          {note.folderName ? (
-            <View style={styles.cardFolderPill}>
-              <Text style={styles.cardFolderPillText} numberOfLines={1}>
-                {note.folderName}
-              </Text>
-            </View>
+          {preview ? (
+            <Text style={styles.cardPreview} numberOfLines={2}>
+              {preview}
+            </Text>
           ) : null}
+
           <Text style={styles.cardMeta} numberOfLines={1}>
-            {timestamp}
+            {metaText}
           </Text>
         </View>
-      </Pressable>
 
-      {onOpenMenu ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Actions for ${displayTitle}`}
-          onPress={() => onOpenMenu(note)}
-          style={styles.moreIconBtn}
-        >
-          <AppIcon name="more-vertical" color={palette.muted} size={17} />
-        </Pressable>
-      ) : null}
+        {onOpenMenu ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Actions for ${displayTitle}`}
+            hitSlop={8}
+            onPress={() => onOpenMenu(note)}
+            style={styles.moreIconBtn}
+          >
+            <AppIcon name="more-vertical" color={palette.muted} size={17} />
+          </Pressable>
+        ) : null}
+      </Pressable>
     </View>
   );
 }

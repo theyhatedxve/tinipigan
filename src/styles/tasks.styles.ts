@@ -1,12 +1,8 @@
 import { StyleSheet } from 'react-native';
-import {
-  colors,
-  radius,
-  scaleFontSize,
-  spacing,
-  typography,
-  type ThemeColors,
-} from './theme';
+import { getTaskEditorStyles } from './taskEditor.styles';
+import { getTaskListStyles } from './taskList.styles';
+import { getTaskModalStyles } from './taskModal.styles';
+import { colors, scaleFontSize, type ThemeColors } from './theme';
 
 export function getTasksStyles(
   palette: ThemeColors,
@@ -14,171 +10,130 @@ export function getTasksStyles(
   largeText: boolean
 ) {
   const size = (value: number) => scaleFontSize(value, largeText);
-  const ctaPurple = '#7525D8';
-  const insetBg = isDark ? '#1A1328' : '#F6F2FC';
-  const chipIdleBg = isDark ? '#211932' : '#F3EEF9';
-  const chipActiveBg = isDark ? '#332154' : '#EADCFB';
-  const doneGreen = isDark ? '#34D399' : '#2E7D5B';
-  const lowBg = isDark ? '#143322' : '#E3F9EA';
-  const lowText = isDark ? '#6EE7B7' : '#1B6E36';
-  const medBg = isDark ? '#3B2D12' : '#FEF3C7';
-  const medText = isDark ? '#F7D070' : '#92400E';
-  const highBg = isDark ? '#3B1822' : '#FEE2E2';
-  const highText = isDark ? '#FCA5A5' : '#B91C1C';
+  const chipIdleBg = isDark ? '#211932' : '#EFE8FA';
+  const chipActiveBg = isDark ? '#3B285E' : '#2B0D4F';
+  const searchBg = isDark ? '#1D162B' : '#EFEAF8';
+  const trackBg = isDark ? '#2A203E' : '#EAE2F7';
 
-  return StyleSheet.create({
+  const core = StyleSheet.create({
     safeArea: {
       flex: 1,
       backgroundColor: palette.background,
     },
     screenContainer: {
       flex: 1,
-      paddingHorizontal: 16,
-      paddingTop: 12,
+      paddingHorizontal: 18,
     },
-    heroCard: {
-      backgroundColor: '#2B0D4F',
-      borderRadius: 24,
-      padding: 18,
-      overflow: 'hidden',
-      gap: 14,
-      marginBottom: 14,
-    },
-    heroWaveOuter: {
-      position: 'absolute',
-      right: -42,
-      top: -38,
-      width: 170,
-      height: 170,
-      borderRadius: 85,
-      borderWidth: 20,
-      borderColor: 'rgba(157, 78, 221, 0.24)',
+
+    // Large-Title Mobile Header (Things 3 / Linear style)
+    topHeader: {
+      paddingBottom: 14,
+      gap: 6,
     },
     headerRow: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      gap: spacing.md,
-    },
-    headerTextGroup: {
-      flex: 1,
+      gap: 12,
     },
     headerTitle: {
-      fontSize: size(26),
+      fontSize: size(32),
       fontWeight: '800',
-      color: '#FFFFFF',
-      letterSpacing: -0.5,
+      color: isDark ? '#FFFFFF' : '#2B0D4F',
+      letterSpacing: -0.9,
     },
     headerSubtitle: {
       fontSize: size(13),
-      color: '#D5C6F0',
-      marginTop: 2,
+      color: palette.muted,
       fontWeight: '500',
-    },
-    addIconButton: {
-      width: 44,
-      height: 44,
-      borderRadius: 14,
-      backgroundColor: ctaPurple,
-      borderWidth: 1,
-      borderColor: 'rgba(255, 255, 255, 0.24)',
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    heroStatsRow: {
-      flexDirection: 'row',
-      gap: 8,
-    },
-    heroStatTile: {
-      flex: 1,
-      backgroundColor: 'rgba(255, 255, 255, 0.11)',
-      borderRadius: 14,
-      borderWidth: 1,
-      borderColor: 'rgba(255, 255, 255, 0.14)',
-      paddingHorizontal: 10,
-      paddingVertical: 9,
-      gap: 2,
-    },
-    heroStatLabel: {
-      fontSize: size(10),
-      fontWeight: '700',
-      letterSpacing: 0.5,
-      color: '#D5C6F0',
-      textTransform: 'uppercase',
-    },
-    heroStatValue: {
-      fontSize: size(20),
-      fontWeight: '800',
-      color: '#FFFFFF',
       fontVariant: ['tabular-nums'],
     },
-    heroProgressTrack: {
-      height: 6,
-      borderRadius: 3,
-      backgroundColor: 'rgba(255, 255, 255, 0.16)',
-      overflow: 'hidden',
-    },
-    heroProgressFill: {
-      height: '100%',
-      borderRadius: 3,
-      backgroundColor: '#C084FC',
+    addCircleBtn: {
+      width: 42,
+      height: 42,
+      borderRadius: 21,
+      backgroundColor: palette.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+      shadowColor: palette.primary,
+      shadowOpacity: isDark ? 0.35 : 0.24,
+      shadowRadius: 8,
+      shadowOffset: { width: 0, height: 3 },
+      elevation: 4,
     },
     newTaskButton: {
       minHeight: 44,
       paddingHorizontal: 16,
-      borderRadius: 14,
-      backgroundColor: ctaPurple,
+      borderRadius: 12,
+      backgroundColor: palette.primary,
       alignItems: 'center',
       justifyContent: 'center',
     },
     newTaskButtonPressed: {
-      opacity: 0.86,
+      opacity: 0.72,
     },
     newTaskButtonLabel: {
-      color: '#FFFFFF',
+      color: palette.primaryText,
       fontSize: size(14),
       fontWeight: '700',
     },
+    progressRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+    },
+    heroProgressTrack: {
+      flex: 1,
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: trackBg,
+      overflow: 'hidden',
+    },
+    heroProgressFill: {
+      height: '100%',
+      borderRadius: 2,
+      backgroundColor: palette.primary,
+    },
+
+    // Unified Soft Search Bar + Inline Sort
     toolbarRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
-      marginBottom: 10,
+      marginBottom: 12,
     },
     searchBox: {
       flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: palette.surface,
-      borderWidth: 1,
-      borderColor: palette.border,
+      backgroundColor: searchBg,
       borderRadius: 14,
-      paddingHorizontal: 12,
-      minHeight: 42,
+      paddingLeft: 13,
+      paddingRight: 6,
+      minHeight: 46,
       gap: 8,
     },
     searchInput: {
       flex: 1,
       color: palette.text,
-      fontSize: size(14),
-      paddingVertical: 6,
+      fontSize: size(15),
+      paddingVertical: 8,
     },
-    sortChip: {
-      minHeight: 42,
-      paddingHorizontal: 12,
-      borderRadius: 14,
-      backgroundColor: chipIdleBg,
+    inlineSortBtn: {
+      height: 34,
+      paddingHorizontal: 10,
+      borderRadius: 10,
+      backgroundColor: palette.surface,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 4,
+      gap: 3,
     },
     sortChipText: {
       fontSize: size(12),
-      fontWeight: '700',
+      fontWeight: '600',
       color: palette.primary,
     },
     tagsScroll: {
-      paddingBottom: 10,
+      paddingBottom: 14,
       gap: 8,
     },
     filterRow: {
@@ -188,10 +143,10 @@ export function getTasksStyles(
       marginBottom: 14,
     },
     filterChip: {
-      minHeight: 36,
+      minHeight: 34,
       paddingHorizontal: 14,
       paddingVertical: 6,
-      borderRadius: 12,
+      borderRadius: 999,
       backgroundColor: chipIdleBg,
       alignItems: 'center',
       justifyContent: 'center',
@@ -202,679 +157,21 @@ export function getTasksStyles(
     filterChipLabel: {
       fontSize: size(13),
       fontWeight: '600',
-      color: palette.muted,
+      color: isDark ? '#C9B8E8' : '#53466B',
       includeFontPadding: false,
     },
     filterChipLabelActive: {
-      color: palette.primary,
-      fontWeight: '700',
-    },
-    listContent: {
-      paddingBottom: spacing.xxxl,
-      gap: 14,
-    },
-
-    // Collapsible Status Section Card (Images 1 & 2)
-    sectionCard: {
-      backgroundColor: palette.surface,
-      borderRadius: 20,
-      borderWidth: 1,
-      borderColor: palette.border,
-      overflow: 'hidden',
-    },
-    sectionHeaderRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 16,
-      paddingVertical: 13,
-      backgroundColor: insetBg,
-    },
-    sectionHeaderLeft: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
-      flex: 1,
-    },
-    statusDotTodo: {
-      width: 8,
-      height: 8,
-      borderRadius: 4,
-      backgroundColor: palette.muted,
-    },
-    statusDotProgress: {
-      width: 8,
-      height: 8,
-      borderRadius: 4,
-      backgroundColor: ctaPurple,
-    },
-    statusDotDone: {
-      width: 8,
-      height: 8,
-      borderRadius: 4,
-      backgroundColor: doneGreen,
-    },
-    sectionHeading: {
-      fontSize: size(15),
-      fontWeight: '800',
-      color: palette.text,
-    },
-    sectionCountBadge: {
-      minWidth: 24,
-      paddingHorizontal: 7,
-      paddingVertical: 2,
-      borderRadius: 999,
-      backgroundColor: chipActiveBg,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    sectionCount: {
-      fontSize: size(12),
-      fontWeight: '800',
-      color: palette.primary,
-      fontVariant: ['tabular-nums'],
-    },
-    sectionAddBtn: {
-      width: 30,
-      height: 30,
-      borderRadius: 10,
-      backgroundColor: palette.surface,
-      borderWidth: 1,
-      borderColor: palette.border,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    sectionEmptyText: {
-      paddingVertical: 18,
-      textAlign: 'center',
-      fontSize: size(13),
-      color: palette.muted,
-    },
-
-    // Task Row inside Section Card
-    card: {
-      paddingHorizontal: 14,
-      paddingVertical: 13,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: palette.border,
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      gap: 10,
-    },
-    cardPressed: {
-      opacity: 0.85,
-    },
-    checkboxButton: {
-      paddingTop: 2,
-      paddingRight: 2,
-    },
-    checkbox: {
-      width: 22,
-      height: 22,
-      borderRadius: 7,
-      borderWidth: 1.8,
-      borderColor: palette.border,
-      backgroundColor: palette.surface,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    checkboxDone: {
-      borderColor: doneGreen,
-      backgroundColor: doneGreen,
-    },
-    cardMainArea: {
-      flex: 1,
-      gap: 4,
-    },
-    cardTitle: {
-      fontSize: size(15),
-      fontWeight: '700',
-      color: palette.text,
-    },
-    cardTitleDone: {
-      textDecorationLine: 'line-through',
-      color: palette.muted,
-    },
-    cardDesc: {
-      fontSize: size(13),
-      color: palette.muted,
-      lineHeight: size(18),
-    },
-    completedTimeText: {
-      fontSize: size(12),
-      color: palette.muted,
-    },
-    metaRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: 'center',
-      gap: 6,
-      marginTop: 4,
-    },
-    duePill: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-      paddingHorizontal: 8,
-      paddingVertical: 3,
-      borderRadius: 8,
-      backgroundColor: insetBg,
-    },
-    duePillOverdue: {
-      backgroundColor: highBg,
-    },
-    duePillText: {
-      fontSize: size(11),
-      fontWeight: '600',
-      color: palette.muted,
-    },
-    duePillTextOverdue: {
-      color: highText,
-      fontWeight: '700',
-    },
-    priorityPillLow: {
-      paddingHorizontal: 9,
-      paddingVertical: 3,
-      borderRadius: 8,
-      backgroundColor: lowBg,
-    },
-    priorityTextLow: {
-      fontSize: size(11),
-      fontWeight: '700',
-      color: lowText,
-    },
-    priorityPillMedium: {
-      paddingHorizontal: 9,
-      paddingVertical: 3,
-      borderRadius: 8,
-      backgroundColor: medBg,
-    },
-    priorityTextMedium: {
-      fontSize: size(11),
-      fontWeight: '700',
-      color: medText,
-    },
-    priorityPillHigh: {
-      paddingHorizontal: 9,
-      paddingVertical: 3,
-      borderRadius: 8,
-      backgroundColor: highBg,
-    },
-    priorityTextHigh: {
-      fontSize: size(11),
-      fontWeight: '700',
-      color: highText,
-    },
-    tagInlineText: {
-      fontSize: size(11),
-      fontWeight: '600',
-      color: palette.primary,
-    },
-    rowActionBtn: {
-      width: 32,
-      height: 32,
-      borderRadius: 8,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-
-    // Empty / Error / Loading
-    centerState: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: spacing.xxl,
-    },
-    emptyTitle: {
-      fontSize: size(19),
-      fontWeight: '800',
-      color: palette.text,
-      textAlign: 'center',
-    },
-    emptyMessage: {
-      fontSize: size(14),
-      color: palette.muted,
-      textAlign: 'center',
-      marginTop: 6,
-    },
-    errorBanner: {
-      backgroundColor: palette.surface,
-      borderWidth: 1,
-      borderColor: palette.danger,
-      borderRadius: radius.md,
-      padding: spacing.md,
-      marginBottom: spacing.md,
-    },
-    errorBannerText: {
-      fontSize: size(typography.small),
-      fontWeight: '600',
-      color: palette.danger,
-    },
-
-    // Pop-up Modal (Images 3 & 4)
-    modalOverlay: {
-      flex: 1,
-      backgroundColor: 'rgba(13, 9, 22, 0.55)',
-      justifyContent: 'center',
-      paddingHorizontal: 18,
-      paddingVertical: 28,
-    },
-    modalCard: {
-      backgroundColor: palette.surface,
-      borderRadius: 24,
-      borderWidth: 1,
-      borderColor: palette.border,
-      maxHeight: '90%',
-      overflow: 'hidden',
-    },
-    modalHeader: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 20,
-      paddingTop: 18,
-      paddingBottom: 12,
-      borderBottomWidth: 1,
-      borderBottomColor: palette.border,
-    },
-    modalTitle: {
-      color: palette.text,
-      fontSize: size(19),
-      fontWeight: '800',
-      letterSpacing: -0.3,
-    },
-    modalBody: {
-      paddingHorizontal: 20,
-      paddingVertical: 16,
-      gap: 14,
-    },
-    fieldGroup: {
-      gap: 6,
-    },
-    fieldEyebrow: {
-      color: palette.muted,
-      fontSize: size(11),
-      fontWeight: '700',
-      letterSpacing: 0.7,
-    },
-    modalInput: {
-      minHeight: 46,
-      backgroundColor: insetBg,
-      borderWidth: 1,
-      borderColor: palette.border,
-      borderRadius: 12,
-      paddingHorizontal: 14,
-      paddingVertical: 10,
-      color: palette.text,
-      fontSize: size(14),
-    },
-    modalTextarea: {
-      minHeight: 76,
-      textAlignVertical: 'top',
-    },
-    presetRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 6,
-      marginTop: 4,
-    },
-    presetButton: {
-      minHeight: 32,
-      paddingHorizontal: 10,
-      borderRadius: 8,
-      backgroundColor: chipIdleBg,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    presetButtonLabel: {
-      fontSize: size(12),
-      fontWeight: '700',
-      color: palette.primary,
-    },
-    twoColRow: {
-      flexDirection: 'row',
-      gap: 10,
-      zIndex: 30,
-      position: 'relative',
-    },
-    twoColItem: {
-      flex: 1,
-      gap: 6,
-      position: 'relative',
-      zIndex: 30,
-    },
-    dropdownTrigger: {
-      minHeight: 46,
-      backgroundColor: insetBg,
-      borderWidth: 1,
-      borderColor: palette.border,
-      borderRadius: 12,
-      paddingHorizontal: 12,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 6,
-    },
-    dropdownTriggerOpen: {
-      borderColor: palette.primary,
-    },
-    dropdownValueText: {
-      fontSize: size(14),
-      fontWeight: '600',
-      color: palette.text,
-      flexShrink: 1,
-    },
-    dropdownMenu: {
-      position: 'absolute',
-      bottom: 52,
-      left: 0,
-      right: 0,
-      zIndex: 100,
-      backgroundColor: palette.surface,
-      borderWidth: 1,
-      borderColor: palette.border,
-      borderRadius: 12,
-      padding: 4,
-      gap: 2,
-      elevation: 10,
-      shadowColor: '#000000',
-      shadowOffset: { width: 0, height: 6 },
-      shadowOpacity: 0.16,
-      shadowRadius: 12,
-    },
-    dropdownOption: {
-      minHeight: 38,
-      paddingHorizontal: 10,
-      borderRadius: 8,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    dropdownOptionActive: {
-      backgroundColor: chipActiveBg,
-    },
-    dropdownOptionText: {
-      fontSize: size(13),
-      fontWeight: '600',
-      color: palette.text,
-    },
-    dropdownOptionTextActive: {
-      color: palette.primary,
-      fontWeight: '700',
-    },
-    modalFooter: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'flex-end',
-      gap: 10,
-      paddingHorizontal: 20,
-      paddingVertical: 14,
-      borderTopWidth: 1,
-      borderTopColor: palette.border,
-    },
-    secondaryBtn: {
-      minHeight: 44,
-      paddingHorizontal: 16,
-      borderRadius: 12,
-      backgroundColor: insetBg,
-      borderWidth: 1,
-      borderColor: palette.border,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    secondaryBtnText: {
-      color: palette.text,
-      fontSize: size(14),
-      fontWeight: '700',
-    },
-    primaryBtn: {
-      minHeight: 44,
-      paddingHorizontal: 20,
-      borderRadius: 12,
-      backgroundColor: ctaPurple,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    primaryBtnText: {
       color: '#FFFFFF',
-      fontSize: size(14),
       fontWeight: '700',
-    },
-    dangerTextBtn: {
-      minHeight: 44,
-      paddingHorizontal: 10,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginRight: 'auto',
-    },
-    dangerTextLabel: {
-      color: palette.danger,
-      fontSize: size(13),
-      fontWeight: '700',
-    },
-
-    // Legacy editor styles kept for TaskEditorScreen (/tasks/[taskId])
-    editorKeyboardWrap: { flex: 1 },
-    editorHeaderRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 20,
-      paddingTop: 14,
-      paddingBottom: 8,
-      gap: 12,
-    },
-    editorHeaderLeft: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
-      flex: 1,
-    },
-    backIconButton: {
-      width: 46,
-      height: 46,
-      borderRadius: 14,
-      backgroundColor: palette.surface,
-      borderWidth: 1,
-      borderColor: palette.border,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    editorTitle: {
-      fontSize: size(24),
-      fontWeight: '800',
-      color: palette.text,
-    },
-    deleteActionButton: {
-      minHeight: 42,
-      paddingHorizontal: 12,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    deleteActionLabel: {
-      fontSize: size(14),
-      fontWeight: '700',
-      color: palette.danger,
-    },
-    editorScrollContent: {
-      flexGrow: 1,
-      paddingHorizontal: 20,
-      paddingTop: 8,
-      paddingBottom: 24,
-    },
-    editorIntro: {
-      fontSize: size(14),
-      color: palette.muted,
-      marginBottom: 16,
-    },
-    fieldLabel: {
-      fontSize: size(14),
-      fontWeight: '700',
-      color: palette.text,
-      marginBottom: 8,
-    },
-    textInput: {
-      minHeight: 50,
-      borderWidth: 1,
-      borderColor: palette.border,
-      borderRadius: 14,
-      paddingHorizontal: 14,
-      paddingVertical: 12,
-      fontSize: size(15),
-      color: palette.text,
-      backgroundColor: palette.surface,
-    },
-    descriptionInput: {
-      minHeight: 100,
-      textAlignVertical: 'top',
-    },
-    statusRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 8,
-      marginBottom: 18,
-    },
-    expandCard: {
-      backgroundColor: palette.surface,
-      borderRadius: 20,
-      borderWidth: 1,
-      borderColor: palette.border,
-      marginBottom: 14,
-      overflow: 'hidden',
-    },
-    expandCardHeader: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      padding: 16,
-      gap: 12,
-    },
-    expandIconTile: {
-      width: 42,
-      height: 42,
-      borderRadius: 12,
-      backgroundColor: palette.primaryLight,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    expandHeaderTextWrap: { flex: 1 },
-    expandTitle: {
-      fontSize: size(16),
-      fontWeight: '700',
-      color: palette.text,
-    },
-    expandSubtitle: {
-      fontSize: size(13),
-      color: palette.muted,
-      marginTop: 2,
-    },
-    expandBody: {
-      paddingHorizontal: 16,
-      paddingBottom: 16,
-      borderTopWidth: 1,
-      borderTopColor: palette.border,
-      paddingTop: 14,
-    },
-    dueInputsRow: { flexDirection: 'row', gap: 10 },
-    dueDateCol: { flex: 3 },
-    dueTimeCol: { flex: 2 },
-    reminderRow: {
-      marginTop: 14,
-      paddingTop: 12,
-      borderTopWidth: 1,
-      borderTopColor: palette.border,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 12,
-    },
-    reminderTextWrap: { flex: 1 },
-    reminderTitle: {
-      fontSize: size(15),
-      fontWeight: '700',
-      color: palette.text,
-    },
-    reminderHint: {
-      fontSize: size(13),
-      color: palette.muted,
-      marginTop: 2,
-    },
-    checklistAddRow: {
-      flexDirection: 'row',
-      gap: 10,
-      marginBottom: 12,
-    },
-    checklistInput: {
-      flex: 1,
-      minHeight: 46,
-      borderWidth: 1,
-      borderColor: palette.border,
-      borderRadius: 12,
-      paddingHorizontal: 14,
-      fontSize: size(14),
-      color: palette.text,
-      backgroundColor: palette.background,
-    },
-    checklistRow: {
-      minHeight: 46,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 10,
-      paddingVertical: 6,
-    },
-    checklistToggleArea: {
-      flex: 1,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 10,
-    },
-    checklistLabel: {
-      flex: 1,
-      fontSize: size(15),
-      color: palette.text,
-    },
-    completedStepLabel: {
-      textDecorationLine: 'line-through',
-      color: palette.muted,
-    },
-    checklistRemoveBtn: {
-      minWidth: 36,
-      minHeight: 36,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    editorFooter: {
-      paddingHorizontal: 20,
-      paddingTop: 10,
-      paddingBottom: 18,
-      backgroundColor: palette.background,
-    },
-    saveButtonIdle: {
-      minHeight: 52,
-      borderRadius: 16,
-      borderWidth: 1.5,
-      borderColor: palette.border,
-      backgroundColor: palette.surface,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    saveButtonIdleLabel: {
-      fontSize: size(15),
-      fontWeight: '700',
-      color: palette.muted,
-    },
-    saveButtonReady: {
-      minHeight: 52,
-      borderRadius: 16,
-      backgroundColor: ctaPurple,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    saveButtonReadyLabel: {
-      fontSize: size(15),
-      fontWeight: '700',
-      color: '#FFFFFF',
     },
   });
+
+  return {
+    ...core,
+    ...getTaskListStyles(palette, isDark, largeText),
+    ...getTaskModalStyles(palette, isDark, largeText),
+    ...getTaskEditorStyles(palette, largeText),
+  };
 }
 
 export const tasksStyles = getTasksStyles(colors, false, false);

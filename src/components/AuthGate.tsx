@@ -10,7 +10,7 @@ import { MascotOverlay } from './MascotOverlay';
 
 export function AuthGate() {
   const { status, isPrivacyMasked } = useAuth();
-  const { isDark, preferences } = usePreferences();
+  const { isDark, palette, preferences } = usePreferences();
   const showSplash = useSplashVisibility(status, preferences.reduceMotion);
   useAuthRedirect(status);
 
@@ -24,7 +24,9 @@ export function AuthGate() {
       <Stack
         screenOptions={{
           headerShown: false,
-          animation: preferences.reduceMotion ? 'none' : 'default',
+          animation: preferences.reduceMotion ? 'none' : 'fade_from_bottom',
+          animationDuration: 240,
+          contentStyle: { backgroundColor: palette.background },
         }}
       />
       {status === 'unlocked' && !isPrivacyMasked ? <MascotOverlay /> : null}

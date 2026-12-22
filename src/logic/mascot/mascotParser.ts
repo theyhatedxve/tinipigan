@@ -10,7 +10,6 @@ import {
 import {
   extractDueTimestamp,
   extractMoneyMinor,
-  extractTimeHHMM,
   formatShortDue,
   normalizeText,
 } from './mascotMatch';
@@ -20,7 +19,12 @@ import type {
   MascotParseResult,
   PendingSlotState,
 } from './mascotTypes';
-import { parseVaultCommand, parseVaultFollowUp } from './mascotVaultParser';
+import {
+  isAddToVaultCommand,
+  isSensitiveVaultQuery,
+  parseVaultCommand,
+  parseVaultFollowUp,
+} from './mascotVaultParser';
 
 function parsePendingFollowUp(
   raw: string,
@@ -79,8 +83,18 @@ export function createHybridMascotEngine(): MascotEngine {
         if (followUp) return followUp;
       }
 
-      if (/\bvault\b|\bpassword\b/.test(lower)) {
+      // Allow ONLY explicit write-only "add/save to vault" commands.
+      // Never reply with, read, or reveal passwords or anything inside the Vault.
+      if (isAddToVaultCommand(raw)) {
         return parseVaultCommand(raw);
+      }
+      if (isSensitiveVaultQuery(raw)) {
+        return {
+          kind: 'reply',
+          intent: 'unknown',
+          mood: 'warning',
+          text: 'For your privacy, I never answer questions about passwords or anything stored in your Vault. I can only help you add new entries.',
+        };
       }
 
       if (
@@ -90,22 +104,6 @@ export function createHybridMascotEngine(): MascotEngine {
         /\bbalance\b\??$/.test(lower)
       ) {
         return { kind: 'query_balances', raw };
-      }
-
-      if (
-        /\b(my tasks|pending tasks|open tasks|tasks due|todo list|to-?do list|what.*tasks)\b/.test(
-          lower
-        )
-      ) {
-        return { kind: 'query_tasks' };
-      }
-
-      if (
-        /\b(meds today|medicine today|my medicine|my meds|pills? left|doses? today|what medicine|what meds)\b/.test(
-          lower
-        )
-      ) {
-        return { kind: 'query_meds' };
       }
 
       if (
@@ -142,10 +140,10 @@ export function createHybridMascotEngine(): MascotEngine {
         };
       }
 
-      if (/^(remind|reminder|task|todo|don'?t forget)\b/i.test(lower)) {
+      if (/^(add task|new task|remind|reminder|task|todo|don'?t forget)\b/i.test(lower)) {
         const { dueAt } = extractDueTimestamp(raw);
         const taskTitle = raw
-          .replace(/^(remind me to|remind me|remind|reminder|task|todo|don'?t forget to|don'?t forget)\s*:?\s*/i, '')
+          .replace(/^(add task|new task|remind me to|remind me|remind|reminder|task|todo|don'?t forget to|don'?t forget)\s*:?\s*/i, '')
           .trim()
           .slice(0, 120);
         if (!taskTitle) {
@@ -153,87 +151,20 @@ export function createHybridMascotEngine(): MascotEngine {
             kind: 'reply',
             intent: 'remind_task',
             mood: 'warning',
-            text: 'Tell me the task, e.g. "Remind me to pay bills tomorrow 9am".',
+            text: 'Tell me the task, e.g. "Add task: Pay bills tomorrow 9am".',
           };
         }
         return {
           kind: 'draft',
           intent: 'remind_task',
           mood: 'idle',
-          text: `Add reminder (${formatShortDue(dueAt)})?`,
+          text: `Add task (${formatShortDue(dueAt)})?`,
           draft: {
             kind: 'remind_task',
             title: 'Add Task Reminder',
             taskTitle,
             dueAt,
             reminderEnabled: dueAt !== null,
-          },
-        };
-      }
-
-      if (/\b(took|taken|skip|skipped|snooze)\b/.test(lower)) {
-        const scheduled = context.todayDoses.filter((d) => d.status === 'scheduled');
-        const matched =
-          scheduled.find((d) => lower.includes(normalizeText(d.medicationName))) ??
-          scheduled[0];
-        if (!matched) {
-          return {
-            kind: 'reply',
-            intent: 'log_dose',
-            mood: 'warning',
-            text: 'No scheduled doses left for today. Open Medicine to add or view schedules.',
-          };
-        }
-        const action = /\bskip/.test(lower)
-          ? 'skipped'
-          : /\bsnooze/.test(lower)
-            ? 'snoozed'
-            : 'taken';
-        return {
-          kind: 'draft',
-          intent: 'log_dose',
-          mood: 'idle',
-          text: `Mark ${matched.medicationName} as ${action}?`,
-          draft: {
-            kind: 'log_dose',
-            title: 'Track Medicine Dose',
-            occurrenceId: matched.occurrenceId,
-            medicationName: matched.medicationName,
-            doseLabel: matched.doseLabel,
-            action,
-          },
-        };
-      }
-
-      if (/\b(add|track|new)\s+(medicine|med|medication|pill|vitamin)\b/.test(lower)) {
-        const timeHHMM = extractTimeHHMM(raw);
-        const displayName = raw
-          .replace(/\b(add|track|new)\s+(medicine|med|medication|pill|vitamin)\b/i, '')
-          .replace(/\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b/gi, '')
-          .replace(/\b(at|daily|every day)\b/gi, '')
-          .replace(/\s+/g, ' ')
-          .trim()
-          .slice(0, 80);
-        if (!displayName) {
-          return {
-            kind: 'reply',
-            intent: 'add_medicine',
-            mood: 'warning',
-            text: 'Include a medicine name, e.g. "Add medicine Vitamin C 8am".',
-          };
-        }
-        return {
-          kind: 'draft',
-          intent: 'add_medicine',
-          mood: 'idle',
-          text: `Add ${displayName} at ${timeHHMM}?`,
-          draft: {
-            kind: 'add_medicine',
-            title: 'Add Medicine',
-            displayName,
-            doseLabel: '1 tablet',
-            timeHHMM,
-            stockUnits: 10,
           },
         };
       }
@@ -245,7 +176,7 @@ export function createHybridMascotEngine(): MascotEngine {
         kind: 'reply',
         intent: 'unknown',
         mood: 'warning',
-        text: 'Not sure what you meant. Type "help" for examples.',
+        text: 'I can only help with income, balance, expenses, adding notes, adding tasks, or adding new entries to your Vault. Type "help" for examples.',
       };
     },
   };

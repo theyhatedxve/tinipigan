@@ -3,7 +3,7 @@
     "name": "Tinipigan",
     "slug": "tinipigan",
     "scheme": "tinipigan",
-    "version": "1.6.0",
+    "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/analytics-ribbon-icon.png",
     "userInterfaceStyle": "light",
@@ -17,7 +17,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.devdb01.tinipigan",
-      "versionCode": 8,
+      "versionCode": 9,
       "allowBackup": false,
       "permissions": [
         "REQUEST_INSTALL_PACKAGES"

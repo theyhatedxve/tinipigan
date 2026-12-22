@@ -1,14 +1,17 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ChevronRight, Lock } from 'lucide-react-native';
 
-import { AppIcon } from '../components/AppIcon';
+import { DashboardClocksCard } from '../components/DashboardClocksCard';
+import { DashboardHero } from '../components/DashboardHero';
+import { DashboardProtectionCard } from '../components/DashboardProtectionCard';
 import { IncomeAreaChart } from '../components/IncomeAreaChart';
 import { SidebarDrawer } from '../components/SidebarDrawer';
 import { usePreferences } from '../context/PreferencesContext';
 import { useDashboard } from '../logic/dashboard/useDashboard';
 import { formatMinorToMoney } from '../logic/finance/moneyMath';
-import { getDashboardStyles } from '../styles/dashboard.styles';
+import { scaleFontSize } from '../styles/theme';
 
 export function DashboardScreen() {
   const {
@@ -33,22 +36,18 @@ export function DashboardScreen() {
     lockNow,
   } = useDashboard();
   const { palette, isDark, preferences } = usePreferences();
-  const styles = getDashboardStyles(palette, preferences.largeText, isDark);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const protectionPct = Math.round(
-    (readyCheckCount / Math.max(1, protectionChecks.length)) * 100
-  );
-  const todayPillLabel = new Date()
-    .toLocaleDateString('en-US', {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric',
-    })
-    .toUpperCase();
+  const softBg = isDark ? '#1A1328' : '#F4F0FA';
+  const size = (v: number) => scaleFontSize(v, preferences.largeText);
+  const todayLabel = new Date().toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
       <SidebarDrawer
         visible={sidebarOpen}
         counts={counts}
@@ -58,432 +57,221 @@ export function DashboardScreen() {
       />
 
       <ScrollView
-        contentContainerStyle={styles.container}
+        contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* Deep Purple Command Hero */}
-        <View style={styles.heroCard}>
-          <View style={styles.heroWaveOuter} />
-          <View style={styles.heroWaveInner} />
+        <DashboardHero
+          greeting={greeting}
+          dateLabel={todayLabel}
+          counts={counts}
+          onOpenSidebar={() => setSidebarOpen(true)}
+          onOpenVault={openVault}
+          onOpenNotes={openNotes}
+          onOpenTasks={openTasks}
+        />
 
-          <View style={styles.topNavRow}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Open sidebar menu"
-              onPress={() => setSidebarOpen(true)}
-              style={({ pressed }) => [
-                styles.headerIconBtn,
-                pressed && styles.headerIconBtnPressed,
-              ]}
-            >
-              <AppIcon name="menu" color="#FFFFFF" size={20} />
-            </Pressable>
-
-            <View style={styles.datePill}>
-              <Text style={styles.datePillText}>{todayPillLabel}</Text>
-            </View>
-          </View>
-
-          <View style={styles.greetingBlock}>
-            <Text accessibilityRole="header" style={styles.greetingTitle}>
-              {greeting}
-            </Text>
-            <Text style={styles.greetingSubtitle}>
-              Here&apos;s everything across your Life OS.
-            </Text>
-          </View>
-
-          {/* 3-Column Totals: Credentials, Notes, Tasks */}
-          <View style={styles.totalsRow}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={openVault}
-              style={({ pressed }) => [
-                styles.totalCard,
-                pressed && styles.pressed,
-              ]}
-            >
-              <View style={styles.totalLabelRow}>
-                <AppIcon name="key-round" color="#D8B4FE" size={14} />
-                <Text style={styles.totalLabel} numberOfLines={1}>
-                  Credentials
-                </Text>
-              </View>
-              <Text style={styles.totalCount}>{counts.vaultItems}</Text>
-            </Pressable>
-
-            <Pressable
-              accessibilityRole="button"
-              onPress={openNotes}
-              style={({ pressed }) => [
-                styles.totalCard,
-                pressed && styles.pressed,
-              ]}
-            >
-              <View style={styles.totalLabelRow}>
-                <AppIcon name="notes" color="#D8B4FE" size={14} />
-                <Text style={styles.totalLabel} numberOfLines={1}>
-                  Notes
-                </Text>
-              </View>
-              <Text style={styles.totalCount}>{counts.savedNotes}</Text>
-            </Pressable>
-
-            <Pressable
-              accessibilityRole="button"
-              onPress={openTasks}
-              style={({ pressed }) => [
-                styles.totalCard,
-                pressed && styles.pressed,
-              ]}
-            >
-              <View style={styles.totalLabelRow}>
-                <AppIcon name="tasks" color="#D8B4FE" size={14} />
-                <Text style={styles.totalLabel} numberOfLines={1}>
-                  Tasks
-                </Text>
-              </View>
-              <Text style={styles.totalCount}>{counts.openTasks}</Text>
-            </Pressable>
-          </View>
-        </View>
-
-        {/* Overdue Tasks Alert Strip */}
-        {overview.overdueTaskCount > 0 ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={openTasks}
-            style={({ pressed }) => [
-              styles.overdueBanner,
-              pressed && styles.pressed,
-            ]}
-          >
-            <View style={styles.overdueLeft}>
-              <View style={styles.overdueDot} />
-              <Text style={styles.overdueText}>
-                {overview.overdueTaskCount === 1
-                  ? '1 task overdue'
-                  : `${overview.overdueTaskCount} tasks overdue`}
-              </Text>
-            </View>
-            <Text style={styles.overdueLink}>View tasks →</Text>
-          </Pressable>
-        ) : null}
-
-        {/* Income Activity Card + Area Chart */}
+        {/* Primary Focal Point: Income Activity Hero */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Open Finance and Income Activity"
           onPress={openFinance}
-          style={({ pressed }) => [
-            styles.widgetCard,
-            pressed && styles.pressed,
-          ]}
+          style={({ pressed }) => [styles.incomeHero, pressed && styles.pressed]}
         >
-          <View style={styles.widgetHeader}>
-            <View style={styles.widgetHeaderLeft}>
-              <View style={styles.widgetIconTile}>
-                <AppIcon name="trending-up" color={palette.primary} size={17} />
-              </View>
-              <Text style={styles.widgetTitle}>Income Activity</Text>
-            </View>
-            <View style={styles.livePill}>
-              <View style={styles.liveDot} />
-              <Text style={styles.livePillText}>Active</Text>
+          <View style={styles.incomeTop}>
+            <Text style={[styles.incomeEyebrow, { fontSize: size(11) }]}>
+              INCOME · THIS MONTH
+            </Text>
+            <View style={styles.openPill}>
+              <Text style={[styles.openPillText, { fontSize: size(11) }]}>Finance</Text>
+              <ChevronRight size={13} color="#FFFFFF" strokeWidth={2.3} />
             </View>
           </View>
 
-          <View style={styles.incomeMetricsRow}>
-            <View style={[styles.incomeMetricBox, styles.incomeMetricPrimary]}>
-              <Text style={styles.incomeMetricEyebrow}>THIS MONTH</Text>
-              <Text
-                style={[
-                  styles.incomeMetricValue,
-                  styles.incomeMetricPrimaryValue,
-                ]}
-                numberOfLines={1}
-              >
-                {formatMinorToMoney(
-                  overview.thisMonthIncomeMinor,
-                  overview.incomeCurrency
-                )}
-              </Text>
-            </View>
-            <View style={styles.incomeMetricBox}>
-              <Text style={styles.incomeMetricEyebrow}>ALL-TIME</Text>
-              <Text style={styles.incomeMetricValue} numberOfLines={1}>
-                {formatMinorToMoney(
-                  overview.allTimeIncomeMinor,
-                  overview.incomeCurrency
-                )}
-              </Text>
-            </View>
+          <View style={styles.incomeAmounts}>
+            <Text style={[styles.incomePrimary, { fontSize: size(32) }]} numberOfLines={1}>
+              {formatMinorToMoney(overview.thisMonthIncomeMinor, overview.incomeCurrency)}
+            </Text>
+            <Text style={[styles.incomeAllTime, { fontSize: size(12) }]} numberOfLines={1}>
+              All-time {formatMinorToMoney(overview.allTimeIncomeMinor, overview.incomeCurrency)}
+            </Text>
           </View>
 
           <IncomeAreaChart
             data={overview.monthlyIncomeSeries}
             currencyCode={overview.incomeCurrency}
-            strokeColor={palette.primary}
-            gridColor={palette.border}
-            labelColor={palette.muted}
+            strokeColor="#C084FC"
+            gridColor="rgba(255,255,255,0.12)"
+            labelColor="rgba(255,255,255,0.58)"
           />
         </Pressable>
 
-        {/* Recent Credentials Card */}
-        <View style={styles.widgetCard}>
-          <View style={styles.widgetHeader}>
-            <View style={styles.widgetHeaderLeft}>
-              <View style={styles.widgetIconTile}>
-                <AppIcon name="key-round" color={palette.primary} size={17} />
-              </View>
-              <Text style={styles.widgetTitle}>Recent Credentials</Text>
-            </View>
-            <Pressable accessibilityRole="button" onPress={openVault}>
-              <Text style={styles.viewAllText}>View all</Text>
-            </Pressable>
-          </View>
-
-          {overview.recentCredentials.length === 0 ? (
-            <Text style={styles.emptyText}>
-              No credentials saved yet. Store encrypted logins in Vault.
-            </Text>
-          ) : (
-            <View style={styles.rowList}>
-              {overview.recentCredentials.map((cred) => (
-                <Pressable
-                  key={cred.id}
-                  accessibilityRole="button"
-                  onPress={openVault}
-                  style={({ pressed }) => [
-                    styles.credentialRow,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <View style={styles.credentialAvatar}>
-                    <AppIcon name="lock" color={palette.primary} size={16} />
-                  </View>
-                  <View style={styles.credentialTextWrap}>
-                    <Text style={styles.credentialTitle} numberOfLines={1}>
-                      {cred.title}
-                    </Text>
-                    <Text style={styles.credentialSub} numberOfLines={1}>
-                      {cred.typeLabel}
-                    </Text>
-                  </View>
-                  <AppIcon
-                    name="chevron-right"
-                    color={palette.muted}
-                    size={16}
-                  />
-                </Pressable>
-              ))}
-            </View>
-          )}
-        </View>
-
-        {/* Upcoming Tasks Card */}
-        <View style={styles.widgetCard}>
-          <View style={styles.widgetHeader}>
-            <View style={styles.widgetHeaderLeft}>
-              <View style={styles.widgetIconTile}>
-                <AppIcon name="calendar" color={palette.primary} size={17} />
-              </View>
-              <Text style={styles.widgetTitle}>Upcoming Tasks</Text>
-            </View>
-            <Pressable accessibilityRole="button" onPress={openTasks}>
-              <Text style={styles.viewAllText}>View all</Text>
-            </Pressable>
-          </View>
-
-          {overview.upcomingTasks.length === 0 ? (
-            <Text style={styles.emptyText}>
-              You&apos;re all caught up. Add a task to track upcoming work.
-            </Text>
-          ) : (
-            <View style={styles.rowList}>
-              {overview.upcomingTasks.map((task) => (
-                <Pressable
-                  key={task.id}
-                  accessibilityRole="button"
-                  onPress={() => openTaskById(task.id)}
-                  style={({ pressed }) => [
-                    styles.upcomingRow,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <View
-                    style={
-                      task.urgency === 'overdue'
-                        ? styles.taskDotOverdue
-                        : task.urgency === 'soon'
-                          ? styles.taskDotSoon
-                          : styles.taskDotNormal
-                    }
-                  />
-                  <Text style={styles.upcomingTitle} numberOfLines={1}>
-                    {task.title}
-                  </Text>
-                  <View style={styles.upcomingDatePill}>
-                    <Text style={styles.upcomingDate}>{task.dueDateLabel}</Text>
-                  </View>
-                </Pressable>
-              ))}
-            </View>
-          )}
-        </View>
-
-        {/* World Clocks Card (Live) */}
-        <View style={styles.widgetCard}>
-          <View style={styles.widgetHeader}>
-            <View style={styles.widgetHeaderLeft}>
-              <View style={styles.widgetIconTile}>
-                <AppIcon name="clock" color={palette.primary} size={17} />
-              </View>
-              <Text style={styles.widgetTitle}>World Clocks</Text>
-            </View>
-            <View style={styles.livePill}>
-              <View style={styles.liveDot} />
-              <Text style={styles.livePillText}>Live</Text>
-            </View>
-          </View>
-
-          <View style={styles.rowList}>
-            {worldClocks.map((clock) => (
-              <Pressable
-                key={clock.id}
-                accessibilityRole="button"
-                accessibilityHint={
-                  clock.isLocal ? undefined : 'Long press to remove city'
-                }
-                onLongPress={() => {
-                  if (!clock.isLocal) removeClockCity(clock.id);
-                }}
-                style={styles.clockRow}
-              >
-                <View style={styles.clockLeft}>
-                  <Text style={styles.clockCity}>{clock.city}</Text>
-                  {clock.isLocal ? (
-                    <View style={styles.localBadge}>
-                      <Text style={styles.localBadgeText}>Local</Text>
-                    </View>
-                  ) : null}
-                </View>
-                <View style={styles.clockRight}>
-                  <Text style={styles.clockTime}>{clock.timeText}</Text>
-                  <Text style={styles.clockDate}>{clock.dateText}</Text>
-                </View>
-              </Pressable>
-            ))}
-          </View>
-
-          {availableCities.length > 0 ? (
-            <>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setShowCityPicker((open) => !open)}
-                style={styles.addCityButton}
-              >
-                <Text style={styles.addCityText}>
-                  {showCityPicker
-                    ? 'Close city list'
-                    : '+ Add city or country →'}
-                </Text>
-              </Pressable>
-
-              {showCityPicker ? (
-                <View style={styles.cityPickerWrap}>
-                  {availableCities.map((city) => (
-                    <Pressable
-                      key={city.id}
-                      accessibilityRole="button"
-                      onPress={() => addClockCity(city)}
-                      style={styles.cityChip}
-                    >
-                      <Text style={styles.cityChipText}>+ {city.city}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              ) : null}
-            </>
-          ) : null}
-        </View>
-
-        {/* Vault Protection Card */}
-        <View style={styles.widgetCard}>
-          <View style={styles.widgetHeader}>
-            <View style={styles.widgetHeaderLeft}>
-              <View style={styles.widgetIconTile}>
-                <AppIcon
-                  name="shield-check"
-                  color={palette.primary}
-                  size={17}
-                />
-              </View>
-              <Text style={styles.widgetTitle}>Vault Protection</Text>
-            </View>
-            <View style={styles.readyPill}>
-              <Text style={styles.readyPillText}>
-                {readyCheckCount === protectionChecks.length
-                  ? 'Ready'
-                  : 'Needs setup'}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.protectionTopRow}>
-            <View>
-              <Text style={styles.protectionScore}>
-                {readyCheckCount}/{protectionChecks.length}
-              </Text>
-              <Text style={styles.protectionSubLabel}>checks ready</Text>
-            </View>
-            <View style={styles.protectionTrack}>
-              <View
-                style={[
-                  styles.protectionFill,
-                  { width: `${protectionPct}%` },
-                ]}
-              />
-            </View>
-          </View>
-
-          <View style={styles.rowList}>
-            {protectionChecks.map((item) => (
-              <Pressable
-                key={item.label}
-                accessibilityRole="button"
-                onPress={item.onPress}
-                style={({ pressed }) => [
-                  styles.checkRow,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <View style={styles.checkLeft}>
-                  <View
-                    style={[
-                      styles.checkDot,
-                      !item.ready && { backgroundColor: '#D97706' },
-                    ]}
-                  />
-                  <Text style={styles.checkLabel}>{item.label}</Text>
-                </View>
-                <Text style={styles.checkDetail}>{item.detail}</Text>
-              </Pressable>
-            ))}
-          </View>
-
+        {overview.overdueTaskCount > 0 ? (
           <Pressable
             accessibilityRole="button"
-            onPress={openBackup}
+            onPress={openTasks}
             style={({ pressed }) => [
-              styles.backupCta,
+              styles.overduePill,
+              { backgroundColor: isDark ? '#351420' : '#FEECEC' },
               pressed && styles.pressed,
             ]}
           >
-            <Text style={styles.backupCtaLabel}>Create Backup</Text>
+            <View style={styles.overdueLeft}>
+              <View style={styles.overdueDot} />
+              <Text style={[styles.overdueText, { color: isDark ? '#FB7185' : '#BE123C', fontSize: size(13) }]}>
+                {overview.overdueTaskCount === 1
+                  ? '1 task overdue'
+                  : `${overview.overdueTaskCount} tasks overdue`}
+              </Text>
+            </View>
+            <Text style={[styles.overdueLink, { color: isDark ? '#FB7185' : '#BE123C', fontSize: size(12) }]}>
+              Review ›
+            </Text>
           </Pressable>
+        ) : null}
+
+        {/* Upcoming Tasks */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text style={[styles.eyebrow, { color: palette.muted, fontSize: size(11) }]}>
+              UPCOMING TASKS
+            </Text>
+            <Pressable accessibilityRole="button" onPress={openTasks}>
+              <Text style={[styles.action, { color: palette.primary, fontSize: size(12) }]}>View all</Text>
+            </Pressable>
+          </View>
+
+          <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+            {overview.upcomingTasks.length === 0 ? (
+              <Text style={[styles.emptyText, { color: palette.muted, fontSize: size(13) }]}>
+                All caught up. No upcoming tasks.
+              </Text>
+            ) : (
+              overview.upcomingTasks.map((task, idx) => (
+                <View key={task.id}>
+                  {idx > 0 ? <View style={[styles.divider, { borderTopColor: palette.border }]} /> : null}
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => openTaskById(task.id)}
+                    style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+                  >
+                    <View
+                      style={[
+                        styles.statusDot,
+                        {
+                          backgroundColor:
+                            task.urgency === 'overdue'
+                              ? '#E11D48'
+                              : task.urgency === 'soon'
+                                ? '#D97706'
+                                : palette.primary,
+                        },
+                      ]}
+                    />
+                    <Text style={[styles.rowTitle, { color: palette.text, fontSize: size(14) }]} numberOfLines={1}>
+                      {task.title}
+                    </Text>
+                    <Text style={[styles.rowTrailing, { color: palette.muted, fontSize: size(12) }]}>
+                      {task.dueDateLabel}
+                    </Text>
+                  </Pressable>
+                </View>
+              ))
+            )}
+          </View>
         </View>
+
+        {/* Recent Credentials */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text style={[styles.eyebrow, { color: palette.muted, fontSize: size(11) }]}>
+              RECENT CREDENTIALS
+            </Text>
+            <Pressable accessibilityRole="button" onPress={openVault}>
+              <Text style={[styles.action, { color: palette.primary, fontSize: size(12) }]}>View all</Text>
+            </Pressable>
+          </View>
+
+          <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+            {overview.recentCredentials.length === 0 ? (
+              <Text style={[styles.emptyText, { color: palette.muted, fontSize: size(13) }]}>
+                No credentials saved yet.
+              </Text>
+            ) : (
+              overview.recentCredentials.map((cred, idx) => (
+                <View key={cred.id}>
+                  {idx > 0 ? <View style={[styles.divider, { borderTopColor: palette.border }]} /> : null}
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={openVault}
+                    style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+                  >
+                    <View style={[styles.iconBadge, { backgroundColor: softBg }]}>
+                      <Lock size={14} color={palette.primary} strokeWidth={2.1} />
+                    </View>
+                    <View style={styles.rowBody}>
+                      <Text style={[styles.rowTitle, { color: palette.text, fontSize: size(14) }]} numberOfLines={1}>
+                        {cred.title}
+                      </Text>
+                      <Text style={[styles.rowSub, { color: palette.muted, fontSize: size(12) }]} numberOfLines={1}>
+                        {cred.typeLabel}
+                      </Text>
+                    </View>
+                    <ChevronRight size={16} color={palette.muted} />
+                  </Pressable>
+                </View>
+              ))
+            )}
+          </View>
+        </View>
+
+        <DashboardClocksCard
+          worldClocks={worldClocks}
+          availableCities={availableCities}
+          showCityPicker={showCityPicker}
+          onToggleCityPicker={() => setShowCityPicker((open) => !open)}
+          onAddCity={addClockCity}
+          onRemoveCity={removeClockCity}
+        />
+
+        <DashboardProtectionCard
+          checks={protectionChecks}
+          readyCount={readyCheckCount}
+          onOpenBackup={openBackup}
+        />
       </ScrollView>
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  safe: { flex: 1 },
+  content: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 110, gap: 18 },
+  incomeHero: { backgroundColor: '#2B0D4F', borderRadius: 22, padding: 18, gap: 10 },
+  incomeTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  incomeEyebrow: { color: 'rgba(255,255,255,0.68)', fontWeight: '700', letterSpacing: 0.7 },
+  openPill: { flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: 'rgba(255,255,255,0.14)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  openPillText: { color: '#FFFFFF', fontWeight: '700' },
+  incomeAmounts: { gap: 2 },
+  incomePrimary: { color: '#FFFFFF', fontWeight: '800', letterSpacing: -0.9, fontVariant: ['tabular-nums'] },
+  incomeAllTime: { color: 'rgba(255,255,255,0.68)', fontWeight: '500', fontVariant: ['tabular-nums'] },
+  overduePill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11 },
+  overdueLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  overdueDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#E11D48' },
+  overdueText: { fontWeight: '700' },
+  overdueLink: { fontWeight: '800' },
+  section: { gap: 8 },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2 },
+  eyebrow: { fontWeight: '700', letterSpacing: 0.7 },
+  action: { fontWeight: '700' },
+  card: { borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth, marginLeft: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 14, paddingVertical: 13 },
+  statusDot: { width: 8, height: 8, borderRadius: 4 },
+  rowBody: { flex: 1, gap: 1 },
+  rowTitle: { flex: 1, fontWeight: '600' },
+  rowSub: { fontWeight: '500' },
+  rowTrailing: { fontWeight: '600', fontVariant: ['tabular-nums'] },
+  iconBadge: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  emptyText: { padding: 16, fontWeight: '500' },
+  pressed: { opacity: 0.74 },
+});

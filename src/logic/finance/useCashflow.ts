@@ -53,7 +53,7 @@ function parseIsoDate(raw: string): number | null {
   return formatIso(d.getTime()) === raw.trim() ? d.getTime() : null;
 }
 
-export function useCashflow(kind: CashflowKind) {
+export function useCashflow(kind: CashflowKind, onSaved?: () => void) {
   const isFocused = useIsFocused();
   const [records, setRecords] = useState<CashflowRecord[]>([]);
   const [wallets, setWallets] = useState<AccountBalance[]>([]);
@@ -339,6 +339,7 @@ export function useCashflow(kind: CashflowKind) {
       setFormOpen(false);
       setEditingId(null);
       await reload();
+      onSaved?.();
     } finally {
       setIsSaving(false);
     }

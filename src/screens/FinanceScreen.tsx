@@ -18,6 +18,11 @@ import {
 import Svg, { Path } from 'react-native-svg';
 
 import { AppIcon } from '../components/AppIcon';
+import { FinanceQuickCashflowSheet } from '../components/FinanceQuickCashflowSheets';
+import { FinanceSavingsGoalsSection } from '../components/FinanceSavingsGoalsSection';
+import { NewWalletSheet } from '../components/NewWalletSheet';
+import { ReceiptScanSheet } from '../components/ReceiptScanSheet';
+import { TransferFundsSheet } from '../components/TransferFundsSheet';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import {
@@ -61,25 +66,6 @@ import { getFinanceStyles } from '../styles/finance.styles';
 
 type Styles = ReturnType<typeof getFinanceStyles>;
 type Finance = ReturnType<typeof useFinance>;
-
-const WALLET_PRESETS: {
-  name: string;
-  type: AccountType;
-  bg: string;
-  accent?: string;
-}[] = [
-  { name: 'GCash', type: 'ewallet', bg: '#007DFE' },
-  { name: 'Maya', type: 'ewallet', bg: '#00B25A' },
-  { name: 'MariBank', type: 'bank', bg: '#F95E1B' },
-  { name: 'Atome', type: 'ewallet', bg: '#1F242D', accent: '#E2F632' },
-  { name: 'Landbank', type: 'bank', bg: '#007A3D' },
-  { name: 'BDO', type: 'bank', bg: '#0033A0' },
-  { name: 'BPI', type: 'bank', bg: '#B11116' },
-  { name: 'GoTyme', type: 'bank', bg: '#00A8B5' },
-  { name: 'UnionBank', type: 'bank', bg: '#F37021' },
-  { name: 'Metrobank', type: 'bank', bg: '#1E3A8A' },
-  { name: 'Cash', type: 'cash', bg: '#15803D' },
-];
 
 function walletBrandTheme(
   name: string,
@@ -414,9 +400,6 @@ function Overview({
     <>
       {/* Elevated Available Balance Hero Card */}
       <View style={styles.heroCard}>
-        <View style={styles.heroWaveOuter} />
-        <View style={styles.heroWaveInner} />
-
         <View style={styles.heroTopRow}>
           <Text style={styles.heroEyebrow}>
             {formatMonthDisplay(finance.summary?.monthLabel)} · Available
@@ -515,6 +498,12 @@ function Overview({
         </Pressable>
       </View>
 
+      {/* Savings Goals Section */}
+      <FinanceSavingsGoalsSection
+        goals={savingsGoals}
+        displayMoney={displayMoney}
+      />
+
       {finance.summary && finance.summary.pendingBillsCount > 0 ? (
         <View style={styles.overspendBanner}>
           <Text style={styles.overspendBannerTitle}>
@@ -532,17 +521,12 @@ function Overview({
       <View style={styles.section}>
         <View style={styles.sectionHeaderRow}>
           <View style={styles.sectionTitleCluster}>
-            <View style={styles.sectionIconTile}>
-              <AppIcon name="envelope" size={15} color="#7525D8" />
-            </View>
             <Text accessibilityRole="header" style={styles.sectionEyebrow}>
               Envelopes
             </Text>
-            <View style={styles.sectionCountPill}>
-              <Text style={styles.sectionCountText}>
-                {literalEnvelopes.length}
-              </Text>
-            </View>
+            <Text style={styles.sectionCountText}>
+              {literalEnvelopes.length}
+            </Text>
           </View>
           <Pressable
             accessibilityRole="button"
@@ -808,16 +792,8 @@ function Overview({
               <Action
                 styles={styles}
                 label="Close"
-                onPress={() => setDetailEnvelope(null)}
-              />
-              <Action
-                styles={styles}
-                label="Manage"
                 primary
-                onPress={() => {
-                  setDetailEnvelope(null);
-                  router.push('/finance/budget');
-                }}
+                onPress={() => setDetailEnvelope(null)}
               />
             </View>
           </View>
@@ -931,217 +907,23 @@ function Overview({
         )}
       </View>
 
-      {/* Savings Goals Reflection Section */}
-      {savingsGoals.length > 0 ? (
-        <View style={styles.section}>
-          <View style={styles.sectionHeaderRow}>
-            <View style={styles.sectionTitleCluster}>
-              <View style={styles.sectionIconTile}>
-                <AppIcon name="trending-up" size={15} color={incomeColor} />
-              </View>
-              <Text accessibilityRole="header" style={styles.sectionEyebrow}>
-                Savings
-              </Text>
-              <View style={styles.sectionCountPill}>
-                <Text style={styles.sectionCountText}>
-                  {savingsGoals.length}
-                </Text>
-              </View>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push('/finance/goals')}
-              style={({ pressed }) => [
-                styles.sectionPillBtn,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={styles.sectionPillBtnText}>Manage</Text>
-              <AppIcon name="chevron-right" size={14} color="#7525D8" />
-            </Pressable>
-          </View>
+      {/* Savings Goals moved directly under Income & Expenses */}
 
-          {savingsGoals.map((goal) => {
-            const pct = Math.min(100, Math.max(0, goal.percentComplete));
-            const done = goal.status === 'completed' || pct >= 100;
-            return (
-              <Pressable
-                key={goal.id}
-                accessibilityRole="button"
-                onPress={() => router.push('/finance/goals')}
-                style={({ pressed }) => [
-                  styles.envelopeCard,
-                  {
-                    borderLeftWidth: 4,
-                    borderLeftColor: done ? incomeColor : '#7525D8',
-                  },
-                  pressed && styles.pressed,
-                ]}
-              >
-                <View style={styles.envelopeTopRow}>
-                  <Text style={styles.envelopeName} numberOfLines={1}>
-                    {goal.name}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.envelopeLeftText,
-                      done && { color: incomeColor },
-                    ]}
-                  >
-                    {done ? 'Reached' : `${goal.percentComplete}%`}
-                  </Text>
-                </View>
-
-                <View style={styles.progressTrack}>
-                  <View
-                    style={[
-                      styles.progressFill,
-                      {
-                        width: `${pct}%`,
-                        backgroundColor: done ? incomeColor : '#7525D8',
-                      },
-                    ]}
-                  />
-                </View>
-
-                <Text style={styles.envelopeSpentText}>
-                  {displayMoney(goal.savedMinor, goal.currencyCode)} of{' '}
-                  {displayMoney(goal.targetMinor, goal.currencyCode)}
-                  {goal.targetDate ? ` · Target ${goal.targetDate}` : ''}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
-
-      <Modal
+      <NewWalletSheet
         visible={newWalletOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setNewWalletOpen(false)}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>New wallet</Text>
-              <Pressable onPress={() => setNewWalletOpen(false)}>
-                <AppIcon name="x" size={18} color={paletteMuted} />
-              </Pressable>
-            </View>
-
-            <View style={styles.field}>
-              <Text style={styles.label}>Popular wallets</Text>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.walletPresetScroll}
-              >
-                {WALLET_PRESETS.map((preset) => {
-                  const selected =
-                    wName.trim().toLowerCase() === preset.name.toLowerCase();
-                  return (
-                    <Pressable
-                      key={preset.name}
-                      onPress={() => {
-                        setWName(preset.name);
-                        setWType(preset.type);
-                      }}
-                      style={[
-                        styles.walletPresetChip,
-                        selected && {
-                          backgroundColor: preset.bg,
-                          borderColor: preset.bg,
-                        },
-                      ]}
-                    >
-                      <View
-                        style={[
-                          styles.walletPresetDot,
-                          {
-                            backgroundColor:
-                              preset.accent ?? (selected ? '#FFFFFF' : preset.bg),
-                          },
-                        ]}
-                      />
-                      <Text
-                        style={[
-                          styles.walletPresetText,
-                          selected && { color: '#FFFFFF' },
-                        ]}
-                      >
-                        {preset.name}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            </View>
-
-            <View style={styles.field}>
-              <Text style={styles.label}>Wallet name</Text>
-              <TextInput
-                value={wName}
-                onChangeText={setWName}
-                placeholder="e.g. GCash, Maya, MariBank, BDO"
-                placeholderTextColor={paletteMuted}
-                style={styles.input}
-                maxLength={120}
-              />
-            </View>
-
-            <Choices
-              styles={styles}
-              label="Wallet type"
-              items={WALLET_TYPES}
-              selected={wType}
-              onChange={setWType}
-              disabled={wSaving}
-            />
-
-            <View style={styles.field}>
-              <Text style={styles.label}>Currency code</Text>
-              <TextInput
-                value={wCurrency}
-                onChangeText={setWCurrency}
-                maxLength={3}
-                autoCapitalize="characters"
-                autoCorrect={false}
-                style={styles.input}
-              />
-            </View>
-
-            <View style={styles.field}>
-              <Text style={styles.label}>Opening balance</Text>
-              <TextInput
-                value={wOpening}
-                onChangeText={setWOpening}
-                placeholder="0.00"
-                placeholderTextColor={paletteMuted}
-                keyboardType="decimal-pad"
-                style={styles.input}
-              />
-            </View>
-
-            {wError ? <Text style={styles.error}>{wError}</Text> : null}
-
-            <View style={styles.modalFooter}>
-              <Action
-                styles={styles}
-                label="Cancel"
-                onPress={() => setNewWalletOpen(false)}
-              />
-              <Action
-                styles={styles}
-                label={wSaving ? 'Saving...' : 'Save wallet'}
-                primary
-                disabled={wSaving}
-                onPress={() => void handleCreateWallet()}
-              />
-            </View>
-          </View>
-        </View>
-      </Modal>
+        name={wName}
+        type={wType}
+        currency={wCurrency}
+        opening={wOpening}
+        error={wError}
+        saving={wSaving}
+        onChangeName={setWName}
+        onChangeType={setWType}
+        onChangeCurrency={setWCurrency}
+        onChangeOpening={setWOpening}
+        onClose={() => setNewWalletOpen(false)}
+        onSave={() => void handleCreateWallet()}
+      />
 
       <Modal
         visible={newEnvOpen}
@@ -1718,6 +1500,11 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
   >(null);
 
   const [qSource, setQSource] = useState('');
+  const [quickCashflowKind, setQuickCashflowKind] = useState<
+    'income' | 'expense' | null
+  >(null);
+  const [receiptOpen, setReceiptOpen] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
   const [qAmount, setQAmount] = useState('');
   const [qCategory, setQCategory] = useState<string>(EXPENSE_CATEGORIES[0]);
   const [qWalletId, setQWalletId] = useState('');
@@ -1736,11 +1523,21 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
     kind: 'income' | 'expense' | 'receipt' | 'transfer'
   ) {
     setFabMenuOpen(false);
+    if (kind === 'income' || kind === 'expense') {
+      setQuickCashflowKind(kind);
+      return;
+    }
+    if (kind === 'receipt') {
+      setReceiptOpen(true);
+      return;
+    }
+    if (kind === 'transfer') {
+      setTransferOpen(true);
+      return;
+    }
     setQSource('');
     setQAmount('');
-    setQCategory(
-      kind === 'income' ? INCOME_CATEGORIES[0] : EXPENSE_CATEGORIES[0]
-    );
+    setQCategory(EXPENSE_CATEGORIES[0]);
     setQWalletId(activeWallets[0]?.id ?? '');
     setQNotes('');
     setQReceiptUri(null);
@@ -1887,7 +1684,12 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
       : TITLE[page];
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView
+      style={[
+        styles.safeArea,
+        { paddingTop: Math.max(insets.top, 12) + 4 },
+      ]}
+    >
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
@@ -2147,15 +1949,80 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
                     <Text style={styles.fabMenuSub}>Move between wallets</Text>
                   </View>
                 </Pressable>
+
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setFabMenuOpen(false);
+                    router.push('/finance/calculator');
+                  }}
+                  style={({ pressed }) => [
+                    styles.fabMenuItem,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.fabMenuIcon,
+                      { backgroundColor: isDark ? '#2B1B46' : '#F3E8FF' },
+                    ]}
+                  >
+                    <AppIcon
+                      name="wand"
+                      size={18}
+                      color={isDark ? '#C084FC' : '#7525D8'}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.fabMenuTitle}>Calculator</Text>
+                    <Text style={styles.fabMenuSub}>
+                      Affordability &amp; budget split
+                    </Text>
+                  </View>
+                </Pressable>
               </Pressable>
             </Pressable>
           </Modal>
 
-          {/* Quick Add Expense / Scan Receipt / Transfer Pop-up Modal */}
+          {/* Quick Add Income / Expense reusing CashflowFormSheet */}
+          <FinanceQuickCashflowSheet
+            kind={quickCashflowKind}
+            onClose={() => setQuickCashflowKind(null)}
+            onSaved={() => {
+              setRefreshTick((t) => t + 1);
+              finance.retry();
+            }}
+          />
+
+          {/* Receipt Scanner Bottom Sheet */}
+          <ReceiptScanSheet
+            visible={receiptOpen}
+            currencyCode={primaryCurrency}
+            wallets={activeWallets}
+            onClose={() => setReceiptOpen(false)}
+            onSaved={() => {
+              setRefreshTick((t) => t + 1);
+              finance.retry();
+            }}
+          />
+
+          {/* Transfer Funds Bottom Sheet */}
+          <TransferFundsSheet
+            visible={transferOpen}
+            wallets={activeWallets}
+            defaultCurrency={primaryCurrency}
+            onClose={() => setTransferOpen(false)}
+            onSaved={() => {
+              setRefreshTick((t) => t + 1);
+              finance.retry();
+            }}
+          />
+
+          {/* Quick Add Scan Receipt / Transfer Pop-up Modal */}
           <Modal
             visible={quickModal !== null}
             transparent
-            animationType="fade"
+            animationType="slide"
             onRequestClose={() => setQuickModal(null)}
           >
             <View style={styles.modalBackdrop}>

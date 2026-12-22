@@ -1,24 +1,18 @@
 import { StyleSheet } from 'react-native';
-import {
-  colors,
-  radius,
-  scaleFontSize,
-  spacing,
-  typography,
-  type ThemeColors,
-} from './theme';
+import { getFolderEditorStyles } from './folderEditor.styles';
+import { getFolderModalStyles } from './folderModals.styles';
+import { colors, scaleFontSize, spacing, type ThemeColors } from './theme';
 
 export function getFoldersStyles(
   palette: ThemeColors,
   isDark: boolean,
   largeText: boolean
 ) {
-  const ctaPurple = '#7525D8';
-  const chipIdleBg = isDark ? '#211932' : '#F3EEF9';
-  const chipActiveBg = isDark ? '#332154' : '#EADCFB';
-  const emptyBg = isDark ? '#1E1630' : '#F4EFFC';
+  const size = (value: number) => scaleFontSize(value, largeText);
+  const trackBg = isDark ? '#1A1328' : '#EDE6F7';
+  const chipIdleBg = isDark ? '#1A1328' : '#F2ECF9';
 
-  return StyleSheet.create({
+  const core = StyleSheet.create({
     safeArea: {
       flex: 1,
       backgroundColor: palette.background,
@@ -26,409 +20,78 @@ export function getFoldersStyles(
     screenContainer: {
       flex: 1,
       paddingHorizontal: 16,
-      paddingTop: 12,
     },
-    heroCard: {
-      backgroundColor: '#2B0D4F',
-      borderRadius: 24,
-      padding: 16,
-      overflow: 'hidden',
-      gap: 14,
-      marginBottom: 12,
-    },
-    heroWaveOuter: {
-      position: 'absolute',
-      right: -42,
-      top: -38,
-      width: 170,
-      height: 170,
-      borderRadius: 85,
-      borderWidth: 20,
-      borderColor: 'rgba(157, 78, 221, 0.24)',
-    },
-    headerRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: spacing.md,
-      marginBottom: 20,
-    },
-    headerTextGroup: {
-      flex: 1,
-    },
-    headerTitle: {
-      fontSize: scaleFontSize(26, largeText),
-      fontWeight: '800',
-      color: '#FFFFFF',
-      letterSpacing: -0.5,
-    },
-    headerSubtitle: {
-      fontSize: scaleFontSize(12, largeText),
-      color: '#D5C6F0',
-      marginTop: 2,
-      fontWeight: '500',
-    },
-    primaryAction: {
-      minHeight: 46,
-      paddingHorizontal: 18,
-      borderRadius: 16,
-      backgroundColor: ctaPurple,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    primaryActionPressed: {
-      opacity: 0.88,
-    },
-    primaryActionLabel: {
-      color: '#FFFFFF',
-      fontSize: scaleFontSize(15, largeText),
-      fontWeight: '700',
-    },
-    listContent: {
-      paddingBottom: spacing.xxxl,
-    },
-    sectionBlock: {
-      marginBottom: 20,
-    },
-    sectionHeading: {
-      fontSize: scaleFontSize(20, largeText),
-      fontWeight: '800',
-      color: palette.text,
-      letterSpacing: -0.3,
-      marginBottom: 12,
-    },
-    card: {
-      backgroundColor: palette.surface,
-      borderRadius: 22,
-      borderWidth: 1,
-      borderColor: palette.border,
-      paddingHorizontal: 16,
-      paddingVertical: 14,
-      marginBottom: 12,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 14,
-    },
-    cardPressed: {
-      opacity: 0.86,
-    },
-    folderIconBox: {
-      width: 44,
-      height: 44,
-      borderRadius: 14,
-      backgroundColor: palette.primaryLight,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    cardTextWrap: {
-      flex: 1,
-      gap: 3,
-    },
-    cardTitle: {
-      fontSize: scaleFontSize(16, largeText),
-      fontWeight: '700',
-      color: palette.text,
-    },
-    cardMetaText: {
-      fontSize: scaleFontSize(13, largeText),
-      fontWeight: '500',
-      color: palette.muted,
-    },
-    centerState: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: spacing.xxl,
-    },
-    emptyCard: {
-      backgroundColor: emptyBg,
-      borderRadius: 24,
-      paddingHorizontal: 24,
-      paddingVertical: 32,
-      alignItems: 'center',
-      marginTop: 8,
-    },
-    emptyIconTile: {
-      width: 56,
-      height: 56,
-      borderRadius: 16,
-      backgroundColor: palette.primaryLight,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginBottom: 14,
-    },
-    emptyTitle: {
-      fontSize: scaleFontSize(20, largeText),
-      fontWeight: '800',
-      color: palette.text,
-      textAlign: 'center',
-    },
-    emptyMessage: {
-      fontSize: scaleFontSize(15, largeText),
-      color: palette.muted,
-      textAlign: 'center',
-      lineHeight: scaleFontSize(22, largeText),
-      marginTop: 6,
-      maxWidth: 260,
-    },
-    emptyCtaButton: {
-      minHeight: 46,
-      paddingHorizontal: 22,
-      borderRadius: 16,
-      backgroundColor: ctaPurple,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginTop: 18,
-    },
-    errorBanner: {
-      backgroundColor: palette.surface,
-      borderWidth: 1,
-      borderColor: palette.danger,
-      borderRadius: radius.md,
-      padding: spacing.md,
-      marginBottom: spacing.md,
-    },
-    errorBannerText: {
-      fontSize: scaleFontSize(typography.small, largeText),
-      fontWeight: '600',
-      color: palette.danger,
-    },
-    editorKeyboardWrap: {
-      flex: 1,
-    },
-    editorHeaderRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 20,
-      paddingTop: 14,
-      paddingBottom: 10,
-      gap: 12,
-    },
-    editorHeaderLeft: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
-      flex: 1,
-    },
-    backIconButton: {
-      width: 48,
-      height: 48,
-      borderRadius: 16,
-      backgroundColor: palette.surface,
-      borderWidth: 1,
-      borderColor: palette.border,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    editorTitle: {
-      fontSize: scaleFontSize(26, largeText),
-      fontWeight: '800',
-      color: palette.text,
-      letterSpacing: -0.4,
-    },
-    deleteIconButton: {
-      width: 44,
-      height: 44,
-      borderRadius: 14,
-      backgroundColor: palette.surface,
-      borderWidth: 1,
-      borderColor: palette.border,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    scrollContent: {
-      flexGrow: 1,
-      paddingHorizontal: 20,
-      paddingTop: 8,
-      paddingBottom: 24,
-    },
-    relatedContainer: {
-      marginTop: spacing.md,
-    },
-    deleteText: {
-      color: palette.danger,
-      fontSize: scaleFontSize(16, largeText),
-      fontWeight: '700',
-    },
-    sectionCard: {
-      backgroundColor: palette.surface,
-      borderRadius: 20,
-      borderWidth: 1,
-      borderColor: palette.border,
-      padding: 16,
-      marginBottom: 14,
-    },
-    sectionHeaderRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      marginBottom: 10,
-      gap: spacing.sm,
-    },
-    fieldLabel: {
-      fontSize: scaleFontSize(14, largeText),
-      fontWeight: '700',
-      color: palette.text,
-      marginBottom: 8,
-    },
-    hintText: {
-      fontSize: scaleFontSize(13, largeText),
-      color: palette.muted,
-      marginBottom: 8,
-    },
-    textInput: {
-      minHeight: 50,
-      borderWidth: 1,
-      borderColor: palette.border,
-      borderRadius: 14,
-      paddingHorizontal: 14,
-      paddingVertical: 12,
-      fontSize: scaleFontSize(15, largeText),
-      color: palette.text,
-      backgroundColor: palette.background,
-      marginBottom: 14,
-    },
-    chipsWrap: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 8,
-    },
-    chip: {
-      minHeight: 40,
-      paddingHorizontal: 14,
-      paddingVertical: 8,
-      borderRadius: 12,
-      backgroundColor: chipIdleBg,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    chipActive: {
-      backgroundColor: chipActiveBg,
-    },
-    chipLabel: {
-      fontSize: scaleFontSize(13, largeText),
-      fontWeight: '600',
-      color: palette.muted,
-    },
-    chipLabelActive: {
-      color: palette.primary,
-      fontWeight: '700',
-    },
-    rowItem: {
-      minHeight: 52,
-      flexDirection: 'row',
-      alignItems: 'center',
-      borderTopWidth: 1,
-      borderTopColor: palette.border,
-      paddingVertical: 6,
-      gap: 10,
-    },
-    rowMainButton: {
-      flex: 1,
-      minHeight: 48,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 10,
-    },
-    typeBadge: {
-      backgroundColor: palette.primaryLight,
-      paddingHorizontal: 10,
-      paddingVertical: 4,
-      borderRadius: 8,
-    },
-    typeBadgeText: {
-      fontSize: scaleFontSize(12, largeText),
-      fontWeight: '700',
-      color: palette.primary,
-    },
-    rowTitle: {
-      flex: 1,
-      fontSize: scaleFontSize(15, largeText),
-      fontWeight: '600',
-      color: palette.text,
-    },
-    secondarySmallBtn: {
-      minHeight: 38,
-      paddingHorizontal: 14,
-      borderRadius: 12,
-      backgroundColor: palette.primaryLight,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    secondarySmallBtnLabel: {
-      fontSize: scaleFontSize(13, largeText),
-      fontWeight: '700',
-      color: palette.primary,
-    },
-    unlinkButton: {
-      minWidth: 40,
-      minHeight: 40,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    pickerBox: {
-      marginTop: 12,
-      paddingTop: 12,
-      borderTopWidth: 1,
-      borderTopColor: palette.border,
-    },
-    editorFooter: {
-      paddingHorizontal: 20,
-      paddingTop: 10,
-      paddingBottom: 18,
-      backgroundColor: palette.background,
-    },
-    saveButtonReady: {
-      minHeight: 54,
-      borderRadius: 18,
-      backgroundColor: ctaPurple,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    saveButtonReadyLabel: {
-      color: '#FFFFFF',
-      fontSize: scaleFontSize(16, largeText),
-      fontWeight: '700',
-    },
-    // Upgraded Folders Hub
-    topBar: {
+
+    // Open-Canvas Large-Title Header
+    header: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 12,
+      paddingTop: 4,
+      paddingBottom: 14,
     },
     titleCluster: {
       flex: 1,
       gap: 2,
     },
-    titleRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
+    headerTitle: {
+      fontSize: size(30),
+      fontWeight: '800',
+      color: palette.text,
+      letterSpacing: -0.7,
     },
-    countPill: {
-      backgroundColor: 'rgba(255, 255, 255, 0.14)',
-      paddingHorizontal: 9,
-      paddingVertical: 3,
-      borderRadius: 999,
+    headerSubtitle: {
+      fontSize: size(13),
+      color: palette.muted,
+      fontWeight: '500',
     },
-    countText: {
-      fontSize: scaleFontSize(11, largeText),
-      fontWeight: '700',
-      color: '#EAE2FA',
-      fontVariant: ['tabular-nums'],
-    },
-    plusSquareBtn: {
-      width: 44,
-      height: 44,
-      borderRadius: 14,
-      backgroundColor: ctaPurple,
-      borderWidth: 1,
-      borderColor: 'rgba(255, 255, 255, 0.24)',
+    plusCircleBtn: {
+      width: 42,
+      height: 42,
+      borderRadius: 21,
+      backgroundColor: palette.primary,
       alignItems: 'center',
       justifyContent: 'center',
     },
+    scopeSeg: {
+      flexDirection: 'row',
+      backgroundColor: trackBg,
+      borderRadius: 14,
+      padding: 4,
+      gap: 4,
+      marginBottom: 12,
+    },
+    scopeTab: {
+      flex: 1,
+      minHeight: 38,
+      paddingHorizontal: 12,
+      borderRadius: 10,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    scopeTabActive: {
+      backgroundColor: '#2B0D4F',
+    },
+    scopeTabText: {
+      fontSize: size(13),
+      fontWeight: '700',
+      color: palette.muted,
+    },
+    scopeTabTextActive: {
+      color: '#FFFFFF',
+      fontWeight: '700',
+    },
+    primaryActionPressed: {
+      opacity: 0.82,
+    },
+    primaryActionLabel: {
+      color: palette.primaryText,
+      fontSize: size(14),
+      fontWeight: '700',
+    },
+
+    // Sort & View Toggle Row
     controlsRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -436,108 +99,100 @@ export function getFoldersStyles(
       gap: 8,
       marginBottom: 14,
     },
-    scopeSeg: {
-      flexDirection: 'row',
-      backgroundColor: 'rgba(255, 255, 255, 0.12)',
-      borderRadius: 13,
-      padding: 4,
-      gap: 4,
-    },
-    scopeTab: {
-      flex: 1,
-      height: 36,
-      paddingHorizontal: 14,
-      borderRadius: 10,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    scopeTabActive: {
-      backgroundColor: '#FFFFFF',
-    },
-    scopeTabText: {
-      fontSize: scaleFontSize(13, largeText),
-      fontWeight: '700',
-      color: '#DDD1F5',
-    },
-    scopeTabTextActive: {
-      color: '#2B0D4F',
-      fontWeight: '800',
-    },
-    rightControls: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
-    },
     sortPill: {
-      height: 38,
+      height: 34,
       paddingHorizontal: 12,
-      borderRadius: 12,
-      backgroundColor: palette.surface,
-      borderWidth: 1,
-      borderColor: palette.border,
+      borderRadius: 10,
+      backgroundColor: chipIdleBg,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
     },
     sortPillText: {
-      fontSize: scaleFontSize(12, largeText),
-      fontWeight: '700',
+      fontSize: size(12),
+      fontWeight: '600',
       color: palette.text,
     },
     viewToggle: {
       flexDirection: 'row',
       backgroundColor: chipIdleBg,
-      borderRadius: 12,
+      borderRadius: 10,
       padding: 3,
       gap: 2,
     },
     viewToggleBtn: {
-      width: 34,
-      height: 32,
-      borderRadius: 9,
+      width: 32,
+      height: 30,
+      borderRadius: 7,
       alignItems: 'center',
       justifyContent: 'center',
     },
     viewToggleBtnActive: {
       backgroundColor: palette.surface,
     },
+
+    // Grid View (clean flat cards, no accent stripe)
     gridWrap: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: 12,
-      paddingBottom: 110,
+      paddingBottom: 28,
     },
     gridCard: {
       width: '48.1%',
       backgroundColor: palette.surface,
-      borderRadius: 20,
-      borderWidth: 1,
+      borderRadius: 18,
+      borderWidth: StyleSheet.hairlineWidth,
       borderColor: palette.border,
-      padding: 14,
-      gap: 12,
+      padding: 15,
+      gap: 14,
     },
     gridCardTop: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
     },
+
+    // List View (single hairline-divided surface)
+    listContent: {
+      paddingBottom: 28,
+    },
+    listSurface: {
+      backgroundColor: palette.surface,
+      borderRadius: 18,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: palette.border,
+      overflow: 'hidden',
+    },
+    listCard: {
+      paddingHorizontal: 16,
+      paddingVertical: 13,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+    },
+    listRowDivider: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: palette.border,
+    },
+
     colorIconBox: {
-      width: 42,
-      height: 42,
-      borderRadius: 13,
+      width: 38,
+      height: 38,
+      borderRadius: 11,
       alignItems: 'center',
       justifyContent: 'center',
     },
     moreBtn: {
-      width: 32,
-      height: 32,
-      borderRadius: 10,
+      width: 30,
+      height: 30,
+      borderRadius: 8,
       alignItems: 'center',
       justifyContent: 'center',
     },
     folderNameText: {
-      fontSize: scaleFontSize(15, largeText),
-      fontWeight: '800',
+      fontSize: size(15),
+      fontWeight: '700',
       color: palette.text,
     },
     folderMetaRow: {
@@ -547,135 +202,61 @@ export function getFoldersStyles(
       marginTop: 2,
     },
     folderMetaText: {
-      fontSize: scaleFontSize(12, largeText),
-      fontWeight: '600',
+      fontSize: size(12),
+      fontWeight: '500',
       color: palette.muted,
     },
-    listCard: {
-      width: '100%',
-      backgroundColor: palette.surface,
-      borderRadius: 20,
-      borderWidth: 1,
-      borderColor: palette.border,
-      paddingHorizontal: 14,
-      paddingVertical: 13,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
-      marginBottom: 10,
+    cardPressed: {
+      opacity: 0.72,
     },
-    // Modals
-    modalBackdrop: {
+
+    // Empty & Loading States
+    centerState: {
       flex: 1,
-      backgroundColor: 'rgba(14, 8, 28, 0.54)',
+      alignItems: 'center',
       justifyContent: 'center',
-      paddingHorizontal: 18,
+      padding: spacing.xxl,
     },
-    modalCard: {
+    emptyCard: {
       backgroundColor: palette.surface,
-      borderRadius: 24,
+      borderRadius: 18,
       borderWidth: 1,
       borderColor: palette.border,
-      padding: 20,
-      gap: 16,
-    },
-    modalHeader: {
-      flexDirection: 'row',
+      paddingHorizontal: 24,
+      paddingVertical: 32,
       alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 12,
+      marginTop: 4,
     },
-    modalTitle: {
-      fontSize: scaleFontSize(18, largeText),
-      fontWeight: '800',
+    emptyTitle: {
+      fontSize: size(17),
+      fontWeight: '700',
       color: palette.text,
-      flex: 1,
+      textAlign: 'center',
     },
-    modalFieldLabel: {
-      fontSize: scaleFontSize(11, largeText),
-      fontWeight: '800',
-      letterSpacing: 0.7,
-      textTransform: 'uppercase',
+    emptyMessage: {
+      fontSize: size(13),
       color: palette.muted,
-      marginBottom: 6,
+      textAlign: 'center',
+      lineHeight: size(20),
+      marginTop: 6,
+      maxWidth: 260,
     },
-    modalInput: {
-      height: 48,
-      borderRadius: 14,
-      backgroundColor: isDark ? '#1A1328' : '#F6F3FB',
-      borderWidth: 1,
-      borderColor: palette.border,
-      paddingHorizontal: 14,
-      color: palette.text,
-      fontSize: scaleFontSize(15, largeText),
-    },
-    modalFooter: {
-      flexDirection: 'row',
-      justifyContent: 'flex-end',
-      gap: 10,
-    },
-    modalBtnCancel: {
-      flex: 1,
-      height: 46,
-      borderRadius: 14,
-      backgroundColor: chipIdleBg,
+    emptyCtaButton: {
+      minHeight: 44,
+      paddingHorizontal: 20,
+      borderRadius: 12,
+      backgroundColor: palette.primary,
       alignItems: 'center',
       justifyContent: 'center',
-    },
-    modalBtnCancelText: {
-      color: palette.text,
-      fontSize: scaleFontSize(14, largeText),
-      fontWeight: '700',
-    },
-    modalBtnPrimary: {
-      flex: 1,
-      height: 46,
-      borderRadius: 14,
-      backgroundColor: ctaPurple,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    modalBtnPrimaryText: {
-      color: '#FFFFFF',
-      fontSize: scaleFontSize(14, largeText),
-      fontWeight: '700',
-    },
-    colorGrid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 10,
-      justifyContent: 'space-between',
-    },
-    colorCircle: {
-      width: 34,
-      height: 34,
-      borderRadius: 17,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    colorCircleSelected: {
-      borderWidth: 2.5,
-      borderColor: palette.text,
-    },
-    menuRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
-      paddingVertical: 13,
-      paddingHorizontal: 10,
-      borderRadius: 14,
-    },
-    menuRowText: {
-      fontSize: scaleFontSize(15, largeText),
-      fontWeight: '700',
-      color: palette.text,
-    },
-    menuRowDanger: {
-      fontSize: scaleFontSize(15, largeText),
-      fontWeight: '700',
-      color: palette.danger,
+      marginTop: 18,
     },
   });
+
+  return {
+    ...core,
+    ...getFolderModalStyles(palette, isDark, largeText),
+    ...getFolderEditorStyles(palette, isDark, largeText),
+  };
 }
 
 export const foldersStyles = getFoldersStyles(colors, false, false);

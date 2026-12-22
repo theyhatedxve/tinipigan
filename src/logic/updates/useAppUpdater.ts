@@ -12,6 +12,7 @@ import {
 export type UpdaterPhase =
   | 'idle'
   | 'checking'
+  | 'available'
   | 'up_to_date'
   | 'downloading'
   | 'ready_to_install'
@@ -41,9 +42,8 @@ export function useAppUpdater() {
     }
   }
 
-  async function startAutoUpdate() {
-    if (isBusy) return;
-
+  async function checkForUpdate(): Promise<ReleaseUpdateInfo | null> {
+    if (isBusy) return null;
     setErrorMessage(null);
     setPhase('checking');
 
@@ -51,28 +51,25 @@ export function useAppUpdater() {
     if (!checkRes.ok) {
       setErrorMessage(checkRes.error);
       setPhase('error');
-      return;
+      return null;
     }
 
     const latest = checkRes.data;
     setRelease(latest);
+    setPhase(latest.hasUpdate ? 'available' : 'up_to_date');
+    return latest;
+  }
 
-    if (!latest.hasUpdate) {
-      setPhase('up_to_date');
-      return;
-    }
-
+  async function downloadAndInstall(target?: ReleaseUpdateInfo) {
+    const info = target ?? release;
+    if (!info || phase === 'downloading') return;
+    setErrorMessage(null);
     setPhase('downloading');
-    setProgress({
-      writtenBytes: 0,
-      totalBytes: latest.apkSizeBytes,
-      fraction: 0,
-    });
+    setProgress({ writtenBytes: 0, totalBytes: info.apkSizeBytes, fraction: 0 });
 
-    const downloadRes = await downloadReleaseApk(latest, (nextProgress) => {
+    const downloadRes = await downloadReleaseApk(info, (nextProgress) => {
       setProgress(nextProgress);
     });
-
     if (!downloadRes.ok) {
       setErrorMessage(downloadRes.error);
       setPhase('error');
@@ -89,6 +86,13 @@ export function useAppUpdater() {
     }
   }
 
+  async function startAutoUpdate() {
+    const latest = await checkForUpdate();
+    if (latest?.hasUpdate) {
+      await downloadAndInstall(latest);
+    }
+  }
+
   return {
     currentVersion,
     phase,
@@ -97,6 +101,8 @@ export function useAppUpdater() {
     errorMessage,
     isBusy,
     downloadedUri,
+    checkForUpdate,
+    downloadAndInstall,
     startAutoUpdate,
     installDownloadedApk,
   };

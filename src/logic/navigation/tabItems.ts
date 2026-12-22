@@ -7,9 +7,9 @@ export type TabScreenItem = {
 };
 
 export const TAB_SCREENS: TabScreenItem[] = [
-  { name: 'index', title: 'Home', icon: 'home' },
   { name: 'tasks', title: 'Tasks', icon: 'tasks' },
   { name: 'notes', title: 'Notes', icon: 'notes' },
+  { name: 'index', title: 'Home', icon: 'home' },
   { name: 'calendar', title: 'Calendar', icon: 'calendar' },
   { name: 'folders', title: 'Folders', icon: 'folders' },
 ];

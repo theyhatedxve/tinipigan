@@ -7,17 +7,17 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon } from '../components/AppIcon';
-import { useAuth } from '../context/AuthContext';
-import { usePreferences } from '../context/PreferencesContext';
-import { useVault } from '../logic/vault/useVault';
-import { getVaultStyles } from '../styles/vault.styles';
 import { VaultCredentials } from '../components/VaultCredentials';
 import { VaultEditor } from '../components/VaultEditor';
 import { VaultMoveFolder } from '../components/VaultMoveFolder';
 import { VaultPreview } from '../components/VaultPreview';
+import { useAuth } from '../context/AuthContext';
+import { usePreferences } from '../context/PreferencesContext';
+import { useVault } from '../logic/vault/useVault';
+import { getVaultStyles } from '../styles/vault.styles';
 
 export type VaultProps = {
   vault: ReturnType<typeof useVault>;
@@ -33,6 +33,7 @@ export function VaultScreen() {
 function UnlockedVaultScreen() {
   const vault = useVault();
   const { palette, isDark, preferences } = usePreferences();
+  const insets = useSafeAreaInsets();
   const styles = getVaultStyles(palette, preferences.largeText, isDark);
 
   const props = { vault, styles, palette };
@@ -44,93 +45,66 @@ function UnlockedVaultScreen() {
 
   const countText =
     vault.items.length === 1
-      ? 'You have 1 credential.'
-      : `You have ${vault.items.length} credentials.`;
+      ? '1 saved login · Encrypted locally'
+      : `${vault.items.length} saved logins · Encrypted locally`;
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      {/* Header */}
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
+    <View
+      style={[
+        styles.safeArea,
+        { paddingTop: Math.max(insets.top, 12) + 12 },
+      ]}
+    >
+      {/* Focused Mobile Header (Apple Passwords / 1Password inspired) */}
+      <View style={styles.topHeader}>
+        <View style={styles.headerRow}>
+          <View style={styles.headerLeft}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Back to Dashboard"
+              hitSlop={8}
+              onPress={goBack}
+              style={({ pressed }) => [
+                styles.backBtn,
+                pressed && styles.pressed,
+              ]}
+            >
+              <AppIcon
+                name="arrow-left"
+                color={isDark ? '#FFFFFF' : '#2B0D4F'}
+                size={22}
+              />
+            </Pressable>
+            <Text accessibilityRole="header" style={styles.title}>
+              Vault
+            </Text>
+          </View>
+
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Back to Dashboard"
-            onPress={goBack}
-            style={styles.backIconButton}
+            accessibilityLabel="Add new credential"
+            onPress={vault.openNewModal}
+            style={({ pressed }) => [
+              styles.addCircleBtn,
+              pressed && styles.pressed,
+            ]}
           >
-            <AppIcon name="arrow-left" color={palette.primary} size={20} />
+            <AppIcon name="plus" color={palette.primaryText} size={22} />
           </Pressable>
-          <Text accessibilityRole="header" style={styles.title}>
-            Vault
-          </Text>
         </View>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Add new credential"
-          onPress={vault.openNewModal}
-          style={({ pressed }) => [
-            styles.addIconButton,
-            pressed && styles.pressed,
-          ]}
-        >
-          <AppIcon name="plus" color="#FFFFFF" size={20} />
-        </Pressable>
+        <Text style={styles.countMeta}>{countText}</Text>
       </View>
 
-      <Text style={styles.subHeaderText}>
-        {countText} Saved logins stay encrypted in this local vault.
-      </Text>
-
-      {/* Toolbar: Grid/List Toggle + Search */}
-      <View style={styles.toolbarRow}>
-        <View style={styles.viewToggleWrap}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Box grid view"
-            accessibilityState={{ selected: vault.viewMode === 'grid' }}
-            onPress={() => vault.setViewMode('grid')}
-            style={[
-              styles.viewToggleBtn,
-              vault.viewMode === 'grid' && styles.viewToggleBtnActive,
-            ]}
-          >
-            <AppIcon
-              name="layout-grid"
-              color={
-                vault.viewMode === 'grid' ? palette.primary : palette.muted
-              }
-              size={17}
-            />
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="List view"
-            accessibilityState={{ selected: vault.viewMode === 'list' }}
-            onPress={() => vault.setViewMode('list')}
-            style={[
-              styles.viewToggleBtn,
-              vault.viewMode === 'list' && styles.viewToggleBtnActive,
-            ]}
-          >
-            <AppIcon
-              name="list"
-              color={
-                vault.viewMode === 'list' ? palette.primary : palette.muted
-              }
-              size={17}
-            />
-          </Pressable>
-        </View>
-
+      {/* Search Bar with Integrated View Mode Toggle */}
+      <View style={styles.searchRow}>
         <View style={styles.searchBox}>
-          <AppIcon name="search" color={palette.muted} size={16} />
+          <AppIcon name="search" color={palette.muted} size={17} />
           <TextInput
             accessibilityLabel="Search vault"
             value={vault.searchQuery}
             onChangeText={vault.setSearchQuery}
-            placeholder="Search vault"
+            placeholder="Search logins or usernames"
             placeholderTextColor={palette.muted}
             autoCapitalize="none"
             autoCorrect={false}
@@ -140,15 +114,38 @@ function UnlockedVaultScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Clear search"
+              hitSlop={6}
               onPress={() => vault.setSearchQuery('')}
             >
               <AppIcon name="x" color={palette.muted} size={16} />
             </Pressable>
           ) : null}
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              vault.viewMode === 'list'
+                ? 'Switch to grid view'
+                : 'Switch to list view'
+            }
+            onPress={() =>
+              vault.setViewMode(vault.viewMode === 'list' ? 'grid' : 'list')
+            }
+            style={({ pressed }) => [
+              styles.inlineViewBtn,
+              pressed && styles.pressed,
+            ]}
+          >
+            <AppIcon
+              name={vault.viewMode === 'list' ? 'layout-grid' : 'list'}
+              color={palette.primary}
+              size={16}
+            />
+          </Pressable>
         </View>
       </View>
 
-      {/* Tag filter chips */}
+      {/* Tag Filter Pills */}
       {vault.allTags.length > 0 ? (
         <ScrollView
           horizontal
@@ -170,7 +167,7 @@ function UnlockedVaultScreen() {
                 vault.selectedTag === null && styles.tagChipTextActive,
               ]}
             >
-              All tags
+              All
             </Text>
           </Pressable>
           {vault.allTags.map((tag) => {
@@ -226,6 +223,6 @@ function UnlockedVaultScreen() {
       {vault.editorOpen ? <VaultEditor {...props} /> : null}
       <VaultPreview {...props} />
       <VaultMoveFolder {...props} />
-    </SafeAreaView>
+    </View>
   );
 }
