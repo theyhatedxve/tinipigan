@@ -3,6 +3,9 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon } from '../components/AppIcon';
+import { DashboardClocksCard } from '../components/DashboardClocksCard';
+import { DashboardHero } from '../components/DashboardHero';
+import { DashboardProtectionCard } from '../components/DashboardProtectionCard';
 import { IncomeAreaChart } from '../components/IncomeAreaChart';
 import { SidebarDrawer } from '../components/SidebarDrawer';
 import { usePreferences } from '../context/PreferencesContext';
@@ -36,16 +39,11 @@ export function DashboardScreen() {
   const styles = getDashboardStyles(palette, preferences.largeText, isDark);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const protectionPct = Math.round(
-    (readyCheckCount / Math.max(1, protectionChecks.length)) * 100
-  );
-  const todayPillLabel = new Date()
-    .toLocaleDateString('en-US', {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric',
-    })
-    .toUpperCase();
+  const todayLabel = new Date().toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -61,94 +59,17 @@ export function DashboardScreen() {
         contentContainerStyle={styles.container}
         showsVerticalScrollIndicator={false}
       >
-        {/* Deep Purple Command Hero */}
-        <View style={styles.heroCard}>
-          <View style={styles.heroWaveOuter} />
-          <View style={styles.heroWaveInner} />
+        <DashboardHero
+          greeting={greeting}
+          dateLabel={todayLabel}
+          counts={counts}
+          styles={styles}
+          onOpenSidebar={() => setSidebarOpen(true)}
+          onOpenVault={openVault}
+          onOpenNotes={openNotes}
+          onOpenTasks={openTasks}
+        />
 
-          <View style={styles.topNavRow}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Open sidebar menu"
-              onPress={() => setSidebarOpen(true)}
-              style={({ pressed }) => [
-                styles.headerIconBtn,
-                pressed && styles.headerIconBtnPressed,
-              ]}
-            >
-              <AppIcon name="menu" color="#FFFFFF" size={20} />
-            </Pressable>
-
-            <View style={styles.datePill}>
-              <Text style={styles.datePillText}>{todayPillLabel}</Text>
-            </View>
-          </View>
-
-          <View style={styles.greetingBlock}>
-            <Text accessibilityRole="header" style={styles.greetingTitle}>
-              {greeting}
-            </Text>
-            <Text style={styles.greetingSubtitle}>
-              Here&apos;s everything across your Life OS.
-            </Text>
-          </View>
-
-          {/* 3-Column Totals: Credentials, Notes, Tasks */}
-          <View style={styles.totalsRow}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={openVault}
-              style={({ pressed }) => [
-                styles.totalCard,
-                pressed && styles.pressed,
-              ]}
-            >
-              <View style={styles.totalLabelRow}>
-                <AppIcon name="key-round" color="#D8B4FE" size={14} />
-                <Text style={styles.totalLabel} numberOfLines={1}>
-                  Credentials
-                </Text>
-              </View>
-              <Text style={styles.totalCount}>{counts.vaultItems}</Text>
-            </Pressable>
-
-            <Pressable
-              accessibilityRole="button"
-              onPress={openNotes}
-              style={({ pressed }) => [
-                styles.totalCard,
-                pressed && styles.pressed,
-              ]}
-            >
-              <View style={styles.totalLabelRow}>
-                <AppIcon name="notes" color="#D8B4FE" size={14} />
-                <Text style={styles.totalLabel} numberOfLines={1}>
-                  Notes
-                </Text>
-              </View>
-              <Text style={styles.totalCount}>{counts.savedNotes}</Text>
-            </Pressable>
-
-            <Pressable
-              accessibilityRole="button"
-              onPress={openTasks}
-              style={({ pressed }) => [
-                styles.totalCard,
-                pressed && styles.pressed,
-              ]}
-            >
-              <View style={styles.totalLabelRow}>
-                <AppIcon name="tasks" color="#D8B4FE" size={14} />
-                <Text style={styles.totalLabel} numberOfLines={1}>
-                  Tasks
-                </Text>
-              </View>
-              <Text style={styles.totalCount}>{counts.openTasks}</Text>
-            </Pressable>
-          </View>
-        </View>
-
-        {/* Overdue Tasks Alert Strip */}
         {overview.overdueTaskCount > 0 ? (
           <Pressable
             accessibilityRole="button"
@@ -166,57 +87,43 @@ export function DashboardScreen() {
                   : `${overview.overdueTaskCount} tasks overdue`}
               </Text>
             </View>
-            <Text style={styles.overdueLink}>View tasks →</Text>
+            <Text style={styles.overdueLink}>Review →</Text>
           </Pressable>
         ) : null}
 
-        {/* Income Activity Card + Area Chart */}
+        {/* Income Activity (Primary Focus) */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Open Finance and Income Activity"
           onPress={openFinance}
           style={({ pressed }) => [
-            styles.widgetCard,
+            styles.sectionCard,
             pressed && styles.pressed,
           ]}
         >
-          <View style={styles.widgetHeader}>
-            <View style={styles.widgetHeaderLeft}>
-              <View style={styles.widgetIconTile}>
-                <AppIcon name="trending-up" color={palette.primary} size={17} />
-              </View>
-              <Text style={styles.widgetTitle}>Income Activity</Text>
-            </View>
-            <View style={styles.livePill}>
-              <View style={styles.liveDot} />
-              <Text style={styles.livePillText}>Active</Text>
-            </View>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Income Activity</Text>
+            <Text style={styles.sectionAction}>Open Finance</Text>
           </View>
 
-          <View style={styles.incomeMetricsRow}>
-            <View style={[styles.incomeMetricBox, styles.incomeMetricPrimary]}>
-              <Text style={styles.incomeMetricEyebrow}>THIS MONTH</Text>
-              <Text
-                style={[
-                  styles.incomeMetricValue,
-                  styles.incomeMetricPrimaryValue,
-                ]}
-                numberOfLines={1}
-              >
+          <View style={styles.incomeHeadlineRow}>
+            <View style={styles.incomePrimaryBlock}>
+              <Text style={styles.incomePrimaryValue} numberOfLines={1}>
                 {formatMinorToMoney(
                   overview.thisMonthIncomeMinor,
                   overview.incomeCurrency
                 )}
               </Text>
+              <Text style={styles.incomeMetricLabel}>This month</Text>
             </View>
-            <View style={styles.incomeMetricBox}>
-              <Text style={styles.incomeMetricEyebrow}>ALL-TIME</Text>
-              <Text style={styles.incomeMetricValue} numberOfLines={1}>
+            <View style={styles.incomeSecondaryBlock}>
+              <Text style={styles.incomeSecondaryValue} numberOfLines={1}>
                 {formatMinorToMoney(
                   overview.allTimeIncomeMinor,
                   overview.incomeCurrency
                 )}
               </Text>
+              <Text style={styles.incomeMetricLabel}>All-time</Text>
             </View>
           </View>
 
@@ -229,17 +136,62 @@ export function DashboardScreen() {
           />
         </Pressable>
 
-        {/* Recent Credentials Card */}
-        <View style={styles.widgetCard}>
-          <View style={styles.widgetHeader}>
-            <View style={styles.widgetHeaderLeft}>
-              <View style={styles.widgetIconTile}>
-                <AppIcon name="key-round" color={palette.primary} size={17} />
-              </View>
-              <Text style={styles.widgetTitle}>Recent Credentials</Text>
+        {/* Upcoming Tasks */}
+        <View style={styles.sectionCard}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Upcoming Tasks</Text>
+            <Pressable accessibilityRole="button" onPress={openTasks}>
+              <Text style={styles.sectionAction}>View all</Text>
+            </Pressable>
+          </View>
+
+          {overview.upcomingTasks.length === 0 ? (
+            <Text style={styles.emptyText}>
+              You&apos;re all caught up. Add a task to track upcoming work.
+            </Text>
+          ) : (
+            <View style={styles.listWrap}>
+              {overview.upcomingTasks.map((task, idx) => (
+                <Pressable
+                  key={task.id}
+                  accessibilityRole="button"
+                  onPress={() => openTaskById(task.id)}
+                  style={({ pressed }) => [
+                    styles.listRow,
+                    idx > 0 && styles.listRowDivider,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <View
+                    style={
+                      task.urgency === 'overdue'
+                        ? styles.statusDotOverdue
+                        : task.urgency === 'soon'
+                          ? styles.statusDotSoon
+                          : styles.statusDotNormal
+                    }
+                  />
+                  <Text
+                    style={[styles.rowTitle, { flex: 1 }]}
+                    numberOfLines={1}
+                  >
+                    {task.title}
+                  </Text>
+                  <Text style={styles.rowTrailingValue}>
+                    {task.dueDateLabel}
+                  </Text>
+                </Pressable>
+              ))}
             </View>
+          )}
+        </View>
+
+        {/* Recent Credentials */}
+        <View style={styles.sectionCard}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Recent Credentials</Text>
             <Pressable accessibilityRole="button" onPress={openVault}>
-              <Text style={styles.viewAllText}>View all</Text>
+              <Text style={styles.sectionAction}>View all</Text>
             </Pressable>
           </View>
 
@@ -248,25 +200,26 @@ export function DashboardScreen() {
               No credentials saved yet. Store encrypted logins in Vault.
             </Text>
           ) : (
-            <View style={styles.rowList}>
-              {overview.recentCredentials.map((cred) => (
+            <View style={styles.listWrap}>
+              {overview.recentCredentials.map((cred, idx) => (
                 <Pressable
                   key={cred.id}
                   accessibilityRole="button"
                   onPress={openVault}
                   style={({ pressed }) => [
-                    styles.credentialRow,
+                    styles.listRow,
+                    idx > 0 && styles.listRowDivider,
                     pressed && styles.pressed,
                   ]}
                 >
-                  <View style={styles.credentialAvatar}>
-                    <AppIcon name="lock" color={palette.primary} size={16} />
+                  <View style={styles.listIconCircle}>
+                    <AppIcon name="lock" color={palette.primary} size={14} />
                   </View>
-                  <View style={styles.credentialTextWrap}>
-                    <Text style={styles.credentialTitle} numberOfLines={1}>
+                  <View style={styles.rowBody}>
+                    <Text style={styles.rowTitle} numberOfLines={1}>
                       {cred.title}
                     </Text>
-                    <Text style={styles.credentialSub} numberOfLines={1}>
+                    <Text style={styles.rowSubtitle} numberOfLines={1}>
                       {cred.typeLabel}
                     </Text>
                   </View>
@@ -281,208 +234,22 @@ export function DashboardScreen() {
           )}
         </View>
 
-        {/* Upcoming Tasks Card */}
-        <View style={styles.widgetCard}>
-          <View style={styles.widgetHeader}>
-            <View style={styles.widgetHeaderLeft}>
-              <View style={styles.widgetIconTile}>
-                <AppIcon name="calendar" color={palette.primary} size={17} />
-              </View>
-              <Text style={styles.widgetTitle}>Upcoming Tasks</Text>
-            </View>
-            <Pressable accessibilityRole="button" onPress={openTasks}>
-              <Text style={styles.viewAllText}>View all</Text>
-            </Pressable>
-          </View>
+        <DashboardClocksCard
+          worldClocks={worldClocks}
+          availableCities={availableCities}
+          showCityPicker={showCityPicker}
+          styles={styles}
+          onToggleCityPicker={() => setShowCityPicker((open) => !open)}
+          onAddCity={addClockCity}
+          onRemoveCity={removeClockCity}
+        />
 
-          {overview.upcomingTasks.length === 0 ? (
-            <Text style={styles.emptyText}>
-              You&apos;re all caught up. Add a task to track upcoming work.
-            </Text>
-          ) : (
-            <View style={styles.rowList}>
-              {overview.upcomingTasks.map((task) => (
-                <Pressable
-                  key={task.id}
-                  accessibilityRole="button"
-                  onPress={() => openTaskById(task.id)}
-                  style={({ pressed }) => [
-                    styles.upcomingRow,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <View
-                    style={
-                      task.urgency === 'overdue'
-                        ? styles.taskDotOverdue
-                        : task.urgency === 'soon'
-                          ? styles.taskDotSoon
-                          : styles.taskDotNormal
-                    }
-                  />
-                  <Text style={styles.upcomingTitle} numberOfLines={1}>
-                    {task.title}
-                  </Text>
-                  <View style={styles.upcomingDatePill}>
-                    <Text style={styles.upcomingDate}>{task.dueDateLabel}</Text>
-                  </View>
-                </Pressable>
-              ))}
-            </View>
-          )}
-        </View>
-
-        {/* World Clocks Card (Live) */}
-        <View style={styles.widgetCard}>
-          <View style={styles.widgetHeader}>
-            <View style={styles.widgetHeaderLeft}>
-              <View style={styles.widgetIconTile}>
-                <AppIcon name="clock" color={palette.primary} size={17} />
-              </View>
-              <Text style={styles.widgetTitle}>World Clocks</Text>
-            </View>
-            <View style={styles.livePill}>
-              <View style={styles.liveDot} />
-              <Text style={styles.livePillText}>Live</Text>
-            </View>
-          </View>
-
-          <View style={styles.rowList}>
-            {worldClocks.map((clock) => (
-              <Pressable
-                key={clock.id}
-                accessibilityRole="button"
-                accessibilityHint={
-                  clock.isLocal ? undefined : 'Long press to remove city'
-                }
-                onLongPress={() => {
-                  if (!clock.isLocal) removeClockCity(clock.id);
-                }}
-                style={styles.clockRow}
-              >
-                <View style={styles.clockLeft}>
-                  <Text style={styles.clockCity}>{clock.city}</Text>
-                  {clock.isLocal ? (
-                    <View style={styles.localBadge}>
-                      <Text style={styles.localBadgeText}>Local</Text>
-                    </View>
-                  ) : null}
-                </View>
-                <View style={styles.clockRight}>
-                  <Text style={styles.clockTime}>{clock.timeText}</Text>
-                  <Text style={styles.clockDate}>{clock.dateText}</Text>
-                </View>
-              </Pressable>
-            ))}
-          </View>
-
-          {availableCities.length > 0 ? (
-            <>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setShowCityPicker((open) => !open)}
-                style={styles.addCityButton}
-              >
-                <Text style={styles.addCityText}>
-                  {showCityPicker
-                    ? 'Close city list'
-                    : '+ Add city or country →'}
-                </Text>
-              </Pressable>
-
-              {showCityPicker ? (
-                <View style={styles.cityPickerWrap}>
-                  {availableCities.map((city) => (
-                    <Pressable
-                      key={city.id}
-                      accessibilityRole="button"
-                      onPress={() => addClockCity(city)}
-                      style={styles.cityChip}
-                    >
-                      <Text style={styles.cityChipText}>+ {city.city}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              ) : null}
-            </>
-          ) : null}
-        </View>
-
-        {/* Vault Protection Card */}
-        <View style={styles.widgetCard}>
-          <View style={styles.widgetHeader}>
-            <View style={styles.widgetHeaderLeft}>
-              <View style={styles.widgetIconTile}>
-                <AppIcon
-                  name="shield-check"
-                  color={palette.primary}
-                  size={17}
-                />
-              </View>
-              <Text style={styles.widgetTitle}>Vault Protection</Text>
-            </View>
-            <View style={styles.readyPill}>
-              <Text style={styles.readyPillText}>
-                {readyCheckCount === protectionChecks.length
-                  ? 'Ready'
-                  : 'Needs setup'}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.protectionTopRow}>
-            <View>
-              <Text style={styles.protectionScore}>
-                {readyCheckCount}/{protectionChecks.length}
-              </Text>
-              <Text style={styles.protectionSubLabel}>checks ready</Text>
-            </View>
-            <View style={styles.protectionTrack}>
-              <View
-                style={[
-                  styles.protectionFill,
-                  { width: `${protectionPct}%` },
-                ]}
-              />
-            </View>
-          </View>
-
-          <View style={styles.rowList}>
-            {protectionChecks.map((item) => (
-              <Pressable
-                key={item.label}
-                accessibilityRole="button"
-                onPress={item.onPress}
-                style={({ pressed }) => [
-                  styles.checkRow,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <View style={styles.checkLeft}>
-                  <View
-                    style={[
-                      styles.checkDot,
-                      !item.ready && { backgroundColor: '#D97706' },
-                    ]}
-                  />
-                  <Text style={styles.checkLabel}>{item.label}</Text>
-                </View>
-                <Text style={styles.checkDetail}>{item.detail}</Text>
-              </Pressable>
-            ))}
-          </View>
-
-          <Pressable
-            accessibilityRole="button"
-            onPress={openBackup}
-            style={({ pressed }) => [
-              styles.backupCta,
-              pressed && styles.pressed,
-            ]}
-          >
-            <Text style={styles.backupCtaLabel}>Create Backup</Text>
-          </Pressable>
-        </View>
+        <DashboardProtectionCard
+          checks={protectionChecks}
+          readyCount={readyCheckCount}
+          styles={styles}
+          onOpenBackup={openBackup}
+        />
       </ScrollView>
     </SafeAreaView>
   );
