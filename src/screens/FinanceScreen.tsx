@@ -2152,7 +2152,7 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
           <Modal
             visible={quickModal !== null}
             transparent
-            animationType="fade"
+            animationType="slide"
             onRequestClose={() => setQuickModal(null)}
           >
             <View style={styles.modalBackdrop}>

@@ -1,22 +1,34 @@
+import { useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
   ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
 
+import { usePreferences } from '../context/PreferencesContext';
 import {
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
 } from '../logic/finance/cashflowRepository';
 import type { useCashflow } from '../logic/finance/useCashflow';
 import type { getCashflowStyles } from '../styles/cashflow.styles';
+import { AmountNumpad } from './AmountNumpad';
 import { AppIcon } from './AppIcon';
+import { CashflowCategoryGrid } from './CashflowCategoryGrid';
 import { CashflowEnvelopeFields } from './CashflowEnvelopeFields';
+import { CashflowFooterBar } from './CashflowFooterBar';
+import {
+  SimpleClockPickerModal,
+  SimpleDatePickerModal,
+  formatDisplayDate,
+  formatDisplayTime,
+} from './DateTimePickerModals';
 
 const CURRENCIES = ['PHP', 'USD', 'EUR'] as const;
 
@@ -40,14 +52,24 @@ export function CashflowFormSheet({
   styles,
   mutedColor,
 }: CashflowFormSheetProps) {
+  const { palette, isDark } = usePreferences();
+  const [showPad, setShowPad] = useState(true);
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
+  const [clockPickerOpen, setClockPickerOpen] = useState(false);
+  const [logHour, setLogHour] = useState(() => new Date().getHours());
+  const [logMinute, setLogMinute] = useState(() => new Date().getMinutes());
   const categories = isIncome ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const accent = isIncome ? '#16A34A' : '#E11D48';
+  const softBg = isDark ? '#1A1328' : '#F4F0FA';
+  const hasAmount = vm.formAmount.trim().length > 0 && vm.formAmount !== '0';
 
-  function setQuickDate(offsetDays: number) {
-    const d = new Date();
-    d.setDate(d.getDate() + offsetDays);
-    vm.setFormDate(
-      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  function cycleCurrency() {
+    if (isIncome && vm.editingId !== null) return;
+    const idx = CURRENCIES.indexOf(
+      vm.formCurrency as (typeof CURRENCIES)[number]
     );
+    const next = CURRENCIES[(idx + 1) % CURRENCIES.length];
+    vm.changeFormCurrency(next);
   }
 
   return (
@@ -61,183 +83,143 @@ export function CashflowFormSheet({
         style={styles.modalBackdrop}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={styles.modalCard}>
+        <View style={[styles.modalCard, local.fullSheet]}>
           <View style={styles.sheetHandle} />
 
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>
-              {vm.editingId
-                ? isIncome
-                  ? 'Edit income'
-                  : 'Edit expense'
-                : isIncome
-                  ? 'Log income'
-                  : 'Log expense'}
-            </Text>
+          {/* Top Bar: Close | Mode Pill | Keypad Toggle */}
+          <View style={local.topBar}>
             <Pressable
               accessibilityRole="button"
-              hitSlop={6}
+              accessibilityLabel="Close"
+              hitSlop={8}
               onPress={() => vm.setFormOpen(false)}
-              style={styles.modalCloseBtn}
+              style={[local.circleBtn, { backgroundColor: softBg }]}
             >
-              <AppIcon name="x" size={17} color={mutedColor} />
+              <AppIcon name="x" size={18} color={palette.text} />
+            </Pressable>
+
+            <View style={[local.singleModePill, { backgroundColor: `${accent}1F` }]}>
+              <Text style={[local.modePillText, { color: accent }]}>
+                {isIncome ? 'Income' : 'Expense'}
+              </Text>
+            </View>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Toggle calculator keypad"
+              hitSlop={8}
+              onPress={() => setShowPad((prev) => !prev)}
+              style={[
+                local.circleBtn,
+                { backgroundColor: showPad ? `${accent}20` : softBg },
+              ]}
+            >
+              <AppIcon
+                name="layout-grid"
+                size={17}
+                color={showPad ? accent : palette.muted}
+              />
             </Pressable>
           </View>
 
           <ScrollView
-            contentContainerStyle={styles.modalBody}
+            contentContainerStyle={local.body}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
+            scrollEventThrottle={16}
+            onScrollBeginDrag={() => {
+              if (showPad) setShowPad(false);
+            }}
           >
-            <View style={styles.amountHeroBox}>
-              <View style={styles.amountHeroRow}>
-                <Text style={styles.amountHeroSymbol}>
+            {/* Currency + Giant Centered Amount */}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setShowPad(true)}
+              style={local.amountRow}
+            >
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Change currency"
+                hitSlop={8}
+                onPress={cycleCurrency}
+                style={[local.currencyBtn, { backgroundColor: softBg }]}
+              >
+                <Text style={[local.currencyText, { color: palette.text }]}>
                   {currencySymbol(vm.formCurrency)}
                 </Text>
-                <TextInput
-                  value={vm.formAmount}
-                  onChangeText={vm.setFormAmount}
-                  placeholder="0.00"
-                  placeholderTextColor={mutedColor}
-                  keyboardType="decimal-pad"
-                  style={styles.amountHeroInput}
-                />
-              </View>
-              <View style={styles.currencyRow}>
-                {CURRENCIES.map((cur) => {
-                  const active = vm.formCurrency === cur;
-                  return (
-                    <Pressable
-                      key={cur}
-                      disabled={isIncome && vm.editingId !== null}
-                      onPress={() => vm.changeFormCurrency(cur)}
-                      style={[
-                        styles.currencyPill,
-                        active && styles.currencyPillActive,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.currencyPillText,
-                          active && styles.currencyPillTextActive,
-                        ]}
-                      >
-                        {cur}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>
-                {isIncome ? 'Source' : 'Merchant / title'}
+                <AppIcon name="chevron-down" size={12} color={palette.muted} />
+              </Pressable>
+              <Text
+                style={[local.amountValue, { color: hasAmount ? accent : palette.muted }, !hasAmount && { opacity: 0.45 }]}
+                numberOfLines={1}
+              >
+                {vm.formAmount || '0'}
               </Text>
+              <View style={local.currencySpacer} />
+            </Pressable>
+
+            {/* Note / Source Input Bar */}
+            <View style={[local.noteBar, { backgroundColor: softBg }]}>
+              <AppIcon name="notes" size={17} color={palette.muted} />
               <TextInput
                 value={vm.formSource}
                 onChangeText={vm.setFormSource}
                 placeholder={
                   isIncome
-                    ? 'e.g. Salary, client project'
-                    : 'e.g. Groceries, lunch, bill'
+                    ? 'Add a source or note...'
+                    : 'Add a merchant or note...'
                 }
                 placeholderTextColor={mutedColor}
-                style={styles.input}
+                style={[local.noteInput, { color: palette.text }]}
               />
             </View>
 
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Date</Text>
-              <TextInput
-                value={vm.formDate}
-                onChangeText={vm.setFormDate}
-                placeholder="YYYY-MM-DD"
-                placeholderTextColor={mutedColor}
-                style={styles.input}
-              />
-              <View style={styles.quickChipRow}>
-                <Pressable onPress={() => setQuickDate(0)} style={styles.catChip}>
-                  <Text style={styles.catChipText}>Today</Text>
+            {/* Category Tile Grid with View All */}
+            <CashflowCategoryGrid
+              categories={categories}
+              selected={vm.formCategory}
+              isIncome={isIncome}
+              onSelect={vm.setFormCategory}
+            />
+
+            {/* Logged At: 2-Column Date Picker & Clock Picker */}
+            <View style={[local.metaCard, { backgroundColor: softBg }]}>
+              <Text style={[local.metaEyebrow, { color: palette.muted }]}>
+                LOGGED AT
+              </Text>
+              <View style={local.twoColPickers}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Pick date"
+                  onPress={() => setDatePickerOpen(true)}
+                  style={[local.pickerBtn, { backgroundColor: palette.surface }]}
+                >
+                  <AppIcon name="calendar" size={15} color={palette.primary} />
+                  <Text style={[local.pickerText, { color: palette.text }]} numberOfLines={1}>
+                    {formatDisplayDate(vm.formDate)}
+                  </Text>
                 </Pressable>
-                <Pressable onPress={() => setQuickDate(-1)} style={styles.catChip}>
-                  <Text style={styles.catChipText}>Yesterday</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Pick time"
+                  onPress={() => setClockPickerOpen(true)}
+                  style={[local.pickerBtn, { backgroundColor: palette.surface }]}
+                >
+                  <AppIcon name="clock" size={15} color={palette.primary} />
+                  <Text style={[local.pickerText, { color: palette.text }]} numberOfLines={1}>
+                    {formatDisplayTime(logHour, logMinute)}
+                  </Text>
                 </Pressable>
               </View>
             </View>
 
-            {vm.wallets.length > 0 ? (
-              <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>
-                  {isIncome ? 'Receive in wallet' : 'Pay from wallet'}
-                </Text>
-                <View style={styles.quickChipRow}>
-                  {vm.wallets.map((wallet) => {
-                    const active = vm.selectedWalletId === wallet.id;
-                    return (
-                      <Pressable
-                        key={wallet.id}
-                        onPress={() => vm.setSelectedWalletId(wallet.id)}
-                        style={[styles.catChip, active && styles.catChipActive]}
-                      >
-                        <Text
-                          style={[
-                            styles.catChipText,
-                            active && styles.catChipTextActive,
-                          ]}
-                        >
-                          {wallet.name}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-            ) : null}
-
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Category</Text>
-              <View style={styles.quickChipRow}>
-                {categories.map((cat) => {
-                  const active = vm.formCategory === cat;
-                  return (
-                    <Pressable
-                      key={cat}
-                      onPress={() => vm.setFormCategory(cat)}
-                      style={[styles.catChip, active && styles.catChipActive]}
-                    >
-                      <Text
-                        style={[
-                          styles.catChipText,
-                          active && styles.catChipTextActive,
-                        ]}
-                      >
-                        {cat}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-
+            {/* Envelope Split / Deduction */}
             <CashflowEnvelopeFields
               isIncome={isIncome}
               vm={vm}
               styles={styles}
               mutedColor={mutedColor}
             />
-
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Notes (optional)</Text>
-              <TextInput
-                value={vm.formNotes}
-                onChangeText={vm.setFormNotes}
-                placeholder="Context or receipt reference"
-                placeholderTextColor={mutedColor}
-                multiline
-                style={styles.multilineInput}
-              />
-            </View>
 
             {vm.formError ? (
               <View style={styles.errorBanner}>
@@ -246,25 +228,71 @@ export function CashflowFormSheet({
             ) : null}
           </ScrollView>
 
-          <View style={styles.modalFooter}>
-            <Pressable
-              onPress={() => vm.setFormOpen(false)}
-              style={styles.footerBtnSecondary}
-            >
-              <Text style={styles.footerBtnSecondaryText}>Cancel</Text>
-            </Pressable>
-            <Pressable
-              disabled={vm.isSaving}
-              onPress={() => void vm.saveForm()}
-              style={styles.footerBtnPrimary}
-            >
-              <Text style={styles.footerBtnPrimaryText}>
-                {vm.isSaving ? 'Saving…' : 'Save'}
-              </Text>
-            </Pressable>
-          </View>
+          {/* Sticky Calculator Keypad */}
+          {showPad ? (
+            <View style={local.padWrap}>
+              <AmountNumpad
+                value={vm.formAmount}
+                accent={isIncome ? 'income' : 'expense'}
+                onChange={vm.setFormAmount}
+              />
+            </View>
+          ) : null}
+
+          {/* Sticky Footer: Account Pill + Save Income/Expense */}
+          <CashflowFooterBar
+            isIncome={isIncome}
+            isSaving={vm.isSaving}
+            canSave={hasAmount}
+            wallets={vm.wallets}
+            selectedWalletId={vm.selectedWalletId}
+            onSelectWallet={vm.setSelectedWalletId}
+            onSave={() => void vm.saveForm()}
+          />
         </View>
       </KeyboardAvoidingView>
+
+      <SimpleDatePickerModal
+        visible={datePickerOpen}
+        value={vm.formDate}
+        onSelect={vm.setFormDate}
+        onClose={() => setDatePickerOpen(false)}
+      />
+      <SimpleClockPickerModal
+        visible={clockPickerOpen}
+        hour24={logHour}
+        minute={logMinute}
+        onSelect={(h, m) => {
+          setLogHour(h);
+          setLogMinute(m);
+        }}
+        onClose={() => setClockPickerOpen(false)}
+      />
     </Modal>
   );
 }
+
+const local = StyleSheet.create({
+  fullSheet: { maxHeight: '95%', paddingBottom: 0 },
+  topBar: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10,
+  },
+  circleBtn: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  singleModePill: { paddingHorizontal: 18, paddingVertical: 7, borderRadius: 999 },
+  modePillText: { fontSize: 13, fontWeight: '700' },
+  body: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 14, gap: 14 },
+  amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8 },
+  currencyBtn: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 },
+  currencyText: { fontSize: 15, fontWeight: '700' },
+  amountValue: { flex: 1, textAlign: 'center', fontSize: 48, fontWeight: '800', letterSpacing: -1.4, fontVariant: ['tabular-nums'] },
+  currencySpacer: { width: 46 },
+  noteBar: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, paddingHorizontal: 14, minHeight: 46 },
+  noteInput: { flex: 1, fontSize: 14, paddingVertical: 10 },
+  metaCard: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, gap: 8 },
+  metaEyebrow: { fontSize: 11, fontWeight: '700', letterSpacing: 0.7 },
+  twoColPickers: { flexDirection: 'row', gap: 8 },
+  pickerBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 12, minHeight: 42, borderRadius: 12 },
+  pickerText: { fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'], flexShrink: 1 },
+  padWrap: { paddingHorizontal: 12, paddingTop: 6, paddingBottom: 4 },
+});
