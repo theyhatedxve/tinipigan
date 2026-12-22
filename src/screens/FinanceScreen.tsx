@@ -800,16 +800,8 @@ function Overview({
               <Action
                 styles={styles}
                 label="Close"
-                onPress={() => setDetailEnvelope(null)}
-              />
-              <Action
-                styles={styles}
-                label="Manage"
                 primary
-                onPress={() => {
-                  setDetailEnvelope(null);
-                  router.push('/finance/budget');
-                }}
+                onPress={() => setDetailEnvelope(null)}
               />
             </View>
           </View>
