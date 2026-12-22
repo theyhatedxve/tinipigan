@@ -158,10 +158,12 @@ export function MascotChatSheet({
                         />
                       ) : null}
                       <View
-                        style={{
-                          maxWidth: '88%',
-                          alignItems: isUser ? 'flex-end' : 'flex-start',
-                        }}
+                        style={[
+                          styles.bubbleColumn,
+                          isUser
+                            ? styles.bubbleColumnUser
+                            : styles.bubbleColumnAssistant,
+                        ]}
                       >
                         <View
                           style={[

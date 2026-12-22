@@ -118,7 +118,7 @@ export function getMascotStyles(
       flexDirection: 'row',
       width: '100%',
       alignItems: 'flex-end',
-      gap: spacing.xs,
+      gap: spacing.sm,
     },
     bubbleRowUser: {
       justifyContent: 'flex-end',
@@ -130,14 +130,26 @@ export function getMascotStyles(
       width: 30,
       height: 30,
       marginBottom: 2,
+      flexShrink: 0,
+    },
+    bubbleColumn: {
+      flex: 1,
+      minWidth: 0,
+    },
+    bubbleColumnUser: {
+      alignItems: 'flex-end',
+    },
+    bubbleColumnAssistant: {
+      alignItems: 'flex-start',
     },
     bubble: {
-      maxWidth: '84%',
+      maxWidth: '100%',
       borderRadius: radius.lg,
       paddingHorizontal: spacing.md + 2,
       paddingVertical: spacing.sm + 2,
     },
     bubbleUser: {
+      maxWidth: '82%',
       backgroundColor: palette.primary,
       borderBottomRightRadius: 4,
     },
@@ -165,8 +177,10 @@ export function getMascotStyles(
       borderRadius: radius.lg,
       padding: spacing.md,
       gap: spacing.xs + 2,
-      minWidth: 230,
-      maxWidth: '92%',
+      width: '100%',
+      maxWidth: 300,
+      minWidth: 0,
+      overflow: 'hidden',
     },
     draftHeader: {
       flexDirection: 'row',
@@ -181,22 +195,25 @@ export function getMascotStyles(
       fontSize: scaleFontSize(typography.body, largeText),
       fontWeight: '700',
       color: palette.text,
+      flexShrink: 1,
     },
     draftRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
+      alignItems: 'flex-start',
       gap: spacing.md,
     },
     draftLabel: {
       fontSize: scaleFontSize(typography.small, largeText),
       color: palette.muted,
+      flexShrink: 0,
     },
     draftValue: {
       fontSize: scaleFontSize(typography.small, largeText),
       color: palette.text,
       fontWeight: '600',
       fontVariant: ['tabular-nums'],
-      flexShrink: 1,
+      flex: 1,
       textAlign: 'right',
     },
     draftActions: {
