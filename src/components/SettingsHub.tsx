@@ -12,6 +12,7 @@ import {
 
 import { usePreferences } from '../context/PreferencesContext';
 import { scaleFontSize } from '../styles/theme';
+import { AppUpdateCard } from './AppUpdateCard';
 
 export type SettingsHubProps = {
   appVersion: string;
@@ -171,6 +172,14 @@ export function SettingsHub({ appVersion, onLockNow }: SettingsHubProps) {
             </View>
           ))}
         </View>
+      </View>
+
+      {/* App Updates */}
+      <View style={styles.section}>
+        <Text style={[styles.eyebrow, { color: palette.muted, fontSize: size(11) }]}>
+          UPDATES
+        </Text>
+        <AppUpdateCard />
       </View>
 
       {/* Lock Session */}
