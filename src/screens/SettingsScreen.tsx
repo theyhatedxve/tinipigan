@@ -21,6 +21,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon, type AppIconName } from '../components/AppIcon';
+import { SettingsAppearanceSection } from '../components/SettingsAppearanceSection';
 import { SettingsHub } from '../components/SettingsHub';
 import { usePreferences } from '../context/PreferencesContext';
 import {
@@ -41,7 +42,6 @@ import {
   VAULT_CSV_TEMPLATE,
 } from '../logic/vault/vaultCsv';
 import { getSettingsStyles } from '../styles/settings.styles';
-import { ACCENT_PRESETS } from '../styles/theme';
 
 export type SettingsSection =
   | 'account'
@@ -90,12 +90,6 @@ const AVATAR_COLORS = [
   '#DB2777',
   '#3F3F46',
 ] as const;
-
-const FONT_SIZES: { id: FontSizePreset; label: string }[] = [
-  { id: 'small', label: 'Small' },
-  { id: 'medium', label: 'Medium' },
-  { id: 'large', label: 'Large' },
-];
 
 const AUTO_LOCK_PRESETS = [1, 5, 15, 30] as const;
 
@@ -548,157 +542,9 @@ export function SettingsScreen({ section }: { section?: SettingsSection } = {}) 
 
         {/* 2. APPEARANCE */}
         {activeTab === 'appearance' ? (
-          <View style={styles.card}>
-            <View style={{ gap: 10 }}>
-              <Text style={styles.rowTitle}>Theme</Text>
-              <View style={styles.chipRow}>
-                <Pressable
-                  onPress={() => void setThemeMode('light')}
-                  style={[styles.chip, !isDark && styles.chipActive]}
-                >
-                  <AppIcon
-                    name="sun"
-                    size={15}
-                    color={!isDark ? '#FFFFFF' : palette.text}
-                  />
-                  <Text
-                    style={[styles.chipText, !isDark && styles.chipTextActive]}
-                  >
-                    Light
-                  </Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => void setThemeMode('dark')}
-                  style={[styles.chip, isDark && styles.chipActive]}
-                >
-                  <AppIcon
-                    name="moon"
-                    size={15}
-                    color={isDark ? '#FFFFFF' : palette.text}
-                  />
-                  <Text
-                    style={[styles.chipText, isDark && styles.chipTextActive]}
-                  >
-                    Dark
-                  </Text>
-                </Pressable>
-              </View>
-            </View>
-
-            <View style={[styles.cardDivider, { gap: 10 }]}>
-              <Text style={styles.rowTitle}>Accent color</Text>
-              <View style={styles.chipRow}>
-                {ACCENT_PRESETS.map((preset) => {
-                  const active = preferences.accentColor === preset.id;
-                  const dotColor = isDark
-                    ? preset.darkPrimary
-                    : preset.lightPrimary;
-                  return (
-                    <Pressable
-                      key={preset.id}
-                      onPress={() =>
-                        void updatePreferences({ accentColor: preset.id })
-                      }
-                      style={[styles.chip, active && styles.chipActive]}
-                    >
-                      <View
-                        style={[
-                          styles.accentDot,
-                          {
-                            backgroundColor: active ? '#FFFFFF' : dotColor,
-                          },
-                        ]}
-                      />
-                      <Text
-                        style={[
-                          styles.chipText,
-                          active && styles.chipTextActive,
-                        ]}
-                      >
-                        {preset.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-
-            <View style={[styles.cardDivider, { gap: 10 }]}>
-              <Text style={styles.rowTitle}>Font size</Text>
-              <View style={styles.chipRow}>
-                {FONT_SIZES.map((fs) => {
-                  const active = preferences.fontSize === fs.id;
-                  return (
-                    <Pressable
-                      key={fs.id}
-                      onPress={() =>
-                        void updatePreferences({
-                          fontSize: fs.id,
-                          largeText: fs.id === 'large',
-                        })
-                      }
-                      style={[styles.chip, active && styles.chipActive]}
-                    >
-                      <Text
-                        style={[
-                          styles.chipText,
-                          active && styles.chipTextActive,
-                        ]}
-                      >
-                        {fs.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-
-            <View style={[styles.cardDivider, { gap: 10 }]}>
-              <View>
-                <Text style={styles.rowTitle}>Website icons</Text>
-                <Text style={styles.rowSub}>
-                  Fetches site icons for saved URLs. Turn off for full offline
-                  privacy.
-                </Text>
-              </View>
-              <View style={styles.chipRow}>
-                <Pressable
-                  onPress={() => void updatePreferences({ websiteIcons: true })}
-                  style={[
-                    styles.chip,
-                    preferences.websiteIcons && styles.chipActive,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.chipText,
-                      preferences.websiteIcons && styles.chipTextActive,
-                    ]}
-                  >
-                    On
-                  </Text>
-                </Pressable>
-                <Pressable
-                  onPress={() =>
-                    void updatePreferences({ websiteIcons: false })
-                  }
-                  style={[
-                    styles.chip,
-                    !preferences.websiteIcons && styles.chipActive,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.chipText,
-                      !preferences.websiteIcons && styles.chipTextActive,
-                    ]}
-                  >
-                    Off
-                  </Text>
-                </Pressable>
-              </View>
-            </View>
-          </View>
+          <SettingsAppearanceSection
+            onSetThemeMode={(mode) => void setThemeMode(mode)}
+          />
         ) : null}
 
         {/* 3. SECURITY */}
