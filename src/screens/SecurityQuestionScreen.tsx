@@ -1,27 +1,23 @@
-import { useEffect, useRef, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
 import { AppIcon } from '../components/AppIcon';
+import { OnboardingShell } from '../components/OnboardingShell';
+import {
+  SecretField,
+  SecurityAnswerFields,
+} from '../components/SecurityAnswerFields';
 import { SecurityQuestionDropdown } from '../components/SecurityQuestionDropdown';
 import { usePreferences } from '../context/PreferencesContext';
 import { MIN_PASSWORD_LENGTH } from '../logic/auth/authService';
 import {
   MIN_QUESTIONS,
-  validateQuestions,
   readSecurityQuestions,
   updateRecovery,
+  validateQuestions,
   type SecurityQuestion,
 } from '../logic/auth/passwordRecovery';
-import { getSetupAuthStyles } from '../styles/auth.styles';
+import { getOnboardingStyles } from '../styles/onboarding.styles';
 
 type Props = {
   setup?: (questions: SecurityQuestion[]) => Promise<void>;
@@ -30,10 +26,21 @@ type Props = {
   onBack: (message?: string) => void;
 };
 
-export function SecurityQuestionScreen({ setup, busy, setupError, onBack }: Props) {
+export function SecurityQuestionScreen({
+  setup,
+  busy,
+  setupError,
+  onBack,
+}: Props) {
   const { palette, isDark, preferences } = usePreferences();
-  const styles = getSetupAuthStyles(palette, isDark, preferences.largeText);
-  const [saved, setSaved] = useState<string[] | undefined>(setup ? [] : undefined);
+  const styles = useMemo(
+    () => getOnboardingStyles(palette, isDark, preferences.largeText),
+    [palette, isDark, preferences.largeText]
+  );
+
+  const [saved, setSaved] = useState<string[] | undefined>(
+    setup ? [] : undefined
+  );
   const [upgrading, setUpgrading] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [answers, setAnswers] = useState<string[]>([]);
@@ -43,20 +50,21 @@ export function SecurityQuestionScreen({ setup, busy, setupError, onBack }: Prop
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const submitting = useRef(false);
-  const disabled = saving || busy;
+
+  const disabled = Boolean(saving || busy);
   const resetting = Boolean(saved?.length) && !upgrading;
-  const questions = resetting ? saved ?? [] : selected;
+  const questions = resetting ? (saved ?? []) : selected;
 
   function toggleQuestion(question: string) {
-    const index = selected.indexOf(question);
-    if (index < 0) {
+    const idx = selected.indexOf(question);
+    if (idx < 0) {
       setSelected([...selected, question]);
       setAnswers([...answers, '']);
       setChecks([...checks, '']);
     } else {
-      setSelected(selected.filter((_, i) => i !== index));
-      setAnswers(answers.filter((_, i) => i !== index));
-      setChecks(checks.filter((_, i) => i !== index));
+      setSelected(selected.filter((_, i) => i !== idx));
+      setAnswers(answers.filter((_, i) => i !== idx));
+      setChecks(checks.filter((_, i) => i !== idx));
     }
     setError('');
   }
@@ -79,27 +87,43 @@ export function SecurityQuestionScreen({ setup, busy, setupError, onBack }: Prop
         if (active) setSaved(value);
       })
       .catch(() => {
-        if (active) setError('Could not read recovery settings. Go back and try again.');
+        if (active) {
+          setError('Could not read recovery settings. Go back and try again.');
+        }
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [setup]);
 
   async function submit() {
     if (submitting.current || disabled || saved === undefined) return;
     setError('');
-    const input = questions.map((question, i) => ({ question, answer: answers[i] ?? '' }));
+    const input = questions.map((question, i) => ({
+      question,
+      answer: answers[i] ?? '',
+    }));
+
     if (!setup && !password) return setError('Enter your master password.');
     if (resetting) {
-      if (input.some(item => !item.answer.trim())) return setError('Answer every question.');
+      if (input.some((item) => !item.answer.trim())) {
+        return setError('Answer every question.');
+      }
       if (password.length < MIN_PASSWORD_LENGTH) {
-        return setError(`Use at least ${MIN_PASSWORD_LENGTH} characters for your password.`);
+        return setError(
+          `Use at least ${MIN_PASSWORD_LENGTH} characters for your password.`
+        );
       }
       if (password !== confirm) return setError('Passwords do not match.');
     } else {
       const issue = validateQuestions(input);
       if (issue) return setError(issue);
-      const mismatch = input.findIndex((item, i) => item.answer.trim() !== checks[i]?.trim());
-      if (mismatch >= 0) return setError(`Check your confirmation for question ${mismatch + 1}.`);
+      const mismatch = input.findIndex(
+        (item, i) => item.answer.trim() !== checks[i]?.trim()
+      );
+      if (mismatch >= 0) {
+        return setError(`Check your confirmation for question ${mismatch + 1}.`);
+      }
     }
 
     submitting.current = true;
@@ -118,9 +142,11 @@ export function SecurityQuestionScreen({ setup, busy, setupError, onBack }: Prop
         setError(result.error);
         return;
       }
-      onBack(resetting
-        ? 'Password reset. Unlock with your new master password.'
-        : 'Security questions saved. Unlock with your master password.');
+      onBack(
+        resetting
+          ? 'Password reset. Unlock with your new master password.'
+          : 'Security questions saved. Unlock with your master password.'
+      );
     } catch {
       setError('Could not save changes. Please try again.');
     } finally {
@@ -129,141 +155,138 @@ export function SecurityQuestionScreen({ setup, busy, setupError, onBack }: Prop
     }
   }
 
-  function field(label: string, value: string, change: (text: string) => void) {
-    return (
-      <View>
-        <Text style={styles.label}>{label}</Text>
-        <TextInput
-          accessibilityLabel={label}
-          style={styles.input}
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="off"
-          secureTextEntry
-          editable={!disabled}
-          value={value}
-          onChangeText={change}
-        />
-      </View>
-    );
-  }
+  const stageTitle =
+    saved === undefined
+      ? 'Password recovery'
+      : resetting
+        ? 'Reset password'
+        : 'Security questions';
+  const stageSubtitle = resetting
+    ? 'Answer every question to set a new master password.'
+    : `Pick at least ${MIN_QUESTIONS} questions for offline recovery.`;
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <KeyboardAvoidingView
-        style={styles.keyboardWrap}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-          <View style={styles.stepHeader}>
+    <OnboardingShell
+      step={setup ? 3 : undefined}
+      stepText={setup ? '3 / 3' : 'Recovery'}
+      title={stageTitle}
+      subtitle={stageSubtitle}
+      stageRight={
+        <View style={styles.stageIconBadge}>
+          <AppIcon name="shield-check" size={26} color="#FFFFFF" />
+        </View>
+      }
+      onBack={() => onBack()}
+      backLabel={setup ? 'Back to password setup' : 'Back to unlock'}
+      backDisabled={disabled}
+      errorMessage={error || setupError}
+      footerText="Answers are case-sensitive and verified only on this device."
+    >
+      {saved === undefined ? (
+        <Text style={styles.helperText}>
+          {error || 'Loading recovery settings...'}
+        </Text>
+      ) : (
+        <>
+          {saved.length === 1 ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={setup ? 'Back to password setup' : 'Back to unlock'}
               disabled={disabled}
-              onPress={() => onBack()}
-              style={styles.stepBackBtn}
+              onPress={toggleUpgrade}
+              style={styles.chipBtn}
             >
-              <AppIcon name="arrow-left" size={18} color={palette.text} />
+              <Text style={styles.chipText}>
+                {upgrading
+                  ? 'Back to password reset'
+                  : 'Upgrade with current password'}
+              </Text>
             </Pressable>
-            {setup ? (
-              <View style={styles.stepTrackRow}>
-                {[1, 2, 3].map(step => (
-                  <View key={step} style={[styles.stepSegment, styles.stepSegmentActive]} />
-                ))}
-              </View>
-            ) : null}
-            <Text style={styles.stepBadge}>{setup ? 'Step 3 of 3' : 'Password recovery'}</Text>
-          </View>
+          ) : null}
 
-          <View style={styles.formCard}>
-            <AppIcon name="shield-check" size={32} color={palette.primary} />
-            <Text accessibilityRole="header" style={styles.sectionHeading}>
-              {saved === undefined ? 'Password recovery' : resetting
-                ? 'Reset master password' : 'Choose security questions'}
+          {!resetting && !setup ? (
+            <>
+              <Text style={styles.helperText}>
+                {upgrading
+                  ? 'Verify your password to replace your old question.'
+                  : 'No questions saved yet. Enter your password to add them.'}
+              </Text>
+              <SecretField
+                label="Current master password"
+                value={password}
+                disabled={disabled}
+                styles={styles}
+                onChangeText={setPassword}
+              />
+            </>
+          ) : null}
+
+          {!resetting ? (
+            <View style={styles.fieldBlock}>
+              <Text style={styles.label}>Choose questions</Text>
+              <SecurityQuestionDropdown
+                selected={selected}
+                disabled={disabled}
+                onToggle={toggleQuestion}
+              />
+              <Text style={styles.helperText}>
+                Use different answers totaling at least 12 characters.
+              </Text>
+            </View>
+          ) : null}
+
+          <SecurityAnswerFields
+            questions={questions}
+            answers={answers}
+            checks={checks}
+            resetting={resetting}
+            disabled={disabled}
+            palette={palette}
+            styles={styles}
+            onChangeAnswer={(i, value) => {
+              const next = [...answers];
+              next[i] = value;
+              setAnswers(next);
+            }}
+            onChangeCheck={(i, value) => {
+              const next = [...checks];
+              next[i] = value;
+              setChecks(next);
+            }}
+          />
+
+          {resetting ? (
+            <>
+              <SecretField label="New master password" value={password} disabled={disabled} styles={styles} onChangeText={setPassword} />
+              <SecretField label="Confirm new password" value={confirm} disabled={disabled} styles={styles} onChangeText={setConfirm} />
+            </>
+          ) : null}
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled }}
+            disabled={disabled}
+            onPress={() => void submit()}
+            style={({ pressed }) => [
+              styles.primaryBtn,
+              pressed && styles.primaryBtnPressed,
+              disabled && styles.primaryBtnDisabled,
+            ]}
+          >
+            <Text style={styles.primaryBtnText}>
+              {disabled
+                ? 'Please wait...'
+                : setup
+                  ? 'Create encrypted space'
+                  : resetting
+                    ? 'Reset master password'
+                    : 'Save security questions'}
             </Text>
-            {saved === undefined ? (
-              <Text style={styles.sectionSubtitle}>{error || 'Loading recovery settings...'}</Text>
-            ) : (
-              <>
-                {saved.length === 1 ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    disabled={disabled}
-                    onPress={toggleUpgrade}
-                    style={[styles.secondaryChipBtn, { minHeight: 48 }]}
-                  >
-                    <Text style={styles.secondaryChipText}>
-                      {upgrading ? 'Back to password reset' : 'Upgrade with current password'}
-                    </Text>
-                  </Pressable>
-                ) : null}
-                {resetting ? (
-                  <Text style={styles.sectionSubtitle}>
-                    Answer every question to reset your password. Answers are case-sensitive.
-                  </Text>
-                ) : (
-                  <>
-                    {!setup ? (
-                      <>
-                        <Text style={styles.sectionSubtitle}>
-                          {upgrading
-                            ? 'Verify your password to replace your old question.'
-                            : 'No questions were saved. You need your current password to add them.'}
-                        </Text>
-                        {field('Current master password', password, setPassword)}
-                      </>
-                    ) : null}
-                    <Text style={styles.sectionSubtitle}>
-                      Choose at least {MIN_QUESTIONS}. You will need every answer to reset your password.
-                      Use private answers that others cannot guess from public information.
-                    </Text>
-                    <SecurityQuestionDropdown
-                      selected={selected}
-                      disabled={disabled}
-                      onToggle={toggleQuestion}
-                    />
-                    <Text style={styles.helperText}>
-                      Use different, case-sensitive answers totaling at least 12 characters.
-                    </Text>
-                  </>
-                )}
-                {questions.map((question, i) => (
-                  <View key={question} style={{ gap: 10 }}>
-                    {field(`${i + 1}. ${question}`, answers[i] ?? '', value => {
-                      const next = [...answers];
-                      next[i] = value;
-                      setAnswers(next);
-                    })}
-                    {!resetting ? field(`Confirm answer ${i + 1}`, checks[i] ?? '', value => {
-                      const next = [...checks];
-                      next[i] = value;
-                      setChecks(next);
-                    }) : null}
-                  </View>
-                ))}
-                {resetting ? field('New master password', password, setPassword) : null}
-                {resetting ? field('Confirm new password', confirm, setConfirm) : null}
-                {error || setupError ? (
-                  <Text accessibilityRole="alert" style={styles.fieldErrorText}>
-                    {error || setupError}
-                  </Text>
-                ) : null}
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={disabled}
-                  onPress={() => void submit()}
-                  style={[styles.primaryButton, disabled && styles.primaryButtonDisabled]}
-                >
-                  <Text style={styles.primaryButtonLabel}>
-                    {disabled ? 'Please wait...' : setup ? 'Create encrypted space'
-                      : resetting ? 'Reset master password' : 'Save security questions'}
-                  </Text>
-                </Pressable>
-              </>
-            )}
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+            {!disabled ? (
+              <AppIcon name="check" size={18} color="#FFFFFF" />
+            ) : null}
+          </Pressable>
+        </>
+      )}
+    </OnboardingShell>
   );
 }
