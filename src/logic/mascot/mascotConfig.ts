@@ -33,7 +33,7 @@ export const MASCOT_CONFIG = {
   name: 'Tinipigan',
   statusLabel: 'Offline',
   headline: 'How can I help today?',
-  greeting: 'Log spending, check affordability, set reminders, or save securely.',
+  greeting: 'Ask about income, balance, or expenses—or add notes, tasks, and new vault entries.',
   inputPlaceholder: 'Ask or tell me what to log…',
 } as const;
 
@@ -83,14 +83,6 @@ export const MASCOT_PRIMARY_ACTIONS: readonly MascotQuickAction[] = [
 
 export const MASCOT_SECONDARY_ACTIONS: readonly MascotQuickAction[] = [
   {
-    id: 'medicine',
-    label: 'Track medicine',
-    hint: 'Mark dose taken',
-    icon: 'medicine',
-    mode: 'send',
-    prompt: 'Took my vitamin',
-  },
-  {
     id: 'vault',
     label: 'Add to vault',
     hint: 'Encrypted login',
@@ -101,13 +93,12 @@ export const MASCOT_SECONDARY_ACTIONS: readonly MascotQuickAction[] = [
 ];
 
 export const MASCOT_HELP_TEXT =
-  'Try asking:\n' +
+  'I can help with:\n' +
   '• "What\'s my balance?" / "GCash balance"\n' +
   '• "Summarize my expenses today"\n' +
   '• "How\'s my budget?" / "Can I afford 500?"\n' +
-  '• "I ate fishball for 40 pesos"\n' +
-  '• "Transfer 100 cash to GCash" / "Cash out 200 GCash"\n' +
-  '• "My tasks" / "Remind me to pay bills 9am"\n' +
-  '• "Meds today" / "Took my vitamin"\n' +
+  '• "Spent 150 on coffee" / "Received 5000 salary"\n' +
+  '• "Add task: Pay bills tomorrow 9am"\n' +
   '• "Note: Buy groceries"\n' +
-  '• "Add to my vault: me@email.com pass: secret"';
+  '• "Save to vault me@email.com pass: secret"\n\n' +
+  'For privacy, I never show passwords or Vault contents.';

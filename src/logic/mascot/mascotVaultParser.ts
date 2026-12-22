@@ -5,11 +5,23 @@ import type { MascotParseResult, PendingSlotState } from './mascotTypes';
 
 const VAULT_PREFIX_RE =
   /^(?:add|save|store)\s+(?:(?:to|in|into)\s+)?(?:(?:my|the)\s+)?vault\s*:?\s*/i;
+const VAULT_ADD_INTENT_RE =
+  /^(?:add|save|store|put|create)\s+(?:(?:a|new|an)\s+)?(?:login|account|credential|entry)?\s*(?:to|in|into)\s+(?:(?:my|the)\s+)?vault\b/i;
+const SENSITIVE_VAULT_RE =
+  /\b(vault|password|passwords|passcode|pin|secret|secrets|token|credential|credentials|logins?)\b/i;
 const USER_RE = /(?:user|username|email|login)\s*(?:is|:|=)\s*(\S+)/i;
 const PASS_RE = /(?:password|pass|pw|secret|pin|token)\s*(?:is|:|=)\s*(\S+)/i;
 const LABELED_FIELDS_RE =
   /(?:user|username|email|login|password|pass|pw|secret|pin|token)\s*(?:is|:|=)\s*\S+/gi;
 const BARE_EMAIL_RE = /\b([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})\b/;
+
+export function isAddToVaultCommand(raw: string): boolean {
+  return VAULT_ADD_INTENT_RE.test(raw.trim());
+}
+
+export function isSensitiveVaultQuery(raw: string): boolean {
+  return SENSITIVE_VAULT_RE.test(raw);
+}
 
 export function parseVaultCommand(raw: string): MascotParseResult {
   const body = raw.replace(VAULT_PREFIX_RE, '').trim();

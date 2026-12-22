@@ -1,10 +1,14 @@
+import { usePathname } from 'expo-router';
 import { useState } from 'react';
 
 import { useMascotChat } from '../logic/mascot/useMascotChat';
 import { MascotChatSheet } from './MascotChatSheet';
 import { MascotFab } from './MascotFab';
 
+const HIDDEN_ROUTE_PREFIXES = ['/settings', '/activity-log', '/profile'] as const;
+
 export function MascotOverlay() {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const {
     messages,
@@ -15,6 +19,11 @@ export function MascotOverlay() {
     cancelDraft,
     clearChat,
   } = useMascotChat();
+
+  const isHidden = HIDDEN_ROUTE_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+  if (isHidden) return null;
 
   return (
     <>
