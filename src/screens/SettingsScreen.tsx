@@ -3,7 +3,6 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Image,
   KeyboardAvoidingView,
@@ -21,6 +20,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon, type AppIconName } from '../components/AppIcon';
 import { SettingsAppearanceSection } from '../components/SettingsAppearanceSection';
+import { SettingsDataSection } from '../components/SettingsDataSection';
 import { SettingsHub } from '../components/SettingsHub';
 import { SettingsSecuritySection } from '../components/SettingsSecuritySection';
 import { usePreferences } from '../context/PreferencesContext';
@@ -30,11 +30,9 @@ import {
 } from '../logic/auth/authService';
 import { useSettings } from '../logic/settings/useSettings';
 import {
-  formatMegabytes,
   GITHUB_REPO_NAME,
   GITHUB_REPO_OWNER,
 } from '../logic/updates/githubUpdater';
-import { useAppUpdater } from '../logic/updates/useAppUpdater';
 import {
   exportVaultToCsv,
   importVaultFromCsv,
@@ -116,7 +114,6 @@ export function SettingsScreen({ section }: { section?: SettingsSection } = {}) 
   } = useSettings();
 
   const styles = getSettingsStyles(palette, preferences.largeText, isDark);
-  const updater = useAppUpdater();
 
   const [localStatus, setLocalStatus] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
@@ -569,164 +566,13 @@ export function SettingsScreen({ section }: { section?: SettingsSection } = {}) 
 
         {/* 4. DATA */}
         {activeTab === 'data' ? (
-          <>
-            <View style={styles.card}>
-              <Text style={styles.eyebrow}>Safe backup</Text>
-              <View>
-                <Text style={styles.rowTitle}>Encrypted backup</Text>
-                <Text style={styles.rowSub}>
-                  Single protected file for backing up Tinipigan or moving your
-                  vault to another device.
-                </Text>
-              </View>
-              <View style={styles.chipRow}>
-                <Pressable
-                  onPress={openBackupRestore}
-                  style={({ pressed }) => [
-                    styles.primaryBtn,
-                    { flex: 1 },
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <AppIcon name="download" size={15} color="#FFFFFF" />
-                  <Text style={styles.primaryBtnText}>Export / Import</Text>
-                </Pressable>
-              </View>
-            </View>
-
-            <View style={styles.card}>
-              <Text style={styles.eyebrow}>Plain text tools</Text>
-              <View>
-                <Text style={styles.rowTitle}>CSV files</Text>
-                <Text style={styles.rowSub}>
-                  Export, import, or share a template. CSV is readable by anyone
-                  with the file, including saved passwords.
-                </Text>
-              </View>
-              <View style={styles.chipRow}>
-                <Pressable
-                  onPress={() => void handleExportCsv()}
-                  style={({ pressed }) => [
-                    styles.secondaryBtn,
-                    { flex: 1 },
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <Text style={styles.secondaryBtnText}>Export CSV</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => void handleShareTemplate()}
-                  style={({ pressed }) => [
-                    styles.secondaryBtn,
-                    { flex: 1 },
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <Text style={styles.secondaryBtnText}>Template</Text>
-                </Pressable>
-              </View>
-              <Pressable
-                onPress={() => setCsvModalOpen(true)}
-                style={({ pressed }) => [
-                  styles.secondaryBtn,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <AppIcon name="plus" size={15} color={palette.primary} />
-                <Text style={styles.secondaryBtnText}>Import CSV</Text>
-              </Pressable>
-            </View>
-
-            {/* App Updates */}
-            <View style={styles.card}>
-              <Text style={styles.eyebrow}>App updates</Text>
-              <View style={styles.cardRow}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.rowTitle}>GitHub Releases</Text>
-                  <Text style={styles.rowSub}>
-                    Current v{updater.currentVersion}
-                    {updater.release
-                      ? ` · Latest v${updater.release.latestVersion}`
-                      : ''}
-                  </Text>
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Check for and download updates"
-                  accessibilityState={{ disabled: updater.isBusy }}
-                  disabled={updater.isBusy}
-                  onPress={() => void updater.startAutoUpdate()}
-                  style={({ pressed }) => [
-                    styles.secondaryBtn,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  {updater.phase === 'checking' ? (
-                    <ActivityIndicator size="small" color={palette.primary} />
-                  ) : (
-                    <Text style={styles.secondaryBtnText}>Check &amp; update</Text>
-                  )}
-                </Pressable>
-              </View>
-
-              {updater.phase === 'up_to_date' ? (
-                <Text style={styles.rowSub}>Tinipigan is up to date.</Text>
-              ) : null}
-
-              {updater.phase === 'downloading' ? (
-                <Text style={styles.rowSub}>
-                  Downloading update… {Math.round(updater.progress.fraction * 100)}%
-                  {updater.release
-                    ? ` (${formatMegabytes(updater.release.apkSizeBytes)})`
-                    : ''}
-                </Text>
-              ) : null}
-
-              {updater.phase === 'ready_to_install' ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => void updater.installDownloadedApk()}
-                  style={({ pressed }) => [
-                    styles.primaryBtn,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <AppIcon name="download" size={16} color="#FFFFFF" />
-                  <Text style={styles.primaryBtnText}>Open installer</Text>
-                </Pressable>
-              ) : null}
-
-              {updater.errorMessage ? (
-                <Text accessibilityRole="alert" style={styles.rowSub}>
-                  {updater.errorMessage}
-                </Text>
-              ) : null}
-            </View>
-
-            {/* Danger Zone */}
-            <View style={styles.card}>
-              <Text style={[styles.eyebrow, { color: palette.danger }]}>
-                Danger zone
-              </Text>
-              <View>
-                <Text style={styles.rowTitle}>Reset vault</Text>
-                <Text style={styles.rowSub}>
-                  Permanently delete local Tinipigan data on this device and
-                  return to setup.
-                </Text>
-              </View>
-              <Pressable
-                onPress={confirmResetVault}
-                style={({ pressed }) => [
-                  styles.dangerBtn,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <AppIcon name="trash" size={16} color="#FFFFFF" />
-                <Text style={styles.dangerBtnText}>Reset Vault</Text>
-              </Pressable>
-            </View>
-          </>
+          <SettingsDataSection
+            onOpenBackupRestore={openBackupRestore}
+            onExportCsv={() => void handleExportCsv()}
+            onShareTemplate={() => void handleShareTemplate()}
+            onOpenImportCsv={() => setCsvModalOpen(true)}
+            onResetVault={confirmResetVault}
+          />
         ) : null}
 
         {/* 5. ABOUT */}
