@@ -1,8 +1,12 @@
+import { useMemo } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { usePreferences } from '../context/PreferencesContext';
-import { getPasswordStrength, type useSetupPasswordForm } from '../logic/auth/useAuthForms';
-import { getSetupAuthStyles } from '../styles/auth.styles';
+import {
+  getPasswordStrength,
+  type useSetupPasswordForm,
+} from '../logic/auth/useAuthForms';
+import { getOnboardingStyles } from '../styles/onboarding.styles';
 import { AppIcon } from './AppIcon';
 
 const STRENGTH_COLORS = ['', '#DC2626', '#D97706', '#2563EB', '#16A34A'];
@@ -11,28 +15,24 @@ type Props = { form: ReturnType<typeof useSetupPasswordForm> };
 
 export function SetupPasswordFields({ form }: Props) {
   const { palette, isDark, preferences } = usePreferences();
-  const styles = getSetupAuthStyles(palette, isDark, preferences.largeText);
+  const styles = useMemo(
+    () => getOnboardingStyles(palette, isDark, preferences.largeText),
+    [palette, isDark, preferences.largeText]
+  );
+
   const strength = getPasswordStrength(form.password);
   const strengthColor = STRENGTH_COLORS[strength.score] || palette.muted;
+  const passwordsMatch =
+    form.confirmPassword.length > 0 && form.confirmPassword === form.password;
 
   return (
-    <View style={styles.formCard}>
-      <View>
-        <Text accessibilityRole="header" style={styles.sectionHeading}>
-          Create master password
-        </Text>
-        <Text style={styles.sectionSubtitle}>
-          This encrypts your local database. You&apos;ll use it to
-          unlock Tinipigan.
-        </Text>
-      </View>
-
-      <View>
+    <>
+      <View style={styles.fieldBlock}>
         <Text style={styles.label}>Master password</Text>
         <View
           style={[
-            styles.passwordInputWrap,
-            form.passwordError ? styles.inputError : null,
+            styles.passwordWrap,
+            form.passwordError && styles.inputError,
           ]}
         >
           <TextInput
@@ -44,7 +44,7 @@ export function SetupPasswordFields({ form }: Props) {
             placeholder="At least 8 characters"
             placeholderTextColor={palette.muted}
             secureTextEntry={!form.showPassword}
-            style={styles.passwordInputInner}
+            style={styles.passwordInput}
             value={form.password}
           />
           <Pressable
@@ -52,8 +52,9 @@ export function SetupPasswordFields({ form }: Props) {
             accessibilityLabel={
               form.showPassword ? 'Hide password' : 'Show password'
             }
+            hitSlop={8}
             onPress={form.toggleShowPassword}
-            style={styles.eyeToggleBtn}
+            style={styles.iconBtn}
           >
             <AppIcon
               name={form.showPassword ? 'eye-off' : 'eye'}
@@ -63,38 +64,35 @@ export function SetupPasswordFields({ form }: Props) {
           </Pressable>
         </View>
 
-        <View style={styles.strengthBarsRow}>
+        <View style={styles.strengthRow}>
           {[1, 2, 3, 4].map((bar) => (
             <View
               key={bar}
               style={[
                 styles.strengthBar,
-                strength.score >= bar && {
-                  backgroundColor: strengthColor,
-                },
+                strength.score >= bar && { backgroundColor: strengthColor },
               ]}
             />
           ))}
-          <Text
-            style={[styles.strengthLabelText, { color: strengthColor }]}
-          >
-            {strength.label}
+          <Text style={[styles.strengthLabel, { color: strengthColor }]}>
+            {form.password ? strength.label : 'Strength'}
           </Text>
         </View>
 
         {form.passwordError ? (
-          <Text accessibilityRole="alert" style={styles.fieldErrorText}>
+          <Text accessibilityRole="alert" style={styles.fieldError}>
             {form.passwordError}
           </Text>
         ) : null}
       </View>
 
-      <View>
+      <View style={styles.fieldBlock}>
         <Text style={styles.label}>Confirm password</Text>
         <View
           style={[
-            styles.passwordInputWrap,
-            form.confirmError ? styles.inputError : null,
+            styles.passwordWrap,
+            form.confirmError && styles.inputError,
+            passwordsMatch && { borderColor: palette.success },
           ]}
         >
           <TextInput
@@ -108,23 +106,29 @@ export function SetupPasswordFields({ form }: Props) {
             placeholderTextColor={palette.muted}
             returnKeyType="done"
             secureTextEntry={!form.showPassword}
-            style={styles.passwordInputInner}
+            style={styles.passwordInput}
             value={form.confirmPassword}
           />
+          {passwordsMatch ? (
+            <View style={styles.iconBtn} accessible={false}>
+              <AppIcon name="check-circle" size={18} color={palette.success} />
+            </View>
+          ) : null}
         </View>
         {form.confirmError ? (
-          <Text accessibilityRole="alert" style={styles.fieldErrorText}>
+          <Text accessibilityRole="alert" style={styles.fieldError}>
             {form.confirmError}
           </Text>
         ) : null}
       </View>
 
       {form.biometricAvailable ? (
-        <View style={styles.quickUnlockCard}>
-          <View style={styles.quickUnlockTextWrap}>
-            <Text style={styles.quickUnlockTitle}>Quick unlock</Text>
-            <Text style={styles.quickUnlockHint}>
-              Use biometrics on this device. Optional.
+        <View style={styles.settingRow}>
+          <AppIcon name="shield-check" size={20} color={palette.primary} />
+          <View style={styles.settingTextCol}>
+            <Text style={styles.settingTitle}>Biometric unlock</Text>
+            <Text style={styles.settingHint}>
+              Use fingerprint or face to open faster.
             </Text>
           </View>
           <Pressable
@@ -135,16 +139,17 @@ export function SetupPasswordFields({ form }: Props) {
               disabled: form.isLoading,
             }}
             disabled={form.isLoading}
+            hitSlop={6}
             onPress={() => form.setEnableBio(!form.enableBio)}
             style={[
-              styles.pillSwitchTrack,
-              form.enableBio && styles.pillSwitchTrackOn,
+              styles.switchTrack,
+              form.enableBio && styles.switchTrackOn,
             ]}
           >
             <View
               style={[
-                styles.pillSwitchKnob,
-                form.enableBio && styles.pillSwitchKnobOn,
+                styles.switchKnob,
+                form.enableBio && styles.switchKnobOn,
               ]}
             />
           </Pressable>
@@ -157,15 +162,14 @@ export function SetupPasswordFields({ form }: Props) {
         disabled={form.isLoading}
         onPress={form.continueToQuestion}
         style={({ pressed }) => [
-          styles.primaryButton,
-          pressed && styles.primaryButtonPressed,
-          form.isLoading && styles.primaryButtonDisabled,
+          styles.primaryBtn,
+          pressed && styles.primaryBtnPressed,
+          form.isLoading && styles.primaryBtnDisabled,
         ]}
       >
-        <Text style={styles.primaryButtonLabel}>
-          Continue to security questions
-        </Text>
+        <Text style={styles.primaryBtnText}>Continue</Text>
+        <AppIcon name="chevron-right" size={18} color="#FFFFFF" />
       </Pressable>
-    </View>
+    </>
   );
 }
