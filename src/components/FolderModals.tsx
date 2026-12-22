@@ -12,15 +12,7 @@ import type { useFolders } from '../logic/folders/useFolders';
 import type { getFoldersStyles } from '../styles/folders.styles';
 import { AppIcon } from './AppIcon';
 import { FolderColorModal } from './FolderColorModal';
-
-const QUICK_COLORS = [
-  '#F26B3A',
-  '#3B82F6',
-  '#22C55E',
-  '#7525D8',
-  '#F472B6',
-  '#F59E0B',
-] as const;
+import { NewFolderSheet } from './NewFolderSheet';
 
 type FoldersVM = ReturnType<typeof useFolders>;
 type FoldersStyles = ReturnType<typeof getFoldersStyles>;
@@ -42,92 +34,8 @@ export function FolderModals({
 }: FolderModalsProps) {
   return (
     <>
-      {/* New Folder Modal */}
-      <Modal
-        visible={vm.createModalOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => vm.setCreateModalOpen(false)}
-      >
-        <KeyboardAvoidingView
-          style={styles.modalBackdrop}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <View style={styles.modalCard}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>New folder</Text>
-              <Pressable onPress={() => vm.setCreateModalOpen(false)}>
-                <AppIcon name="x" size={18} color={mutedColor} />
-              </Pressable>
-            </View>
-
-            <View>
-              <Text style={styles.modalFieldLabel}>Folder name</Text>
-              <TextInput
-                value={vm.newFolderName}
-                onChangeText={vm.setNewFolderName}
-                placeholder="New folder name"
-                placeholderTextColor={mutedColor}
-                style={styles.modalInput}
-                autoFocus
-                maxLength={120}
-              />
-            </View>
-
-            <View>
-              <Text style={styles.modalFieldLabel}>Folder color</Text>
-              <View style={styles.colorGrid}>
-                {QUICK_COLORS.map((hex) => {
-                  const selected = vm.newFolderColor === hex;
-                  return (
-                    <Pressable
-                      key={hex}
-                      onPress={() => vm.setNewFolderColor(hex)}
-                      style={[
-                        styles.colorCircle,
-                        { backgroundColor: hex },
-                        selected && styles.colorCircleSelected,
-                      ]}
-                    >
-                      {selected ? (
-                        <AppIcon name="check" size={16} color="#FFFFFF" />
-                      ) : null}
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-
-            {vm.modalError ? (
-              <Text style={styles.errorBannerText}>{vm.modalError}</Text>
-            ) : null}
-
-            <View style={styles.modalFooter}>
-              <Pressable
-                onPress={() => vm.setCreateModalOpen(false)}
-                style={({ pressed }) => [
-                  styles.modalBtnCancel,
-                  pressed && styles.cardPressed,
-                ]}
-              >
-                <Text style={styles.modalBtnCancelText}>Cancel</Text>
-              </Pressable>
-              <Pressable
-                disabled={vm.isSaving}
-                onPress={() => void vm.handleCreateFolder()}
-                style={({ pressed }) => [
-                  styles.modalBtnPrimary,
-                  pressed && styles.primaryActionPressed,
-                ]}
-              >
-                <Text style={styles.modalBtnPrimaryText}>
-                  {vm.isSaving ? 'Creating...' : 'Create'}
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+      {/* New Folder Sheet */}
+      <NewFolderSheet vm={vm} />
 
       {/* Folder Actions Menu Modal */}
       <Modal
