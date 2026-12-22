@@ -1,16 +1,14 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Menu } from 'lucide-react-native';
 
+import { usePreferences } from '../context/PreferencesContext';
 import type { DashboardCounts } from '../logic/dashboard/dashboardCounts';
-import type { getDashboardStyles } from '../styles/dashboard.styles';
-import { AppIcon } from './AppIcon';
-
-type DashboardStyles = ReturnType<typeof getDashboardStyles>;
+import { scaleFontSize } from '../styles/theme';
 
 export type DashboardHeroProps = {
   greeting: string;
   dateLabel: string;
   counts: DashboardCounts;
-  styles: DashboardStyles;
   onOpenSidebar: () => void;
   onOpenVault: () => void;
   onOpenNotes: () => void;
@@ -21,12 +19,14 @@ export function DashboardHero({
   greeting,
   dateLabel,
   counts,
-  styles,
   onOpenSidebar,
   onOpenNotes,
   onOpenTasks,
   onOpenVault,
 }: DashboardHeroProps) {
+  const { palette, isDark, preferences } = usePreferences();
+  const size = (v: number) => scaleFontSize(v, preferences.largeText);
+  const btnBg = isDark ? '#1D162B' : '#FFFFFF';
   const metrics = [
     { label: 'Credentials', value: counts.vaultItems, onPress: onOpenVault },
     { label: 'Notes', value: counts.savedNotes, onPress: onOpenNotes },
@@ -34,34 +34,40 @@ export function DashboardHero({
   ];
 
   return (
-    <View style={styles.heroCard}>
-      <View style={styles.heroTopRow}>
+    <View style={styles.wrap}>
+      <View style={styles.topRow}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Open sidebar menu"
           hitSlop={8}
           onPress={onOpenSidebar}
           style={({ pressed }) => [
-            styles.heroMenuBtn,
+            styles.menuBtn,
+            { backgroundColor: btnBg, borderColor: palette.border },
             pressed && styles.pressed,
           ]}
         >
-          <AppIcon name="menu" color="#FFFFFF" size={22} />
+          <Menu size={20} color={palette.text} strokeWidth={2.1} />
         </Pressable>
 
-        <Text style={styles.heroDateText}>{dateLabel}</Text>
-      </View>
-
-      <View style={styles.heroGreetingWrap}>
-        <Text accessibilityRole="header" style={styles.greetingTitle}>
-          {greeting}
-        </Text>
-        <Text style={styles.greetingSubtitle}>
-          Your Life OS summary at a glance.
+        <Text style={[styles.dateText, { color: palette.muted, fontSize: size(13) }]}>
+          {dateLabel}
         </Text>
       </View>
 
-      <View style={styles.totalsStrip}>
+      <Text
+        accessibilityRole="header"
+        style={[styles.greeting, { color: palette.text, fontSize: size(30) }]}
+      >
+        {greeting}
+      </Text>
+
+      <View
+        style={[
+          styles.metricsBar,
+          { backgroundColor: palette.surface, borderColor: palette.border },
+        ]}
+      >
         {metrics.map((metric, idx) => (
           <Pressable
             key={metric.label}
@@ -69,13 +75,18 @@ export function DashboardHero({
             accessibilityLabel={`${metric.value} ${metric.label}`}
             onPress={metric.onPress}
             style={({ pressed }) => [
-              styles.totalCell,
-              idx > 0 && styles.totalCellBorder,
+              styles.metricCell,
+              idx > 0 && { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: palette.border },
               pressed && styles.pressed,
             ]}
           >
-            <Text style={styles.totalCount}>{metric.value}</Text>
-            <Text style={styles.totalLabel} numberOfLines={1}>
+            <Text style={[styles.metricValue, { color: palette.text, fontSize: size(18) }]}>
+              {metric.value}
+            </Text>
+            <Text
+              style={[styles.metricLabel, { color: palette.muted, fontSize: size(11) }]}
+              numberOfLines={1}
+            >
               {metric.label}
             </Text>
           </Pressable>
@@ -84,3 +95,22 @@ export function DashboardHero({
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  wrap: { gap: 14 },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  menuBtn: {
+    width: 40, height: 40, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  dateText: { fontWeight: '600' },
+  greeting: { fontWeight: '800', letterSpacing: -0.7, marginTop: -2 },
+  metricsBar: {
+    flexDirection: 'row', borderRadius: 16, borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+  },
+  metricCell: { flex: 1, alignItems: 'center', paddingVertical: 12, gap: 2 },
+  metricValue: { fontWeight: '800', fontVariant: ['tabular-nums'] },
+  metricLabel: { fontWeight: '600' },
+  pressed: { opacity: 0.72 },
+});
