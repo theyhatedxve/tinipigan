@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { getNoteEditorStyles } from './noteEditor.styles';
 import { getNoteModalStyles } from './noteModals.styles';
-import { colors, scaleFontSize, type ThemeColors } from './theme';
+import { scaleFontSize, type ThemeColors } from './theme';
 
 export function getNotesStyles(
   palette: ThemeColors,
@@ -186,5 +186,3 @@ export function getNotesStyles(
     ...getNoteEditorStyles(palette, isDark, largeText),
   };
 }
-
-export const notesStyles = getNotesStyles(colors, false, false);

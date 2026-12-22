@@ -6,8 +6,6 @@ export type ScheduleFrequency = 'daily' | 'twice_daily' | 'weekly';
 
 export type DoseOccurrenceStatus = 'scheduled' | 'taken' | 'skipped' | 'missed';
 
-export type DoseEventAction = 'taken' | 'skipped' | 'snoozed' | 'corrected';
-
 export type StockMovementType = 'restock' | 'consumed' | 'correction' | 'discarded';
 
 export const MAX_SCHEDULE_EXPAND_DAYS = 31;
@@ -177,18 +175,6 @@ export function expandScheduleOccurrences(params: {
   }
 
   return ok(Array.from(new Set(occurrences)).sort((a, b) => a - b));
-}
-
-export function computeRemainingStockUnits(
-  changeUnitsList: readonly number[]
-): number {
-  let total = 0;
-  for (const delta of changeUnitsList) {
-    if (Number.isSafeInteger(delta)) {
-      total += delta;
-    }
-  }
-  return total;
 }
 
 export function isRefillLow(

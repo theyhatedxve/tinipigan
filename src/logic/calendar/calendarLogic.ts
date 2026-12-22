@@ -5,8 +5,6 @@ export const MAX_EVENT_TITLE_LENGTH = 200;
 export const MAX_EVENT_LOCATION_LENGTH = 200;
 export const MAX_EVENT_DESCRIPTION_LENGTH = 2_000;
 
-export type CalendarFilter = 'upcoming' | 'today' | 'all' | 'past';
-
 export type ReminderOffsetChoice = {
   label: string;
   minutes: number | null;
@@ -19,18 +17,6 @@ export const REMINDER_OFFSET_CHOICES: ReminderOffsetChoice[] = [
   { label: '30m before', minutes: 30 },
   { label: '1h before', minutes: 60 },
 ];
-
-export type CalendarEventSummary = {
-  id: string;
-  title: string;
-  description: string | null;
-  locationText: string | null;
-  startAt: number;
-  endAt: number;
-  timezone: string;
-  allDay: boolean;
-  reminderOffsetMinutes: number | null;
-};
 
 export type CalendarEventDetail = {
   id: string;
@@ -186,69 +172,6 @@ export function computeEventReminderFireTime(
   }
 
   return startAt - offsetMinutes * 60_000;
-}
-
-export function formatEventScheduleLabel(
-  startAt: number,
-  endAt: number,
-  allDay: boolean
-): string {
-  const start = new Date(startAt);
-  const end = new Date(endAt);
-
-  const startDayLabel = start.toLocaleDateString(undefined, {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  });
-
-  const sameDay =
-    start.getFullYear() === end.getFullYear() &&
-    start.getMonth() === end.getMonth() &&
-    start.getDate() === end.getDate();
-
-  if (allDay) {
-    if (sameDay) return `${startDayLabel} · All day`;
-    const endDayLabel = end.toLocaleDateString(undefined, {
-      month: 'short',
-      day: 'numeric',
-    });
-    return `${startDayLabel} – ${endDayLabel} · All day`;
-  }
-
-  const startClock = formatTimeInput(startAt);
-  const endClock = formatTimeInput(endAt);
-
-  if (sameDay) {
-    return `${startDayLabel} · ${startClock} – ${endClock}`;
-  }
-
-  const endDayLabel = end.toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-  });
-  return `${startDayLabel} ${startClock} – ${endDayLabel} ${endClock}`;
-}
-
-export function formatReminderBadge(offsetMinutes: number | null): string | null {
-  if (offsetMinutes === null) return null;
-  if (offsetMinutes === 0) return 'Reminder at start';
-  if (offsetMinutes === 60) return 'Reminder 1h before';
-  return `Reminder ${offsetMinutes}m before`;
-}
-
-export function isEventOnToday(
-  startAt: number,
-  endAt: number,
-  now: number = Date.now()
-): boolean {
-  const todayStart = new Date(now);
-  todayStart.setHours(0, 0, 0, 0);
-
-  const todayEnd = new Date(now);
-  todayEnd.setHours(23, 59, 59, 999);
-
-  return startAt <= todayEnd.getTime() && endAt >= todayStart.getTime();
 }
 
 export function confirmEventDelete(eventTitle: string, onConfirm: () => void) {

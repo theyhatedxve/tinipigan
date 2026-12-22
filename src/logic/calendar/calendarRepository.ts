@@ -13,7 +13,6 @@ import {
   MAX_EVENT_LOCATION_LENGTH,
   MAX_EVENT_TITLE_LENGTH,
   type CalendarEventDetail,
-  type CalendarEventSummary,
 } from './calendarLogic';
 
 type EventSummaryRow = {
@@ -43,50 +42,6 @@ export type SaveCalendarEventOutput = {
   id: string;
   reminderWarning?: string;
 };
-
-export async function listCalendarEvents(): Promise<
-  ActionResult<CalendarEventSummary[]>
-> {
-  const db = getActiveDatabase();
-  if (!db) return fail('Database is locked.');
-
-  try {
-    const rows = await db.getAllAsync<EventSummaryRow>(
-      `SELECT
-         e.id,
-         e.title,
-         e.description,
-         e.location_text,
-         e.start_at,
-         e.end_at,
-         e.timezone,
-         e.all_day,
-         (SELECT r.offset_minutes FROM event_reminders r
-          WHERE r.event_id = e.id AND r.deleted_at IS NULL AND r.enabled = 1
-          ORDER BY r.offset_minutes ASC LIMIT 1) AS reminder_offset
-       FROM calendar_events e
-       WHERE e.deleted_at IS NULL
-       ORDER BY e.start_at ASC, e.created_at ASC;`
-    );
-
-    return ok(
-      rows.map((row) => ({
-        id: row.id,
-        title: row.title,
-        description: row.description,
-        locationText: row.location_text,
-        startAt: row.start_at,
-        endAt: row.end_at,
-        timezone: row.timezone,
-        allDay: row.all_day === 1,
-        reminderOffsetMinutes:
-          row.reminder_offset === null ? null : Number(row.reminder_offset),
-      }))
-    );
-  } catch {
-    return fail('Could not load calendar events.');
-  }
-}
 
 export async function getCalendarEventDetail(
   id: string

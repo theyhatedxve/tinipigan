@@ -74,26 +74,6 @@ export function parseBudgetSelection(
   });
 }
 
-export function parsePercentage(
-  input: string
-): ActionResult<number> {
-  const value = input.trim() || '0';
-
-  if (!/^\d{1,3}(?:\.\d{1,2})?$/.test(value)) {
-    return fail('Use percentages with at most two decimal places.');
-  }
-
-  const [whole = '0', fraction = ''] = value.split('.');
-  const basisPoints =
-    Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
-
-  if (basisPoints > 10_000) {
-    return fail('A percentage cannot exceed 100%.');
-  }
-
-  return ok(basisPoints);
-}
-
 export function buildBudgetChange(
   change: BudgetChange
 ): ActionResult<AllocationLine[]> {

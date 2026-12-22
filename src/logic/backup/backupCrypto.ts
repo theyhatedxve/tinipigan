@@ -14,7 +14,6 @@ import {
   type BackupArchiveHeader,
   type BackupArchiveV1,
   type BackupPayload,
-  type BackupPreview,
 } from './backupFormat';
 
 export const BACKUP_PBKDF2_ITERATIONS = 100_000;
@@ -143,29 +142,4 @@ export async function decryptAndValidateBackup(
   } finally {
     key?.fill(0);
   }
-}
-
-export async function previewEncryptedBackup(
-  rawArchive: unknown,
-  passphrase: string,
-  maxSupportedSchemaVersion: number
-): Promise<ActionResult<BackupPreview>> {
-  const result = await decryptAndValidateBackup(
-    rawArchive,
-    passphrase,
-    maxSupportedSchemaVersion
-  );
-  if (!result.ok) return result;
-
-  const tableCounts: Record<string, number> = {};
-  for (const [tableName, rows] of Object.entries(result.data.tables)) {
-    tableCounts[tableName] = Array.isArray(rows) ? rows.length : 0;
-  }
-
-  return ok({
-    formatVersion: BACKUP_FORMAT_VERSION,
-    schemaVersion: result.data.schemaVersion,
-    exportedAt: result.data.exportedAt,
-    tableCounts,
-  });
 }

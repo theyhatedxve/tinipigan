@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 import { getTaskEditorStyles } from './taskEditor.styles';
 import { getTaskListStyles } from './taskList.styles';
 import { getTaskModalStyles } from './taskModal.styles';
-import { colors, scaleFontSize, type ThemeColors } from './theme';
+import { scaleFontSize, type ThemeColors } from './theme';
 
 export function getTasksStyles(
   palette: ThemeColors,
@@ -173,5 +173,3 @@ export function getTasksStyles(
     ...getTaskEditorStyles(palette, largeText),
   };
 }
-
-export const tasksStyles = getTasksStyles(colors, false, false);

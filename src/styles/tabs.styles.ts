@@ -1,6 +1,5 @@
 import { StyleSheet } from 'react-native';
 import {
-  colors,
   scaleFontSize,
   typography,
   type ThemeColors,
@@ -113,5 +112,3 @@ export function getTabsStyles(
     },
   });
 }
-
-export const tabsStyles = getTabsStyles(colors, false, 0, false);

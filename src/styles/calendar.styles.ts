@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 import { getCalendarDayModalStyles } from './calendarDayModal.styles';
 import { getCalendarEditorStyles } from './calendarEditor.styles';
 import { getCalendarViewStyles } from './calendarViews.styles';
-import { colors, scaleFontSize, type ThemeColors } from './theme';
+import { scaleFontSize, type ThemeColors } from './theme';
 
 export function getCalendarStyles(
   palette: ThemeColors,
@@ -275,5 +275,3 @@ export function getCalendarStyles(
     ...getCalendarEditorStyles(palette, isDark, largeText),
   };
 }
-
-export const calendarStyles = getCalendarStyles(colors, false, false);
