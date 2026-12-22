@@ -14,34 +14,23 @@ export function getMascotStyles(
   bottomInset: number
 ) {
   return StyleSheet.create({
-    fab: {
+    peekButton: {
       position: 'absolute',
-      right: spacing.lg,
-      bottom: Math.max(bottomInset, spacing.sm) + 74,
-      width: 56,
-      height: 56,
-      borderRadius: 28,
-      backgroundColor: palette.surface,
-      borderWidth: 2,
-      borderColor: palette.primary,
-      alignItems: 'center',
+      right: -2,
+      bottom: Math.max(bottomInset, spacing.sm) + 84,
+      width: 78,
+      height: 92,
+      backgroundColor: 'transparent',
+      alignItems: 'flex-end',
       justifyContent: 'center',
-      shadowColor: '#000',
-      shadowOpacity: 0.18,
-      shadowRadius: 8,
-      shadowOffset: { width: 0, height: 3 },
-      elevation: 6,
       zIndex: 50,
     },
-    fabDot: {
-      position: 'absolute',
-      top: 2,
-      right: 2,
-      width: 11,
-      height: 11,
-      borderRadius: 6,
-      borderWidth: 2,
-      borderColor: palette.surface,
+    peekButtonPressed: {
+      transform: [{ translateX: -6 }, { scale: 1.04 }],
+    },
+    peekImage: {
+      width: 78,
+      height: 92,
     },
     backdrop: {
       flex: 1,

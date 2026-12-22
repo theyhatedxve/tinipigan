@@ -6,6 +6,7 @@ import type { ImageSourcePropType } from 'react-native';
 import type { MascotMood } from './mascotTypes';
 
 export const MASCOT_IMAGES = {
+  peekRight: require('../../../assets/Mascot/Tinipigan-peek-right.png') as ImageSourcePropType,
   welcome: require('../../../assets/Mascot/welcome.png') as ImageSourcePropType,
   celebrate: require('../../../assets/Mascot/celebrate.png') as ImageSourcePropType,
   planning: require('../../../assets/Mascot/planning.png') as ImageSourcePropType,
