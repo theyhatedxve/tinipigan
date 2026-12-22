@@ -1,5 +1,4 @@
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   Text,
@@ -12,6 +11,7 @@ import { AppIcon } from '../components/AppIcon';
 import { CashflowFormSheet } from '../components/CashflowFormSheet';
 import { CashflowPreviewSheet } from '../components/CashflowPreviewSheet';
 import { IncomeAreaChart } from '../components/IncomeAreaChart';
+import { SkeletonListCard } from '../components/LoadingSkeleton';
 import { usePreferences } from '../context/PreferencesContext';
 import {
   EXPENSE_CATEGORIES,
@@ -197,9 +197,7 @@ export function CashflowTrackerScreen({ kind }: { kind: CashflowKind }) {
 
           <View style={styles.listCard}>
             {vm.isLoading ? (
-              <View style={styles.emptyBox}>
-                <ActivityIndicator color={palette.primary} />
-              </View>
+              <SkeletonListCard rows={4} />
             ) : vm.records.length === 0 ? (
               <View style={styles.emptyBox}>
                 <AppIcon

@@ -7,6 +7,8 @@ import {
 } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
+import { ThemeTransitionOverlay } from '../components/ThemeTransitionOverlay';
+
 import {
   DEFAULT_APP_PREFERENCES,
   loadAppPreferences,
@@ -121,6 +123,10 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       }}
     >
       {children}
+      <ThemeTransitionOverlay
+        isDark={isDark}
+        reduceMotion={preferences.reduceMotion}
+      />
     </PreferencesContext.Provider>
   );
 }

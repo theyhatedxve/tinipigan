@@ -1,9 +1,10 @@
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon } from '../components/AppIcon';
 import { FolderCollection } from '../components/FolderCollection';
 import { FolderModals } from '../components/FolderModals';
+import { SkeletonGrid, SkeletonListCard } from '../components/LoadingSkeleton';
 import { usePreferences } from '../context/PreferencesContext';
 import { useFolders } from '../logic/folders/useFolders';
 import { getFoldersStyles } from '../styles/folders.styles';
@@ -147,9 +148,7 @@ export function FoldersScreen() {
         ) : null}
 
         {vm.isLoading ? (
-          <View style={styles.centerState}>
-            <ActivityIndicator color={palette.primary} size="large" />
-          </View>
+          vm.viewMode === 'grid' ? <SkeletonGrid count={6} /> : <SkeletonListCard rows={5} />
         ) : vm.folders.length === 0 ? (
           <View style={styles.emptyCard}>
             <Text style={styles.emptyTitle}>

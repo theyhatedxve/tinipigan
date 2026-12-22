@@ -1,6 +1,5 @@
 import { router } from 'expo-router';
 import {
-  ActivityIndicator,
   Pressable,
   StyleSheet,
   Text,
@@ -12,6 +11,7 @@ import { Star } from 'lucide-react-native';
 import { AppIcon } from '../components/AppIcon';
 import { FavoritesCollection } from '../components/FavoritesCollection';
 import { FavoritesModals } from '../components/FavoritesModals';
+import { SkeletonGrid, SkeletonListCard } from '../components/LoadingSkeleton';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import {
@@ -156,7 +156,7 @@ function UnlockedFavoritesScreen() {
         ) : null}
 
         {vm.busy ? (
-          <ActivityIndicator color={palette.primary} size="large" style={styles.loader} />
+          vm.viewMode === 'grid' ? <SkeletonGrid count={4} /> : <SkeletonListCard rows={4} />
         ) : activeCount === 0 ? (
           <View style={[styles.emptyCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
             <View style={[styles.emptyIcon, { backgroundColor: isDark ? '#2A1D42' : '#F2EAFF' }]}>

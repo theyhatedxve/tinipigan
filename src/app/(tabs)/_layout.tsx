@@ -6,7 +6,7 @@ import { usePreferences } from '../../context/PreferencesContext';
 import { TAB_SCREENS } from '../../logic/navigation/tabItems';
 
 export default function TabsLayout() {
-  const { palette } = usePreferences();
+  const { palette, preferences } = usePreferences();
 
   return (
     <View style={{ flex: 1, backgroundColor: palette.background }}>
@@ -14,6 +14,7 @@ export default function TabsLayout() {
         tabBar={(props) => <FloatingTabBar {...props} />}
         screenOptions={{
           headerShown: false,
+          animation: preferences.reduceMotion ? 'none' : 'fade',
           sceneStyle: { backgroundColor: palette.background },
         }}
       >
