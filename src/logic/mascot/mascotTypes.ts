@@ -164,6 +164,19 @@ export type MascotParseResult =
     }
   | {
       kind: 'query_expenses_today';
+    }
+  | {
+      kind: 'query_balances';
+      raw: string;
+    }
+  | {
+      kind: 'query_tasks';
+    }
+  | {
+      kind: 'query_meds';
+    }
+  | {
+      kind: 'query_budget';
     };
 
 export type MascotEngine = {

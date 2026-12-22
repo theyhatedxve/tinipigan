@@ -79,7 +79,9 @@ export function parseTransferIntent(
   if (!isCashout && !isTransfer) return null;
 
   const money = extractMoneyMinor(raw, context.currencyCode);
-  const mentioned = findWalletsInOrder(raw, context.wallets);
+  // Strip cash-out verb phrase first so "cash" in "cash out" is never matched as the Cash wallet.
+  const searchText = isCashout ? raw.replace(CASHOUT_RE, ' ') : raw;
+  const mentioned = findWalletsInOrder(searchText, context.wallets);
 
   if (isCashout) {
     const fromWallet = mentioned[0];

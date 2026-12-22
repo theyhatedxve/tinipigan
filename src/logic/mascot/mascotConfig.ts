@@ -101,13 +101,13 @@ export const MASCOT_SECONDARY_ACTIONS: readonly MascotQuickAction[] = [
 ];
 
 export const MASCOT_HELP_TEXT =
-  'Try commands like:\n' +
-  '• "Can I afford 500 for shoes?"\n' +
-  '• "Spent 250 on lunch from GCash"\n' +
-  '• "Received 5000 salary to BDO"\n' +
-  '• "Transfer 500 from GCash to Cash"\n' +
-  '• "Budget 3000 for Food"\n' +
-  '• "Note: Dentist appointment Friday"\n' +
-  '• "Remind me to pay bills tomorrow 9am"\n' +
-  '• "Took my vitamin" or "Add medicine Vitamin C 8am"\n' +
-  '• "Save to vault GitHub user: me pass: secret"';
+  'Try asking:\n' +
+  '• "What\'s my balance?" / "GCash balance"\n' +
+  '• "Summarize my expenses today"\n' +
+  '• "How\'s my budget?" / "Can I afford 500?"\n' +
+  '• "I ate fishball for 40 pesos"\n' +
+  '• "Transfer 100 cash to GCash" / "Cash out 200 GCash"\n' +
+  '• "My tasks" / "Remind me to pay bills 9am"\n' +
+  '• "Meds today" / "Took my vitamin"\n' +
+  '• "Note: Buy groceries"\n' +
+  '• "Add to my vault: me@email.com pass: secret"';

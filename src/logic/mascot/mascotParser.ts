@@ -83,6 +83,39 @@ export function createHybridMascotEngine(): MascotEngine {
         return parseVaultCommand(raw);
       }
 
+      if (
+        /\b(my balance|wallet balance|total balance|how much money|check balance|balance of)\b/.test(
+          lower
+        ) ||
+        /\bbalance\b\??$/.test(lower)
+      ) {
+        return { kind: 'query_balances', raw };
+      }
+
+      if (
+        /\b(my tasks|pending tasks|open tasks|tasks due|todo list|to-?do list|what.*tasks)\b/.test(
+          lower
+        )
+      ) {
+        return { kind: 'query_tasks' };
+      }
+
+      if (
+        /\b(meds today|medicine today|my medicine|my meds|pills? left|doses? today|what medicine|what meds)\b/.test(
+          lower
+        )
+      ) {
+        return { kind: 'query_meds' };
+      }
+
+      if (
+        /\b(budget status|remaining budget|budget summary|how'?s my budget|my budget|check budget)\b/.test(
+          lower
+        )
+      ) {
+        return { kind: 'query_budget' };
+      }
+
       if (/^(note|add note|save note|jot down)\b/i.test(lower)) {
         const content = raw
           .replace(/^(add note|save note|jot down|note)\s*:?\s*/i, '')

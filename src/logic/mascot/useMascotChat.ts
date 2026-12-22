@@ -5,6 +5,12 @@ import { evaluateAffordability } from './mascotAfford';
 import { MASCOT_CONFIG } from './mascotConfig';
 import { summarizeTodayExpenses } from './mascotExpenseSummary';
 import { createHybridMascotEngine } from './mascotParser';
+import {
+  queryBudgetStatus,
+  queryOpenTasks,
+  queryTodayMeds,
+  queryWalletBalances,
+} from './mascotQueries';
 import { executeMascotDraft, loadMascotContext } from './mascotTools';
 import type {
   ChatMessage,
@@ -60,12 +66,27 @@ export function useMascotChat(engineOverride?: MascotEngine) {
           createdAt: Date.now(),
         };
 
-        if (parsed.kind === 'query_afford' || parsed.kind === 'query_expenses_today') {
+        if (
+          parsed.kind === 'query_afford' ||
+          parsed.kind === 'query_expenses_today' ||
+          parsed.kind === 'query_balances' ||
+          parsed.kind === 'query_tasks' ||
+          parsed.kind === 'query_meds' ||
+          parsed.kind === 'query_budget'
+        ) {
           setPendingSlot(null);
           const answer =
             parsed.kind === 'query_afford'
               ? await evaluateAffordability(parsed)
-              : await summarizeTodayExpenses();
+              : parsed.kind === 'query_expenses_today'
+                ? await summarizeTodayExpenses()
+                : parsed.kind === 'query_balances'
+                  ? await queryWalletBalances(parsed.raw)
+                  : parsed.kind === 'query_tasks'
+                    ? await queryOpenTasks()
+                    : parsed.kind === 'query_meds'
+                      ? await queryTodayMeds()
+                      : await queryBudgetStatus();
           const assistantMessage: ChatMessage = {
             id: createRecordId(),
             role: 'assistant',
