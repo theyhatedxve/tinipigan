@@ -21,6 +21,7 @@ import { AppIcon } from '../components/AppIcon';
 import { FinanceQuickCashflowSheet } from '../components/FinanceQuickCashflowSheets';
 import { FinanceSavingsGoalsSection } from '../components/FinanceSavingsGoalsSection';
 import { ReceiptScanSheet } from '../components/ReceiptScanSheet';
+import { TransferFundsSheet } from '../components/TransferFundsSheet';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import {
@@ -1633,6 +1634,7 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
     'income' | 'expense' | null
   >(null);
   const [receiptOpen, setReceiptOpen] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
   const [qAmount, setQAmount] = useState('');
   const [qCategory, setQCategory] = useState<string>(EXPENSE_CATEGORIES[0]);
   const [qWalletId, setQWalletId] = useState('');
@@ -1657,6 +1659,10 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
     }
     if (kind === 'receipt') {
       setReceiptOpen(true);
+      return;
+    }
+    if (kind === 'transfer') {
+      setTransferOpen(true);
       return;
     }
     setQSource('');
@@ -2124,6 +2130,18 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
             currencyCode={primaryCurrency}
             wallets={activeWallets}
             onClose={() => setReceiptOpen(false)}
+            onSaved={() => {
+              setRefreshTick((t) => t + 1);
+              finance.retry();
+            }}
+          />
+
+          {/* Transfer Funds Bottom Sheet */}
+          <TransferFundsSheet
+            visible={transferOpen}
+            wallets={activeWallets}
+            defaultCurrency={primaryCurrency}
+            onClose={() => setTransferOpen(false)}
             onSaved={() => {
               setRefreshTick((t) => t + 1);
               finance.retry();
