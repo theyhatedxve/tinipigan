@@ -5,6 +5,9 @@ const expoConfig = require('eslint-config-expo/flat');
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['dist/*'],
+    ignores: [
+      'dist/*', 'desktop/dist/**', 'desktop/out/**', 'desktop/.npm-cache/**',
+      'desktop/tauri/dist/**', 'desktop/tauri/src-tauri/target/**',
+    ],
   },
 ]);

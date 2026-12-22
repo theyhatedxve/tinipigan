@@ -8,6 +8,10 @@ node_modules/
 dist/
 web-build/
 expo-env.d.ts
+/desktop/out/
+/desktop/.npm-cache/
+/desktop/tauri/src-tauri/target/
+/desktop/tauri/src-tauri/gen/
 
 # Native
 .kotlin/

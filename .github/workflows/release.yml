@@ -1,0 +1,146 @@
+name: Tinipigan release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tinipigan-release
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: Check the shared release version
+        run: node scripts/release-version.cjs check "$GITHUB_REF_NAME"
+
+  android:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+
+      - name: Build the signed Android APK
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [[ -z "$EXPO_TOKEN" ]]; then
+            echo 'Add an EXPO_TOKEN repository secret for the Tinipigan EAS project.' >&2
+            exit 1
+          fi
+          npx --yes eas-cli@28.5.0 build --platform android --profile production \
+            --non-interactive --wait --json > "$RUNNER_TEMP/eas-build.json"
+          url=$(jq -er '.[0] | select(.status == "FINISHED") | .artifacts |
+            (.applicationArchiveUrl // .buildUrl) | select(type == "string" and startswith("https://"))' \
+            "$RUNNER_TEMP/eas-build.json")
+          mkdir -p release
+          curl --fail --location --retry 3 "$url" --output "release/Tinipigan-Android-$GITHUB_REF_NAME.apk"
+
+      - name: Check compatibility with the published Android APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir "$RUNNER_TEMP/previous"
+          previous=("$RUNNER_TEMP"/previous/*.apk)
+          if [[ ${#previous[@]} != 1 || ! -f "${previous[0]}" ]]; then
+            echo 'The latest release must have one Android APK for the upgrade check.' >&2
+            exit 1
+          fi
+          package=$(jq -er '.expo.android.package' app.json)
+          code=$(jq -er '.expo.android.versionCode' app.json)
+          bash scripts/check-android-release.sh "${previous[0]}" "release/Tinipigan-Android-$GITHUB_REF_NAME.apk" \
+            "$package" "${GITHUB_REF_NAME#v}" "$code"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tinipigan-android
+          path: release/*.apk
+          if-no-files-found: error
+
+  windows:
+    needs: validate
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: desktop/tauri/package-lock.json
+
+      - name: Configure the Rust toolchain and OpenSSL build prerequisites
+        shell: pwsh
+        run: |
+          rustup toolchain install stable --profile minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup default stable
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $perl = 'C:\Strawberry\perl\bin\perl.exe'
+          if (-not (Test-Path -LiteralPath $perl)) {
+            choco install strawberryperl --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          (Resolve-Path -LiteralPath $perl).Path | ForEach-Object { "OPENSSL_SRC_PERL=$_" >> $env:GITHUB_ENV }
+
+      - run: npm --prefix desktop/tauri ci
+      - run: npm run desktop:build
+      - run: cargo test --locked --release --target x86_64-pc-windows-msvc --features tauri/custom-protocol --manifest-path desktop/tauri/src-tauri/Cargo.toml
+
+      - name: Check encrypted storage in the packaged app
+        shell: pwsh
+        run: |
+          $app = (Resolve-Path 'desktop/tauri/src-tauri/target/x86_64-pc-windows-msvc/release/tinipigan.exe').Path
+          $check = Start-Process -FilePath $app -ArgumentList '--verify-storage' -WindowStyle Hidden -Wait -PassThru
+          if ($check.ExitCode -ne 0) { throw "Packaged storage check failed ($($check.ExitCode))." }
+
+      - name: Stage the Windows installer
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME.Substring(1)
+          $installer = "desktop/tauri/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/Tinipigan_${version}_x64-setup.exe"
+          New-Item -ItemType Directory -Path release | Out-Null
+          Copy-Item -LiteralPath $installer -Destination "release/Tinipigan-Windows-x64-${env:GITHUB_REF_NAME}-Setup.exe" -ErrorAction Stop
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tinipigan-windows
+          path: release/*.exe
+          if-no-files-found: error
+
+  publish:
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: tinipigan-*
+          path: release
+          merge-multiple: true
+
+      - name: Publish both installers together
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            "release/Tinipigan-Android-$GITHUB_REF_NAME.apk" \
+            "release/Tinipigan-Windows-x64-$GITHUB_REF_NAME-Setup.exe" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "Tinipigan $GITHUB_REF_NAME" --generate-notes

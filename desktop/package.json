@@ -1,0 +1,24 @@
+{
+  "name": "tinipigan-desktop",
+  "productName": "Tinipigan",
+  "version": "1.6.0",
+  "description": "Tinipigan for Windows",
+  "author": "Tinipigan",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "build:web": "npm --prefix tauri run build",
+    "start": "npm --prefix .. run desktop:dev",
+    "package": "npm --prefix tauri run tauri -- build --no-bundle --target x86_64-pc-windows-msvc -- --locked",
+    "make": "npm --prefix .. run desktop:build"
+  },
+  "dependencies": {
+    "better-sqlite3-multiple-ciphers": "13.2.0",
+    "electron-squirrel-startup": "1.0.1"
+  },
+  "devDependencies": {
+    "@electron-forge/cli": "8.1.2",
+    "@electron-forge/maker-squirrel": "8.1.2",
+    "electron": "45.8.2"
+  }
+}
