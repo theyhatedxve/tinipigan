@@ -4,7 +4,6 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import {
   Alert,
-  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -19,6 +18,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon, type AppIconName } from '../components/AppIcon';
 import { SettingsAboutSection } from '../components/SettingsAboutSection';
+import { SettingsAccountSection } from '../components/SettingsAccountSection';
 import { SettingsAppearanceSection } from '../components/SettingsAppearanceSection';
 import { SettingsDataSection } from '../components/SettingsDataSection';
 import { SettingsHub } from '../components/SettingsHub';
@@ -77,16 +77,6 @@ const SECTION_META: Record<
     icon: 'notes',
   },
 };
-
-const AVATAR_COLORS = [
-  '#7525D8',
-  '#2563EB',
-  '#0891B2',
-  '#16A34A',
-  '#D97706',
-  '#DB2777',
-  '#3F3F46',
-] as const;
 
 function computeInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -371,167 +361,13 @@ export function SettingsScreen({ section }: { section?: SettingsSection } = {}) 
 
         {/* 1. ACCOUNT */}
         {activeTab === 'account' ? (
-          <View style={styles.card}>
-            <View style={styles.cardRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.rowTitle}>Profile picture</Text>
-                <Text style={styles.rowSub}>
-                  Shown in the sidebar and Settings. Stored only on this device.
-                </Text>
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Change profile picture"
-                onPress={() => void handlePickAvatarPhoto()}
-                style={({ pressed }) => [
-                  styles.avatarCircle,
-                  {
-                    backgroundColor: preferences.avatarColor,
-                    overflow: 'hidden',
-                  },
-                  pressed && styles.pressed,
-                ]}
-              >
-                {preferences.avatarUri ? (
-                  <Image
-                    source={{ uri: preferences.avatarUri }}
-                    style={{ width: '100%', height: '100%' }}
-                    resizeMode="cover"
-                  />
-                ) : (
-                  <Text style={styles.avatarText}>
-                    {preferences.avatarInitials}
-                  </Text>
-                )}
-              </Pressable>
-            </View>
-
-            <View style={styles.chipRow}>
-              <Pressable
-                onPress={() => void handlePickAvatarPhoto()}
-                style={({ pressed }) => [
-                  styles.secondaryBtn,
-                  { flex: 1 },
-                  pressed && styles.pressed,
-                ]}
-              >
-                <AppIcon name="pencil" size={14} color={palette.primary} />
-                <Text style={styles.secondaryBtnText}>Choose photo</Text>
-              </Pressable>
-              {preferences.avatarUri ? (
-                <Pressable
-                  onPress={() => void handleRemoveAvatarPhoto()}
-                  style={({ pressed }) => [
-                    styles.secondaryBtn,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <AppIcon name="trash" size={14} color={palette.danger} />
-                  <Text
-                    style={[
-                      styles.secondaryBtnText,
-                      { color: palette.danger },
-                    ]}
-                  >
-                    Remove
-                  </Text>
-                </Pressable>
-              ) : null}
-            </View>
-
-            <View style={styles.avatarSwatchRow}>
-              {AVATAR_COLORS.map((hex) => {
-                const selected =
-                  !preferences.avatarUri && preferences.avatarColor === hex;
-                return (
-                  <Pressable
-                    key={hex}
-                    onPress={() =>
-                      void updatePreferences({
-                        avatarColor: hex,
-                        avatarUri: null,
-                      })
-                    }
-                    style={[
-                      styles.avatarSwatch,
-                      { backgroundColor: hex },
-                      selected && styles.avatarSwatchActive,
-                    ]}
-                  >
-                    {selected ? (
-                      <AppIcon name="check" size={15} color="#FFFFFF" />
-                    ) : null}
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            <View style={[styles.cardDivider, { gap: 10 }]}>
-              <View>
-                <Text style={styles.rowTitle}>Display name</Text>
-                <Text style={styles.rowSub}>
-                  Used in the sidebar and dashboard greeting.
-                </Text>
-              </View>
-              <TextInput
-                value={nameDraft}
-                onChangeText={setNameDraft}
-                placeholder="Your name"
-                placeholderTextColor={palette.muted}
-                style={styles.input}
-                maxLength={40}
-              />
-              <Pressable
-                onPress={() => void handleSaveDisplayName()}
-                style={({ pressed }) => [
-                  styles.primaryBtn,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text style={styles.primaryBtnText}>Save profile</Text>
-              </Pressable>
-            </View>
-
-            <View style={styles.previewCard}>
-              <View
-                style={[
-                  styles.avatarCircle,
-                  {
-                    backgroundColor: preferences.avatarColor,
-                    overflow: 'hidden',
-                  },
-                ]}
-              >
-                {preferences.avatarUri ? (
-                  <Image
-                    source={{ uri: preferences.avatarUri }}
-                    style={{ width: '100%', height: '100%' }}
-                    resizeMode="cover"
-                  />
-                ) : (
-                  <Text style={styles.avatarText}>
-                    {computeInitials(nameDraft || preferences.displayName)}
-                  </Text>
-                )}
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.eyebrow}>Profile preview</Text>
-                <Text style={styles.rowTitle} numberOfLines={1}>
-                  {nameDraft.trim() || preferences.displayName}
-                </Text>
-                <View style={styles.localBadge}>
-                  <AppIcon
-                    name="shield-check"
-                    size={12}
-                    color={palette.primary}
-                  />
-                  <Text style={styles.localBadgeText}>
-                    Stays only on this device
-                  </Text>
-                </View>
-              </View>
-            </View>
-          </View>
+          <SettingsAccountSection
+            nameDraft={nameDraft}
+            onChangeNameDraft={setNameDraft}
+            onPickPhoto={() => void handlePickAvatarPhoto()}
+            onRemovePhoto={() => void handleRemoveAvatarPhoto()}
+            onSaveName={() => void handleSaveDisplayName()}
+          />
         ) : null}
 
         {/* 2. APPEARANCE */}
