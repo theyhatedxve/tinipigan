@@ -1,5 +1,6 @@
 import { useRef, useState, type ComponentRef } from 'react';
 import {
+  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -13,14 +14,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { usePreferences } from '../context/PreferencesContext';
 import {
+  getMascotImageForMood,
   MASCOT_CONFIG,
-  MASCOT_QUICK_PROMPTS,
+  type MascotQuickAction,
 } from '../logic/mascot/mascotConfig';
 import type { ChatMessage, MascotMood } from '../logic/mascot/mascotTypes';
 import { getMascotStyles } from '../styles/mascot.styles';
 import { AppIcon } from './AppIcon';
-import { MascotAvatar } from './MascotAvatar';
 import { MascotDraftCard } from './MascotDraftCard';
+import { MascotWelcome } from './MascotWelcome';
 
 type MascotChatSheetProps = {
   visible: boolean;
@@ -50,12 +52,25 @@ export function MascotChatSheet({
   const styles = getMascotStyles(palette, preferences.largeText, insets.bottom);
   const [input, setInput] = useState('');
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
+
+  const hasConversation = messages.some((m) => m.role === 'user');
+  const canSend = Boolean(input.trim()) && !busy;
 
   const handleSend = () => {
     const text = input.trim();
     if (!text || busy) return;
     setInput('');
     onSend(text);
+  };
+
+  const handleQuickAction = (action: MascotQuickAction) => {
+    if (action.mode === 'send') {
+      onSend(action.prompt);
+      return;
+    }
+    setInput(action.prompt);
+    inputRef.current?.focus();
   };
 
   return (
@@ -71,27 +86,30 @@ export function MascotChatSheet({
       >
         <Pressable style={{ flex: 1 }} onPress={onClose} />
         <View style={styles.sheet}>
+          <View style={styles.handleWrap}>
+            <View style={styles.handle} />
+          </View>
+
           <View style={styles.header}>
             <View style={styles.headerLeft}>
-              <View style={styles.avatarCircle}>
-                <MascotAvatar mood={mood} size={32} />
-              </View>
-              <View>
-                <Text style={styles.headerTitle}>{MASCOT_CONFIG.name}</Text>
-                <Text style={styles.headerSubtitle}>
-                  {MASCOT_CONFIG.subtitle}
+              <Text style={styles.headerTitle}>{MASCOT_CONFIG.name}</Text>
+              <View style={styles.statusPill}>
+                <Text style={styles.statusPillText}>
+                  {MASCOT_CONFIG.statusLabel}
                 </Text>
               </View>
             </View>
             <View style={styles.headerActions}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Clear chat"
-                onPress={onClear}
-                style={styles.iconBtn}
-              >
-                <AppIcon name="trash" size={16} color={palette.muted} />
-              </Pressable>
+              {hasConversation ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear chat"
+                  onPress={onClear}
+                  style={styles.iconBtn}
+                >
+                  <AppIcon name="trash" size={16} color={palette.muted} />
+                </Pressable>
+              ) : null}
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Close assistant"
@@ -104,95 +122,113 @@ export function MascotChatSheet({
           </View>
 
           <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chipsRow}
-          >
-            {MASCOT_QUICK_PROMPTS.map((prompt) => (
-              <Pressable
-                key={prompt}
-                accessibilityRole="button"
-                onPress={() => onSend(prompt)}
-                style={styles.chip}
-              >
-                <Text style={styles.chipText}>{prompt}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-
-          <ScrollView
             ref={scrollRef}
-            contentContainerStyle={styles.messagesWrap}
-            onContentSizeChange={() =>
-              scrollRef.current?.scrollToEnd({ animated: !preferences.reduceMotion })
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={
+              hasConversation ? styles.messagesWrap : { flexGrow: 1 }
             }
+            onContentSizeChange={() => {
+              if (hasConversation) {
+                scrollRef.current?.scrollToEnd({
+                  animated: !preferences.reduceMotion,
+                });
+              }
+            }}
           >
-            {messages.map((message) => {
-              const isUser = message.role === 'user';
-              return (
-                <View
-                  key={message.id}
-                  style={[
-                    styles.bubbleRow,
-                    isUser ? styles.bubbleRowUser : styles.bubbleRowAssistant,
-                  ]}
-                >
-                  <View style={{ maxWidth: '100%', alignItems: isUser ? 'flex-end' : 'flex-start' }}>
+            {!hasConversation ? (
+              <MascotWelcome onSelectAction={handleQuickAction} />
+            ) : (
+              messages
+                .filter((m) => m.id !== 'mascot-greeting')
+                .map((message) => {
+                  const isUser = message.role === 'user';
+                  return (
                     <View
+                      key={message.id}
                       style={[
-                        styles.bubble,
-                        isUser ? styles.bubbleUser : styles.bubbleAssistant,
+                        styles.bubbleRow,
+                        isUser ? styles.bubbleRowUser : styles.bubbleRowAssistant,
                       ]}
                     >
-                      <Text
-                        style={
-                          isUser
-                            ? styles.bubbleTextUser
-                            : styles.bubbleTextAssistant
-                        }
+                      {!isUser ? (
+                        <Image
+                          source={getMascotImageForMood(message.mood ?? mood)}
+                          resizeMode="contain"
+                          style={styles.bubbleAvatar}
+                        />
+                      ) : null}
+                      <View
+                        style={{
+                          maxWidth: '88%',
+                          alignItems: isUser ? 'flex-end' : 'flex-start',
+                        }}
                       >
-                        {message.text}
-                      </Text>
+                        <View
+                          style={[
+                            styles.bubble,
+                            isUser ? styles.bubbleUser : styles.bubbleAssistant,
+                          ]}
+                        >
+                          <Text
+                            style={
+                              isUser
+                                ? styles.bubbleTextUser
+                                : styles.bubbleTextAssistant
+                            }
+                          >
+                            {message.text}
+                          </Text>
+                        </View>
+                        {message.draft && message.draftStatus ? (
+                          <MascotDraftCard
+                            draft={message.draft}
+                            status={message.draftStatus}
+                            errorText={message.errorText}
+                            disabled={busy}
+                            onConfirm={() => onConfirmDraft(message.id)}
+                            onCancel={() => onCancelDraft(message.id)}
+                          />
+                        ) : null}
+                      </View>
                     </View>
-                    {message.draft && message.draftStatus ? (
-                      <MascotDraftCard
-                        draft={message.draft}
-                        status={message.draftStatus}
-                        errorText={message.errorText}
-                        disabled={busy}
-                        onConfirm={() => onConfirmDraft(message.id)}
-                        onCancel={() => onCancelDraft(message.id)}
-                      />
-                    ) : null}
-                  </View>
-                </View>
-              );
-            })}
+                  );
+                })
+            )}
           </ScrollView>
 
-          <View style={styles.composer}>
-            <TextInput
-              value={input}
-              onChangeText={setInput}
-              placeholder={MASCOT_CONFIG.inputPlaceholder}
-              placeholderTextColor={palette.muted}
-              style={styles.input}
-              returnKeyType="send"
-              onSubmitEditing={handleSend}
-              editable={!busy}
-            />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Send message"
-              onPress={handleSend}
-              disabled={!input.trim() || busy}
-              style={[
-                styles.sendBtn,
-                (!input.trim() || busy) && styles.sendBtnDisabled,
-              ]}
-            >
-              <Text style={styles.sendBtnText}>Send</Text>
-            </Pressable>
+          <View style={styles.composerOuter}>
+            <View style={styles.composerPill}>
+              <TextInput
+                ref={inputRef}
+                value={input}
+                onChangeText={setInput}
+                placeholder={MASCOT_CONFIG.inputPlaceholder}
+                placeholderTextColor={palette.muted}
+                style={styles.input}
+                returnKeyType="send"
+                onSubmitEditing={handleSend}
+                editable={!busy}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Send message"
+                onPress={handleSend}
+                disabled={!canSend}
+                style={[
+                  styles.sendCircle,
+                  {
+                    backgroundColor: canSend ? palette.primary : palette.border,
+                  },
+                ]}
+              >
+                <AppIcon
+                  name="arrow-up"
+                  size={18}
+                  color={canSend ? palette.primaryText : palette.muted}
+                  strokeWidth={2.2}
+                />
+              </Pressable>
+            </View>
           </View>
         </View>
       </KeyboardAvoidingView>

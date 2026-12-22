@@ -13,7 +13,6 @@ import {
   extractTimeHHMM,
   formatShortDue,
   normalizeText,
-  redactVaultText,
 } from './mascotMatch';
 import type {
   MascotContextSnapshot,
@@ -21,57 +20,7 @@ import type {
   MascotParseResult,
   PendingSlotState,
 } from './mascotTypes';
-
-function parseVaultCommand(raw: string): MascotParseResult {
-  const body = raw
-    .replace(/^(add|save|store)\s+(to\s+)?vault\s*:?\s*/i, '')
-    .trim();
-  const userMatch = /(?:user|username|email|login)\s*(?:is|:|=)\s*(\S+)/i.exec(body);
-  const passMatch = /(?:password|pass|pw|secret|pin|token)\s*(?:is|:|=)\s*(\S+)/i.exec(body);
-  const entryTitle = body
-    .replace(/(?:user|username|email|login|password|pass|pw|secret|pin|token)\s*(?:is|:|=)\s*\S+/gi, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 80);
-
-  if (!entryTitle) {
-    return {
-      kind: 'reply',
-      intent: 'add_vault_item',
-      mood: 'warning',
-      text: 'Include a name for the vault entry, e.g. "Save to vault Gmail user: me pass: mypass".',
-    };
-  }
-  if (!passMatch?.[1]) {
-    return {
-      kind: 'reply',
-      intent: 'add_vault_item',
-      mood: 'warning',
-      text: `Ready to save "${entryTitle}" in your Vault. Reply with "pass: <secret>" (redacted from chat).`,
-      pendingSlot: {
-        intent: 'add_vault_item',
-        partial: { entryTitle, username: userMatch?.[1] },
-        missingSlot: 'secret',
-      },
-    };
-  }
-
-  return {
-    kind: 'draft',
-    intent: 'add_vault_item',
-    mood: 'idle',
-    redactedUserText: redactVaultText(raw),
-    text: 'Confirm adding this encrypted Vault item (secret hidden from chat):',
-    draft: {
-      kind: 'add_vault_item',
-      title: 'Add to Vault',
-      itemType: 'login',
-      entryTitle,
-      username: userMatch?.[1],
-      secret: passMatch[1],
-    },
-  };
-}
+import { parseVaultCommand, parseVaultFollowUp } from './mascotVaultParser';
 
 function parsePendingFollowUp(
   raw: string,
@@ -79,28 +28,7 @@ function parsePendingFollowUp(
   pending: PendingSlotState
 ): MascotParseResult | null {
   if (pending.intent === 'add_vault_item' && pending.missingSlot === 'secret') {
-    const passMatch = /(?:password|pass|pw|secret|pin|token)?\s*(?:is|:|=)?\s*(\S+)/i.exec(
-      raw.trim()
-    );
-    const entryTitle = String(pending.partial.entryTitle ?? '').trim();
-    if (!passMatch?.[1] || !entryTitle) return null;
-    return {
-      kind: 'draft',
-      intent: 'add_vault_item',
-      mood: 'idle',
-      redactedUserText: 'pass: [redacted]',
-      text: 'Confirm adding this encrypted Vault item (secret hidden from chat):',
-      draft: {
-        kind: 'add_vault_item',
-        title: 'Add to Vault',
-        itemType: 'login',
-        entryTitle,
-        username: pending.partial.username
-          ? String(pending.partial.username)
-          : undefined,
-        secret: passMatch[1],
-      },
-    };
+    return parseVaultFollowUp(raw, pending);
   }
 
   if (
@@ -118,7 +46,7 @@ function parsePendingFollowUp(
       kind: 'draft',
       intent: pending.intent,
       mood: 'idle',
-      text: 'Ready to save this transaction:',
+      text: 'Log this transaction?',
       draft: {
         kind: pending.intent,
         title: pending.intent === 'log_expense' ? 'Log Expense' : 'Log Income',
@@ -171,7 +99,7 @@ export function createHybridMascotEngine(): MascotEngine {
           kind: 'draft',
           intent: 'add_note',
           mood: 'idle',
-          text: 'Confirm saving this note:',
+          text: 'Save this note?',
           draft: {
             kind: 'add_note',
             title: 'Add Note',
@@ -199,7 +127,7 @@ export function createHybridMascotEngine(): MascotEngine {
           kind: 'draft',
           intent: 'remind_task',
           mood: 'idle',
-          text: `Confirm task reminder (${formatShortDue(dueAt)}):`,
+          text: `Add reminder (${formatShortDue(dueAt)})?`,
           draft: {
             kind: 'remind_task',
             title: 'Add Task Reminder',
@@ -232,7 +160,7 @@ export function createHybridMascotEngine(): MascotEngine {
           kind: 'draft',
           intent: 'log_dose',
           mood: 'idle',
-          text: `Confirm marking ${matched.medicationName} as ${action}:`,
+          text: `Mark ${matched.medicationName} as ${action}?`,
           draft: {
             kind: 'log_dose',
             title: 'Track Medicine Dose',
@@ -265,7 +193,7 @@ export function createHybridMascotEngine(): MascotEngine {
           kind: 'draft',
           intent: 'add_medicine',
           mood: 'idle',
-          text: `Confirm adding ${displayName} at ${timeHHMM}:`,
+          text: `Add ${displayName} at ${timeHHMM}?`,
           draft: {
             kind: 'add_medicine',
             title: 'Add Medicine',
@@ -284,7 +212,7 @@ export function createHybridMascotEngine(): MascotEngine {
         kind: 'reply',
         intent: 'unknown',
         mood: 'warning',
-        text: `I did not quite catch that. Type "help" for examples.\n\n${MASCOT_HELP_TEXT}`,
+        text: `Not sure what you meant.\n\n${MASCOT_HELP_TEXT}`,
       };
     },
   };

@@ -6,6 +6,28 @@ import { formatMinorToMoney } from '../logic/finance/moneyMath';
 import { formatShortDue } from '../logic/mascot/mascotMatch';
 import type { ActionDraft } from '../logic/mascot/mascotTypes';
 import { getMascotStyles } from '../styles/mascot.styles';
+import { AppIcon, type AppIconName } from './AppIcon';
+
+function getDraftIcon(kind: ActionDraft['kind']): AppIconName {
+  switch (kind) {
+    case 'log_expense':
+      return 'trending-down';
+    case 'log_income':
+      return 'trending-up';
+    case 'transfer_wallet':
+    case 'add_budget':
+      return 'budget';
+    case 'add_note':
+      return 'notes';
+    case 'remind_task':
+      return 'clock';
+    case 'log_dose':
+    case 'add_medicine':
+      return 'medicine';
+    case 'add_vault_item':
+      return 'vault';
+  }
+}
 
 type MascotDraftCardProps = {
   draft: ActionDraft;
@@ -93,7 +115,10 @@ export function MascotDraftCard({
 
   return (
     <View style={styles.draftCard}>
-      <Text style={styles.draftTitle}>{draft.title}</Text>
+      <View style={styles.draftHeader}>
+        <AppIcon name={getDraftIcon(draft.kind)} size={16} color={palette.primary} />
+        <Text style={styles.draftTitle}>{draft.title}</Text>
+      </View>
       {rows.map((row) => (
         <View key={row.label} style={styles.draftRow}>
           <Text style={styles.draftLabel}>{row.label}</Text>

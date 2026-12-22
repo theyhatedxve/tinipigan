@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  ArrowUp,
   Bold,
   Calendar,
   Check,
@@ -71,6 +72,7 @@ export type AppIconName =
   | 'minus'
   | 'x'
   | 'arrow-left'
+  | 'arrow-up'
   | 'chevron-left'
   | 'chevron-right'
   | 'chevron-down'
@@ -125,6 +127,7 @@ const ICON_MAP: Record<AppIconName, LucideIcon> = {
   minus: Minus,
   x: X,
   'arrow-left': ArrowLeft,
+  'arrow-up': ArrowUp,
   'chevron-left': ChevronLeft,
   'chevron-right': ChevronRight,
   'chevron-down': ChevronDown,

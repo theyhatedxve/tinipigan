@@ -232,7 +232,7 @@ export async function executeMascotDraft(
         secret: draft.secret,
       });
       if (!result.ok) return result;
-      return ok(`Saved "${draft.entryTitle}" to your encrypted Vault.`);
+      return ok(`Saved "${draft.entryTitle}" to Vault.`);
     }
   }
 }
