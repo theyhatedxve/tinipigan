@@ -17,10 +17,8 @@ import {
   MedicineInventoryList,
   MedicineTodayList,
 } from '../components/MedicineLists';
-import {
-  MedicineActionSheets,
-  MedicineFormSheet,
-} from '../components/MedicineModals';
+import { MedicineFormSheet } from '../components/MedicineFormSheet';
+import { MedicineActionSheets } from '../components/MedicineModals';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import {
@@ -166,9 +164,6 @@ function UnlockedMedicineScreen() {
         <Text accessibilityRole="header" style={[styles.title, { color: palette.text, fontSize: size(22) }]} numberOfLines={1}>
           Medicines
         </Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Add medicine" onPress={openNewModal} style={({ pressed }) => [styles.plusBtn, { backgroundColor: palette.primary }, pressed && styles.pressed]}>
-          <AppIcon name="plus" size={20} color="#FFFFFF" />
-        </Pressable>
       </View>
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
@@ -230,6 +225,19 @@ function UnlockedMedicineScreen() {
         ) : (
           <MedicineInventoryList medications={filteredMeds} lowStockMeds={lowStockMeds} searchQuery={searchQuery} onChangeSearch={setSearchQuery} onEdit={openEditModal} onOpenMenu={setMenuMed} />
         )}
+
+        {med.medications.length > 0 ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={openNewModal}
+            style={({ pressed }) => [styles.bottomAddBtn, { backgroundColor: palette.primary }, pressed && styles.pressed]}
+          >
+            <AppIcon name="plus" size={18} color="#FFFFFF" />
+            <Text style={[styles.bottomAddText, { fontSize: size(15) }]}>
+              Add new medicine
+            </Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
 
       <MedicineFormSheet
@@ -258,7 +266,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12 },
   circleBtn: { width: 40, height: 40, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, fontWeight: '800', letterSpacing: -0.4 },
-  plusBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  bottomAddBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 50, borderRadius: 16, marginTop: 4 },
+  bottomAddText: { color: '#FFFFFF', fontWeight: '800' },
   content: { paddingHorizontal: 16, paddingBottom: 40, gap: 14 },
   strip: { flexDirection: 'row', alignItems: 'center', borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14, paddingVertical: 12, gap: 12 },
   stripLeft: { flex: 1.2, gap: 6 },
