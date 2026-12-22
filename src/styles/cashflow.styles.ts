@@ -8,7 +8,7 @@ export function getCashflowStyles(
   largeText: boolean
 ) {
   const size = (v: number) => scaleFontSize(v, largeText);
-  const purple = '#7525D8';
+  const purple = palette.ctaPrimary;
   const softBg = isDark ? '#1E1630' : '#F3EEF9';
   const softActive = isDark ? '#322052' : '#EADCFB';
   const inputBg = isDark ? '#1A1328' : '#F6F3FB';
@@ -29,7 +29,7 @@ export function getCashflowStyles(
       gap: 14,
     },
     heroCard: {
-      backgroundColor: '#2B0D4F',
+      backgroundColor: palette.heroBg,
       borderRadius: 26,
       padding: 18,
       overflow: 'hidden',
@@ -43,7 +43,7 @@ export function getCashflowStyles(
       height: 190,
       borderRadius: 95,
       borderWidth: 22,
-      borderColor: 'rgba(157, 78, 221, 0.24)',
+      borderColor: palette.heroWave,
     },
     heroWaveInner: {
       position: 'absolute',

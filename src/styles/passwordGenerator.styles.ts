@@ -8,7 +8,7 @@ export function getPasswordGeneratorStyles(
   largeText: boolean
 ) {
   const size = (v: number) => scaleFontSize(v, largeText);
-  const purple = '#7525D8';
+  const purple = palette.ctaPrimary;
   const softBg = isDark ? '#1E1630' : '#F3EEF9';
   const trackBg = isDark ? '#2B1F42' : '#E9E2F5';
   const monoFont = Platform.select({
@@ -30,7 +30,7 @@ export function getPasswordGeneratorStyles(
     },
     // Deep Purple Password Hero
     heroCard: {
-      backgroundColor: '#2B0D4F',
+      backgroundColor: palette.heroBg,
       borderRadius: 26,
       padding: 18,
       overflow: 'hidden',
@@ -44,7 +44,7 @@ export function getPasswordGeneratorStyles(
       height: 190,
       borderRadius: 95,
       borderWidth: 22,
-      borderColor: 'rgba(157, 78, 221, 0.24)',
+      borderColor: palette.heroWave,
     },
     heroWaveInner: {
       position: 'absolute',

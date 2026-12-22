@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { router, type Href } from 'expo-router';
 import { Image, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -32,7 +33,10 @@ export function SidebarDrawer({
   onLockNow,
 }: SidebarDrawerProps) {
   const { palette, isDark, preferences, setThemeMode } = usePreferences();
-  const styles = getSidebarStyles(palette, preferences.largeText, isDark);
+  const styles = useMemo(
+    () => getSidebarStyles(palette, preferences.largeText, isDark),
+    [palette, preferences.largeText, isDark]
+  );
 
   const moduleItems: SidebarItem[] = [
     {

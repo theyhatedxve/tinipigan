@@ -273,7 +273,7 @@ export function CalendarScreen() {
                                 <View
                                   style={[
                                     styles.dotTaskMed,
-                                    { backgroundColor: '#7525D8' },
+                                    { backgroundColor: palette.ctaPrimary },
                                   ]}
                                 />
                               ) : null}

@@ -24,7 +24,11 @@ export function getTabsStyles(
       paddingTop: 6,
       paddingBottom: 6,
       paddingHorizontal: 6,
-      elevation: 0,
+      shadowColor: palette.heroBg,
+      shadowOffset: { width: 0, height: 6 },
+      shadowOpacity: 0.12,
+      shadowRadius: 14,
+      elevation: 8,
     },
     tabItem: {
       justifyContent: 'center',

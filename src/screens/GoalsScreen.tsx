@@ -241,7 +241,7 @@ function UnlockedGoalsScreen() {
               ? isDark
                 ? '#4ADE80'
                 : '#16A34A'
-              : '#7525D8';
+              : palette.ctaPrimary;
             return (
               <View
                 key={goal.id}
@@ -378,7 +378,7 @@ function UnlockedGoalsScreen() {
       >
         <KeyboardAvoidingView
           style={styles.modalBackdrop}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
@@ -514,7 +514,7 @@ function UnlockedGoalsScreen() {
       >
         <KeyboardAvoidingView
           style={styles.modalBackdrop}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>

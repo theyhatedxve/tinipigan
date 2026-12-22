@@ -62,103 +62,15 @@ import { getFinanceStyles } from '../styles/finance.styles';
 type Styles = ReturnType<typeof getFinanceStyles>;
 type Finance = ReturnType<typeof useFinance>;
 
-const WALLET_PRESETS: {
-  name: string;
-  type: AccountType;
-  bg: string;
-  accent?: string;
-}[] = [
-  { name: 'GCash', type: 'ewallet', bg: '#007DFE' },
-  { name: 'Maya', type: 'ewallet', bg: '#00B25A' },
-  { name: 'MariBank', type: 'bank', bg: '#F95E1B' },
-  { name: 'Atome', type: 'ewallet', bg: '#1F242D', accent: '#E2F632' },
-  { name: 'Landbank', type: 'bank', bg: '#007A3D' },
-  { name: 'BDO', type: 'bank', bg: '#0033A0' },
-  { name: 'BPI', type: 'bank', bg: '#B11116' },
-  { name: 'GoTyme', type: 'bank', bg: '#00A8B5' },
-  { name: 'UnionBank', type: 'bank', bg: '#F37021' },
-  { name: 'Metrobank', type: 'bank', bg: '#1E3A8A' },
-  { name: 'Cash', type: 'cash', bg: '#15803D' },
-];
-
-function walletBrandTheme(
-  name: string,
-  type: AccountType
-): { bg: string; badgeText: string; monogram: string } {
-  const n = name.trim().toLowerCase();
-  let bg =
-    type === 'cash'
-      ? '#15803D'
-      : type === 'bank'
-        ? '#1E40AF'
-        : type === 'ewallet'
-          ? '#7525D8'
-          : '#475569';
-  let badgeText = '#FFFFFF';
-
-  if (n.includes('gcash')) bg = '#007DFE';
-  else if (n.includes('maya')) bg = '#00B25A';
-  else if (n.includes('maribank') || n.includes('seabank')) bg = '#F95E1B';
-  else if (n.includes('atome')) {
-    bg = '#1F242D';
-    badgeText = '#E2F632';
-  } else if (n.includes('landbank')) bg = '#007A3D';
-  else if (n.includes('bdo')) bg = '#0033A0';
-  else if (n.includes('bpi')) bg = '#B11116';
-  else if (n.includes('unionbank') || n === 'ub') bg = '#F37021';
-  else if (n.includes('metrobank')) bg = '#1E3A8A';
-  else if (n.includes('gotyme')) bg = '#00A8B5';
-  else if (n.includes('rcbc')) bg = '#0C4A6E';
-  else if (n.includes('pnb')) bg = '#1D4ED8';
-  else if (n.includes('chinabank')) bg = '#991B1B';
-  else if (n.includes('security')) bg = '#0F3D75';
-  else if (n.includes('shopee')) bg = '#EE4D2D';
-  else if (n.includes('grab')) bg = '#00B14F';
-  else if (n.includes('coins')) bg = '#0B5ED7';
-  else if (n.includes('paypal')) bg = '#003087';
-
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  const monogram =
-    words.length >= 2
-      ? `${words[0][0]}${words[1][0]}`.toUpperCase()
-      : (words[0]?.slice(0, 2) ?? 'WL').toUpperCase();
-
-  return { bg, badgeText, monogram };
-}
-
-const WALLET_TYPES = [
-  { id: 'cash', name: 'Cash' },
-  { id: 'bank', name: 'Bank' },
-  { id: 'ewallet', name: 'E-wallet' },
-  { id: 'other', name: 'Other' },
-] satisfies { id: AccountType; name: string }[];
-
-const CATEGORY_TYPES = [
-  { id: 'income', name: 'Income' },
-  { id: 'expense', name: 'Expense' },
-] satisfies { id: CategoryKind; name: string }[];
-
-const TRANSACTION_TYPES = [
-  { id: 'expense', name: 'Expense' },
-  { id: 'income', name: 'Income' },
-  { id: 'transfer', name: 'Transfer' },
-] as const;
-
-const TITLE: Record<FinancePage, string> = {
-  overview: 'Budget',
-  wallet: 'New wallet',
-  category: 'New category',
-  transaction: 'Add expense',
-  walletEdit: 'Edit wallet',
-  categoryEdit: 'Edit category',
-};
-
-const ACTIVITY_LABEL = {
-  income: 'Income',
-  expense: 'Expense',
-  transfer: 'Transfer',
-  adjustment: 'Adjustment',
-};
+import {
+  ACTIVITY_LABEL,
+  CATEGORY_TYPES,
+  TITLE,
+  TRANSACTION_TYPES,
+  WALLET_PRESETS,
+  WALLET_TYPES,
+  walletBrandTheme,
+} from '../components/finance/walletBrand';
 
 function Action({
   styles,
@@ -281,6 +193,7 @@ function Overview({
   isDark: boolean;
   refreshTick: number;
 }) {
+  const { palette } = usePreferences();
   const isFocused = useIsFocused();
   const [envelopeSnapshot, setEnvelopeSnapshot] =
     useState<EnvelopeOverviewSnapshot | null>(null);
@@ -406,7 +319,10 @@ function Overview({
   const expenseColor = isDark ? '#FB7185' : '#BE123C';
 
   function displayMoney(minor: number, code: string): string {
-    if (hideBalance) return '₱ ******';
+    if (hideBalance) {
+      const symbol = formatMinorToMoney(0, code).replace(/[\d.,\s]+/g, '');
+      return `${symbol || code} ******`;
+    }
     return formatMinorToMoney(minor, code);
   }
 
@@ -533,7 +449,7 @@ function Overview({
         <View style={styles.sectionHeaderRow}>
           <View style={styles.sectionTitleCluster}>
             <View style={styles.sectionIconTile}>
-              <AppIcon name="envelope" size={15} color="#7525D8" />
+              <AppIcon name="envelope" size={15} color={palette.primary} />
             </View>
             <Text accessibilityRole="header" style={styles.sectionEyebrow}>
               Envelopes
@@ -555,7 +471,7 @@ function Overview({
               pressed && styles.pressed,
             ]}
           >
-            <AppIcon name="plus" size={14} color="#7525D8" />
+            <AppIcon name="plus" size={14} color={palette.primary} />
             <Text style={styles.sectionPillBtnText}>New envelope</Text>
           </Pressable>
         </View>
@@ -694,7 +610,7 @@ function Overview({
                   pressed && styles.pressed,
                 ]}
               >
-                <AppIcon name="chevron-left" size={14} color="#7525D8" />
+                <AppIcon name="chevron-left" size={14} color={palette.primary} />
                 <Text style={styles.deckPagerBtnText}>Prev</Text>
               </Pressable>
 
@@ -725,7 +641,7 @@ function Overview({
                 ]}
               >
                 <Text style={styles.deckPagerBtnText}>Rotate</Text>
-                <AppIcon name="chevron-right" size={14} color="#7525D8" />
+                <AppIcon name="chevron-right" size={14} color={palette.primary} />
               </Pressable>
             </View>
           ) : null}
@@ -829,7 +745,7 @@ function Overview({
         <View style={styles.sectionHeaderRow}>
           <View style={styles.sectionTitleCluster}>
             <View style={styles.sectionIconTile}>
-              <AppIcon name="budget" size={15} color="#7525D8" />
+              <AppIcon name="budget" size={15} color={palette.primary} />
             </View>
             <Text accessibilityRole="header" style={styles.sectionEyebrow}>
               Wallets
@@ -848,7 +764,7 @@ function Overview({
               pressed && styles.pressed,
             ]}
           >
-            <AppIcon name="plus" size={14} color="#7525D8" />
+            <AppIcon name="plus" size={14} color={palette.primary} />
             <Text style={styles.sectionPillBtnText}>Add wallet</Text>
           </Pressable>
         </View>
@@ -856,7 +772,7 @@ function Overview({
         {finance.wallets.length === 0 ? (
           <View style={styles.walletEmptyCard}>
             <View style={styles.walletEmptyIcon}>
-              <AppIcon name="budget" size={22} color="#7525D8" />
+              <AppIcon name="budget" size={22} color={palette.primary} />
             </View>
             <Text style={styles.walletEmptyTitle}>No wallets yet</Text>
             <Text style={styles.walletEmptyBody}>
@@ -957,7 +873,7 @@ function Overview({
               ]}
             >
               <Text style={styles.sectionPillBtnText}>Manage</Text>
-              <AppIcon name="chevron-right" size={14} color="#7525D8" />
+              <AppIcon name="chevron-right" size={14} color={palette.primary} />
             </Pressable>
           </View>
 
@@ -973,7 +889,7 @@ function Overview({
                   styles.envelopeCard,
                   {
                     borderLeftWidth: 4,
-                    borderLeftColor: done ? incomeColor : '#7525D8',
+                    borderLeftColor: done ? incomeColor : palette.ctaPrimary,
                   },
                   pressed && styles.pressed,
                 ]}
@@ -998,7 +914,7 @@ function Overview({
                       styles.progressFill,
                       {
                         width: `${pct}%`,
-                        backgroundColor: done ? incomeColor : '#7525D8',
+                        backgroundColor: done ? incomeColor : palette.ctaPrimary,
                       },
                     ]}
                   />
@@ -2111,7 +2027,7 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
                     <AppIcon
                       name="notes"
                       size={18}
-                      color={isDark ? '#C084FC' : '#7525D8'}
+                      color={palette.primary}
                     />
                   </View>
                   <View style={{ flex: 1 }}>

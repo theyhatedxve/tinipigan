@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -110,7 +110,10 @@ function StatusSectionCard({
 
 export function TasksScreen() {
   const { palette, isDark, preferences } = usePreferences();
-  const styles = getTasksStyles(palette, isDark, preferences.largeText);
+  const styles = useMemo(
+    () => getTasksStyles(palette, isDark, preferences.largeText),
+    [palette, isDark, preferences.largeText]
+  );
 
   const {
     tasks,
@@ -237,6 +240,7 @@ export function TasksScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Clear search"
+                hitSlop={10}
                 onPress={() => setSearchQuery('')}
               >
                 <AppIcon name="x" color={palette.muted} size={16} />
@@ -370,11 +374,11 @@ export function TasksScreen() {
       <Modal
         visible={modalOpen}
         transparent
-        animationType="fade"
+        animationType="slide"
         onRequestClose={closeTaskModal}
       >
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalOverlay}
         >
           <View style={styles.modalCard}>

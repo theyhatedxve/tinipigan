@@ -14,11 +14,11 @@ export function getNotesStyles(
   largeText: boolean
 ) {
   const size = (value: number) => scaleFontSize(value, largeText);
-  const ctaPurple = '#7525D8';
-  const insetBg = isDark ? '#1A1328' : '#F4EFFC';
-  const chipIdleBg = isDark ? '#211932' : '#F3EEF9';
-  const chipActiveBg = isDark ? '#332154' : '#EADCFB';
-  const toolbarBg = isDark ? '#211932' : '#F2EEF8';
+  const ctaPurple = palette.ctaPrimary;
+  const insetBg = palette.insetBg;
+  const chipIdleBg = palette.chipBg;
+  const chipActiveBg = palette.chipActiveBg;
+  const toolbarBg = palette.chipBg;
 
   return StyleSheet.create({
     safeArea: {
@@ -31,22 +31,17 @@ export function getNotesStyles(
       paddingTop: 12,
     },
     heroCard: {
-      backgroundColor: '#2B0D4F',
-      borderRadius: 24,
-      padding: 18,
-      overflow: 'hidden',
-      gap: 14,
-      marginBottom: 14,
+      backgroundColor: palette.surface,
+      borderRadius: 18,
+      borderWidth: 1,
+      borderColor: palette.border,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      gap: 10,
+      marginBottom: 12,
     },
     heroWaveOuter: {
-      position: 'absolute',
-      right: -42,
-      top: -38,
-      width: 170,
-      height: 170,
-      borderRadius: 85,
-      borderWidth: 20,
-      borderColor: 'rgba(157, 78, 221, 0.24)',
+      display: 'none',
     },
     headerRow: {
       flexDirection: 'row',
@@ -58,15 +53,15 @@ export function getNotesStyles(
       flex: 1,
     },
     headerTitle: {
-      fontSize: size(26),
+      fontSize: size(22),
       fontWeight: '800',
-      color: '#FFFFFF',
-      letterSpacing: -0.5,
+      color: palette.text,
+      letterSpacing: -0.4,
     },
     headerSubtitle: {
-      fontSize: size(13),
-      color: '#D5C6F0',
-      marginTop: 2,
+      fontSize: size(12),
+      color: palette.muted,
+      marginTop: 1,
       fontWeight: '500',
     },
     addIconButton: {
@@ -74,36 +69,34 @@ export function getNotesStyles(
       height: 44,
       borderRadius: 14,
       backgroundColor: ctaPurple,
-      borderWidth: 1,
-      borderColor: 'rgba(255, 255, 255, 0.24)',
       alignItems: 'center',
       justifyContent: 'center',
     },
     heroStatsRow: {
       flexDirection: 'row',
-      gap: 8,
+      gap: 6,
     },
     heroStatTile: {
       flex: 1,
-      backgroundColor: 'rgba(255, 255, 255, 0.11)',
-      borderRadius: 14,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      backgroundColor: insetBg,
+      borderRadius: 10,
       borderWidth: 1,
-      borderColor: 'rgba(255, 255, 255, 0.14)',
+      borderColor: palette.border,
       paddingHorizontal: 10,
-      paddingVertical: 9,
-      gap: 2,
+      paddingVertical: 6,
     },
     heroStatLabel: {
-      fontSize: size(10),
-      fontWeight: '700',
-      letterSpacing: 0.5,
-      color: '#D5C6F0',
-      textTransform: 'uppercase',
+      fontSize: size(11),
+      fontWeight: '600',
+      color: palette.muted,
     },
     heroStatValue: {
-      fontSize: size(20),
+      fontSize: size(14),
       fontWeight: '800',
-      color: '#FFFFFF',
+      color: palette.text,
       fontVariant: ['tabular-nums'],
     },
     primaryActionPressed: {

@@ -253,7 +253,7 @@ function UnlockedPasswordGeneratorScreen() {
               <Switch
                 value={vm.uppercase}
                 onValueChange={vm.toggleUppercase}
-                trackColor={{ false: palette.border, true: '#7525D8' }}
+                trackColor={{ false: palette.border, true: palette.ctaPrimary }}
                 thumbColor="#FFFFFF"
               />
             </View>
@@ -268,7 +268,7 @@ function UnlockedPasswordGeneratorScreen() {
               <Switch
                 value={vm.lowercase}
                 onValueChange={vm.toggleLowercase}
-                trackColor={{ false: palette.border, true: '#7525D8' }}
+                trackColor={{ false: palette.border, true: palette.ctaPrimary }}
                 thumbColor="#FFFFFF"
               />
             </View>
@@ -283,7 +283,7 @@ function UnlockedPasswordGeneratorScreen() {
               <Switch
                 value={vm.digits}
                 onValueChange={vm.toggleDigits}
-                trackColor={{ false: palette.border, true: '#7525D8' }}
+                trackColor={{ false: palette.border, true: palette.ctaPrimary }}
                 thumbColor="#FFFFFF"
               />
             </View>
@@ -298,7 +298,7 @@ function UnlockedPasswordGeneratorScreen() {
               <Switch
                 value={vm.symbols}
                 onValueChange={vm.toggleSymbols}
-                trackColor={{ false: palette.border, true: '#7525D8' }}
+                trackColor={{ false: palette.border, true: palette.ctaPrimary }}
                 thumbColor="#FFFFFF"
               />
             </View>

@@ -8,7 +8,7 @@ export function getFinanceToolsStyles(
   largeText: boolean
 ) {
   const size = (v: number) => scaleFontSize(v, largeText);
-  const purple = '#7525D8';
+  const purple = palette.ctaPrimary;
   const softBg = isDark ? '#1E1630' : '#F3EEF9';
   const segBg = isDark ? '#1A1328' : '#EFEAF8';
 
@@ -67,7 +67,7 @@ export function getFinanceToolsStyles(
       gap: 12,
     },
     featuredCard: {
-      backgroundColor: '#2B0D4F',
+      backgroundColor: palette.heroBg,
       borderRadius: 26,
       padding: 20,
       gap: 16,
@@ -81,7 +81,7 @@ export function getFinanceToolsStyles(
       height: 180,
       borderRadius: 90,
       borderWidth: 20,
-      borderColor: 'rgba(157, 78, 221, 0.24)',
+      borderColor: palette.heroWave,
     },
     heroWaveInner: {
       position: 'absolute',
@@ -393,7 +393,7 @@ export function getFinanceToolsStyles(
       justifyContent: 'center',
     },
     heroCard: {
-      backgroundColor: '#2B0D4F',
+      backgroundColor: palette.heroBg,
       borderRadius: 26,
       padding: 20,
       gap: 10,

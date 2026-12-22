@@ -42,68 +42,15 @@ import {
 import { getSettingsStyles } from '../styles/settings.styles';
 import { ACCENT_PRESETS } from '../styles/theme';
 
-export type SettingsSection =
-  | 'account'
-  | 'appearance'
-  | 'security'
-  | 'data'
-  | 'about';
-
-const SECTION_META: Record<
-  SettingsSection,
-  { title: string; subtitle: string; icon: AppIconName }
-> = {
-  account: {
-    title: 'Account',
-    subtitle: 'Profile picture and display name on this device.',
-    icon: 'home',
-  },
-  appearance: {
-    title: 'Appearance',
-    subtitle: 'Theme, accent color, font size, and website icons.',
-    icon: 'sun',
-  },
-  security: {
-    title: 'Security',
-    subtitle: 'Auto-lock, clipboard safety, recovery code, and master password.',
-    icon: 'shield-check',
-  },
-  data: {
-    title: 'Data',
-    subtitle: 'Encrypted backup, CSV tools, updates, and vault reset.',
-    icon: 'download',
-  },
-  about: {
-    title: 'About',
-    subtitle: 'Version, developer, and project information.',
-    icon: 'notes',
-  },
-};
-
-const AVATAR_COLORS = [
-  '#7525D8',
-  '#2563EB',
-  '#0891B2',
-  '#16A34A',
-  '#D97706',
-  '#DB2777',
-  '#3F3F46',
-] as const;
-
-const FONT_SIZES: { id: FontSizePreset; label: string }[] = [
-  { id: 'small', label: 'Small' },
-  { id: 'medium', label: 'Medium' },
-  { id: 'large', label: 'Large' },
-];
-
-const AUTO_LOCK_PRESETS = [1, 5, 15, 30] as const;
-
-function computeInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'TU';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-}
+import {
+  AUTO_LOCK_PRESETS,
+  AVATAR_COLORS,
+  FONT_SIZES,
+  SECTION_META,
+  computeInitials,
+  type SettingsSection,
+} from '../components/settings/settingsMeta';
+export type { SettingsSection };
 
 export function SettingsScreen({ section }: { section?: SettingsSection } = {}) {
   const { isDark, updatePreferences } = usePreferences();
@@ -336,7 +283,7 @@ export function SettingsScreen({ section }: { section?: SettingsSection } = {}) 
       subtitle: `${preferences.displayName} · Profile picture & display name`,
       icon: 'home',
       tintBg: isDark ? '#2B1B46' : '#F3E8FF',
-      tintColor: isDark ? '#C084FC' : '#7525D8',
+      tintColor: palette.primary,
     },
     {
       id: 'appearance',
@@ -1404,7 +1351,7 @@ export function SettingsScreen({ section }: { section?: SettingsSection } = {}) 
       >
         <KeyboardAvoidingView
           style={styles.modalBackdrop}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>

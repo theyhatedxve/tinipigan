@@ -1,5 +1,7 @@
+import { useMemo } from 'react';
 import { Pressable, Text } from 'react-native';
-import { buttonStyles as styles } from '../styles/components.styles';
+import { usePreferences } from '../context/PreferencesContext';
+import { getButtonStyles } from '../styles/components.styles';
 
 export type AppButtonProps = {
   title: string;
@@ -12,11 +14,15 @@ export function AppButton({
   onPress,
   disabled = false,
 }: AppButtonProps) {
+  const { palette } = usePreferences();
+  const styles = useMemo(() => getButtonStyles(palette), [palette]);
+
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       disabled={disabled}
+      hitSlop={6}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,

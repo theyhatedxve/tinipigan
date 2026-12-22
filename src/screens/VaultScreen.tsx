@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { router } from 'expo-router';
 import {
   ActivityIndicator,
@@ -33,7 +34,10 @@ export function VaultScreen() {
 function UnlockedVaultScreen() {
   const vault = useVault();
   const { palette, isDark, preferences } = usePreferences();
-  const styles = getVaultStyles(palette, preferences.largeText, isDark);
+  const styles = useMemo(
+    () => getVaultStyles(palette, preferences.largeText, isDark),
+    [palette, preferences.largeText, isDark]
+  );
 
   const props = { vault, styles, palette };
 
@@ -140,6 +144,7 @@ function UnlockedVaultScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Clear search"
+              hitSlop={10}
               onPress={() => vault.setSearchQuery('')}
             >
               <AppIcon name="x" color={palette.muted} size={16} />

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -33,7 +33,10 @@ export function DashboardScreen() {
     lockNow,
   } = useDashboard();
   const { palette, isDark, preferences } = usePreferences();
-  const styles = getDashboardStyles(palette, preferences.largeText, isDark);
+  const styles = useMemo(
+    () => getDashboardStyles(palette, preferences.largeText, isDark),
+    [palette, preferences.largeText, isDark]
+  );
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const protectionPct = Math.round(
@@ -226,6 +229,7 @@ export function DashboardScreen() {
             strokeColor={palette.primary}
             gridColor={palette.border}
             labelColor={palette.muted}
+            largeText={preferences.largeText}
           />
         </Pressable>
 
@@ -238,7 +242,11 @@ export function DashboardScreen() {
               </View>
               <Text style={styles.widgetTitle}>Recent Credentials</Text>
             </View>
-            <Pressable accessibilityRole="button" onPress={openVault}>
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={10}
+              onPress={openVault}
+            >
               <Text style={styles.viewAllText}>View all</Text>
             </Pressable>
           </View>
@@ -290,7 +298,11 @@ export function DashboardScreen() {
               </View>
               <Text style={styles.widgetTitle}>Upcoming Tasks</Text>
             </View>
-            <Pressable accessibilityRole="button" onPress={openTasks}>
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={10}
+              onPress={openTasks}
+            >
               <Text style={styles.viewAllText}>View all</Text>
             </Pressable>
           </View>

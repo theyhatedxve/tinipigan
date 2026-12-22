@@ -35,7 +35,7 @@ export function getSidebarStyles(
       overflow: 'hidden',
     },
     heroCard: {
-      backgroundColor: '#2B0D4F',
+      backgroundColor: palette.heroBg,
       borderRadius: 20,
       padding: 14,
       marginBottom: 14,

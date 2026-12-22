@@ -528,7 +528,7 @@ function UnlockedSpendingCalculatorScreen() {
                 hint: 'Bills, food, transport & essentials',
                 pct: activePreset.needs,
                 minor: needsMinor,
-                color: '#7525D8',
+                color: palette.primary,
               },
               {
                 label: 'Wants',

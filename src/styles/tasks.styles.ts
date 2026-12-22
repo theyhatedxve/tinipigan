@@ -14,17 +14,17 @@ export function getTasksStyles(
   largeText: boolean
 ) {
   const size = (value: number) => scaleFontSize(value, largeText);
-  const ctaPurple = '#7525D8';
-  const insetBg = isDark ? '#1A1328' : '#F6F2FC';
-  const chipIdleBg = isDark ? '#211932' : '#F3EEF9';
-  const chipActiveBg = isDark ? '#332154' : '#EADCFB';
-  const doneGreen = isDark ? '#34D399' : '#2E7D5B';
-  const lowBg = isDark ? '#143322' : '#E3F9EA';
-  const lowText = isDark ? '#6EE7B7' : '#1B6E36';
-  const medBg = isDark ? '#3B2D12' : '#FEF3C7';
-  const medText = isDark ? '#F7D070' : '#92400E';
-  const highBg = isDark ? '#3B1822' : '#FEE2E2';
-  const highText = isDark ? '#FCA5A5' : '#B91C1C';
+  const ctaPurple = palette.ctaPrimary;
+  const insetBg = palette.insetBg;
+  const chipIdleBg = palette.chipBg;
+  const chipActiveBg = palette.chipActiveBg;
+  const doneGreen = palette.success;
+  const lowBg = palette.mintBg;
+  const lowText = palette.mintText;
+  const medBg = palette.amberBg;
+  const medText = palette.amberText;
+  const highBg = palette.dangerBg;
+  const highText = palette.dangerText;
 
   return StyleSheet.create({
     safeArea: {
@@ -37,22 +37,17 @@ export function getTasksStyles(
       paddingTop: 12,
     },
     heroCard: {
-      backgroundColor: '#2B0D4F',
-      borderRadius: 24,
-      padding: 18,
-      overflow: 'hidden',
-      gap: 14,
-      marginBottom: 14,
+      backgroundColor: palette.surface,
+      borderRadius: 18,
+      borderWidth: 1,
+      borderColor: palette.border,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      gap: 10,
+      marginBottom: 12,
     },
     heroWaveOuter: {
-      position: 'absolute',
-      right: -42,
-      top: -38,
-      width: 170,
-      height: 170,
-      borderRadius: 85,
-      borderWidth: 20,
-      borderColor: 'rgba(157, 78, 221, 0.24)',
+      display: 'none',
     },
     headerRow: {
       flexDirection: 'row',
@@ -64,15 +59,15 @@ export function getTasksStyles(
       flex: 1,
     },
     headerTitle: {
-      fontSize: size(26),
+      fontSize: size(22),
       fontWeight: '800',
-      color: '#FFFFFF',
-      letterSpacing: -0.5,
+      color: palette.text,
+      letterSpacing: -0.4,
     },
     headerSubtitle: {
-      fontSize: size(13),
-      color: '#D5C6F0',
-      marginTop: 2,
+      fontSize: size(12),
+      color: palette.muted,
+      marginTop: 1,
       fontWeight: '500',
     },
     addIconButton: {
@@ -80,42 +75,40 @@ export function getTasksStyles(
       height: 44,
       borderRadius: 14,
       backgroundColor: ctaPurple,
-      borderWidth: 1,
-      borderColor: 'rgba(255, 255, 255, 0.24)',
       alignItems: 'center',
       justifyContent: 'center',
     },
     heroStatsRow: {
       flexDirection: 'row',
-      gap: 8,
+      gap: 6,
     },
     heroStatTile: {
       flex: 1,
-      backgroundColor: 'rgba(255, 255, 255, 0.11)',
-      borderRadius: 14,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      backgroundColor: insetBg,
+      borderRadius: 10,
       borderWidth: 1,
-      borderColor: 'rgba(255, 255, 255, 0.14)',
+      borderColor: palette.border,
       paddingHorizontal: 10,
-      paddingVertical: 9,
-      gap: 2,
+      paddingVertical: 6,
     },
     heroStatLabel: {
-      fontSize: size(10),
-      fontWeight: '700',
-      letterSpacing: 0.5,
-      color: '#D5C6F0',
-      textTransform: 'uppercase',
+      fontSize: size(11),
+      fontWeight: '600',
+      color: palette.muted,
     },
     heroStatValue: {
-      fontSize: size(20),
+      fontSize: size(14),
       fontWeight: '800',
-      color: '#FFFFFF',
+      color: palette.text,
       fontVariant: ['tabular-nums'],
     },
     heroProgressTrack: {
-      height: 6,
-      borderRadius: 3,
-      backgroundColor: 'rgba(255, 255, 255, 0.16)',
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: palette.trackBg,
       overflow: 'hidden',
     },
     heroProgressFill: {

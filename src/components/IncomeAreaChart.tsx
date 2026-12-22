@@ -2,6 +2,7 @@ import { Text, View } from 'react-native';
 import Svg, { Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 
 import type { IncomeMonthPoint } from '../logic/dashboard/dashboardOverview';
+import { scaleFontSize } from '../styles/theme';
 
 export type IncomeAreaChartProps = {
   data: IncomeMonthPoint[];
@@ -9,6 +10,7 @@ export type IncomeAreaChartProps = {
   strokeColor: string;
   gridColor: string;
   labelColor: string;
+  largeText?: boolean;
 };
 
 function formatCompactMoney(minor: number, currencyCode: string): string {
@@ -24,6 +26,7 @@ export function IncomeAreaChart({
   strokeColor,
   gridColor,
   labelColor,
+  largeText = false,
 }: IncomeAreaChartProps) {
   const width = 260;
   const height = 112;
@@ -76,7 +79,7 @@ export function IncomeAreaChart({
             <Text
               key={idx}
               style={{
-                fontSize: 10,
+                fontSize: scaleFontSize(10, largeText),
                 color: labelColor,
                 fontVariant: ['tabular-nums'],
                 textAlign: 'right',
@@ -140,7 +143,7 @@ export function IncomeAreaChart({
           <Text
             key={point.key}
             style={{
-              fontSize: 11,
+              fontSize: scaleFontSize(11, largeText),
               color: labelColor,
               fontWeight: '500',
             }}

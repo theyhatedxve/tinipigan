@@ -38,7 +38,8 @@ export function ActivityLogScreen() {
 
 function actionTint(
   action: ActivityActionKind,
-  isDark: boolean
+  isDark: boolean,
+  primaryColor: string
 ): { bg: string; color: string } {
   if (action === 'deleted' || action === 'reset') {
     return {
@@ -61,7 +62,7 @@ function actionTint(
   if (action === 'security') {
     return {
       bg: isDark ? '#2B1B46' : '#F3E8FF',
-      color: isDark ? '#C084FC' : '#7525D8',
+      color: primaryColor,
     };
   }
   return {
@@ -170,7 +171,7 @@ function UnlockedActivityLogScreen() {
         ) : (
           <View style={styles.feedCard}>
             {vm.entries.map((entry, idx) => {
-              const tint = actionTint(entry.action, isDark);
+              const tint = actionTint(entry.action, isDark, palette.primary);
               return (
                 <View
                   key={entry.id}

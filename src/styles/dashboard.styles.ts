@@ -7,15 +7,15 @@ export function getDashboardStyles(
   isDark = false
 ) {
   const size = (value: number) => scaleFontSize(value, largeText);
-  const ctaPurple = '#7525D8';
-  const insetBg = isDark ? '#1A1328' : '#F6F2FC';
-  const amberBg = isDark ? '#3B2D12' : '#FDF2DA';
-  const amberBorder = isDark ? '#8C6718' : '#EAD196';
-  const amberText = isDark ? '#F7D070' : '#7C4700';
-  const mintBg = isDark ? '#143322' : '#E3F9EA';
-  const mintText = isDark ? '#6EE7B7' : '#1B6E36';
-  const pillBg = isDark ? '#251B3B' : '#EFE7FC';
-  const trackBg = isDark ? '#2D2246' : '#E8DFF7';
+  const ctaPurple = palette.ctaPrimary;
+  const insetBg = palette.insetBg;
+  const amberBg = palette.amberBg;
+  const amberBorder = palette.amberBorder;
+  const amberText = palette.amberText;
+  const mintBg = palette.mintBg;
+  const mintText = palette.mintText;
+  const pillBg = palette.pillBg;
+  const trackBg = palette.trackBg;
 
   return StyleSheet.create({
     safeArea: {
@@ -31,7 +31,7 @@ export function getDashboardStyles(
 
     // Deep Purple Command Hero
     heroCard: {
-      backgroundColor: '#2B0D4F',
+      backgroundColor: palette.heroBg,
       borderRadius: 26,
       padding: 18,
       overflow: 'hidden',
@@ -45,7 +45,7 @@ export function getDashboardStyles(
       height: 190,
       borderRadius: 95,
       borderWidth: 22,
-      borderColor: 'rgba(157, 78, 221, 0.24)',
+      borderColor: palette.heroWave,
     },
     heroWaveInner: {
       position: 'absolute',
