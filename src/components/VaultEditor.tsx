@@ -1,17 +1,28 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
 import type { VaultProps } from '../screens/VaultScreen';
 import { AppIcon } from './AppIcon';
 
 export function VaultEditor({ vault, styles, palette }: VaultProps) {
   const [showEditorPassword, setShowEditorPassword] = useState(false);
+  const canSave =
+    !vault.busy && Boolean(vault.title.trim()) && Boolean(vault.secret.trim());
 
   return (
     <Modal
       visible={vault.editorOpen}
       transparent
-      animationType="fade"
+      animationType="slide"
       onRequestClose={vault.closeEditorModal}
     >
       <KeyboardAvoidingView
@@ -19,6 +30,8 @@ export function VaultEditor({ vault, styles, palette }: VaultProps) {
         style={styles.modalOverlay}
       >
         <View style={styles.modalCard}>
+          <View style={styles.sheetHandle} />
+
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>
               {vault.editingId ? 'Edit credential' : 'New credential'}
@@ -26,10 +39,11 @@ export function VaultEditor({ vault, styles, palette }: VaultProps) {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Close"
+              hitSlop={6}
               onPress={vault.closeEditorModal}
-              style={styles.smallActionBtn}
+              style={styles.modalCloseCircle}
             >
-              <AppIcon name="x" color={palette.muted} size={18} />
+              <AppIcon name="x" color={palette.muted} size={17} />
             </Pressable>
           </View>
 
@@ -38,7 +52,7 @@ export function VaultEditor({ vault, styles, palette }: VaultProps) {
             keyboardShouldPersistTaps="handled"
           >
             <View style={styles.fieldGroup}>
-              <Text style={styles.fieldEyebrow}>NAME</Text>
+              <Text style={styles.fieldLabel}>Name</Text>
               <TextInput
                 accessibilityLabel="Credential name"
                 value={vault.title}
@@ -51,7 +65,7 @@ export function VaultEditor({ vault, styles, palette }: VaultProps) {
             </View>
 
             <View style={styles.fieldGroup}>
-              <Text style={styles.fieldEyebrow}>USERNAME / EMAIL</Text>
+              <Text style={styles.fieldLabel}>Username or email</Text>
               <TextInput
                 accessibilityLabel="Username or email"
                 value={vault.username}
@@ -66,13 +80,13 @@ export function VaultEditor({ vault, styles, palette }: VaultProps) {
             </View>
 
             <View style={styles.fieldGroup}>
-              <Text style={styles.fieldEyebrow}>PASSWORD</Text>
+              <Text style={styles.fieldLabel}>Password</Text>
               <View style={styles.passwordRow}>
                 <TextInput
                   accessibilityLabel="Password"
                   value={vault.secret}
                   onChangeText={vault.setSecret}
-                  placeholder="password"
+                  placeholder="Enter password"
                   placeholderTextColor={palette.muted}
                   secureTextEntry={!showEditorPassword}
                   autoCapitalize="none"
@@ -109,7 +123,7 @@ export function VaultEditor({ vault, styles, palette }: VaultProps) {
             </View>
 
             <View style={styles.fieldGroup}>
-              <Text style={styles.fieldEyebrow}>WEBSITE</Text>
+              <Text style={styles.fieldLabel}>Website</Text>
               <TextInput
                 accessibilityLabel="Website"
                 value={vault.website}
@@ -125,7 +139,7 @@ export function VaultEditor({ vault, styles, palette }: VaultProps) {
 
             <View style={styles.folderFavRow}>
               <View style={styles.folderPickerWrap}>
-                <Text style={styles.fieldEyebrow}>FOLDER</Text>
+                <Text style={styles.fieldLabel}>Folder</Text>
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
@@ -145,7 +159,7 @@ export function VaultEditor({ vault, styles, palette }: VaultProps) {
                         vault.folderId === null && styles.tagChipTextActive,
                       ]}
                     >
-                      No folder
+                      None
                     </Text>
                   </Pressable>
                   {vault.folders.map((folder) => {
@@ -175,7 +189,7 @@ export function VaultEditor({ vault, styles, palette }: VaultProps) {
               </View>
 
               <View style={{ gap: 6, alignItems: 'center' }}>
-                <Text style={styles.fieldEyebrow}>FAVORITE</Text>
+                <Text style={styles.fieldLabel}>Favorite</Text>
                 <Pressable
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: vault.isFavorite }}
@@ -187,20 +201,20 @@ export function VaultEditor({ vault, styles, palette }: VaultProps) {
                 >
                   <AppIcon
                     name="favorites"
-                    color={vault.isFavorite ? palette.primary : palette.muted}
-                    size={18}
+                    color={vault.isFavorite ? '#FFFFFF' : palette.muted}
+                    size={17}
                   />
                 </Pressable>
               </View>
             </View>
 
             <View style={styles.fieldGroup}>
-              <Text style={styles.fieldEyebrow}>NOTES (OPTIONAL)</Text>
+              <Text style={styles.fieldLabel}>Notes</Text>
               <TextInput
                 accessibilityLabel="Notes"
                 value={vault.notes}
                 onChangeText={vault.setNotes}
-                placeholder="Add recovery hints, setup notes, or context."
+                placeholder="Recovery hints or context (optional)"
                 placeholderTextColor={palette.muted}
                 multiline
                 maxLength={400}
@@ -209,7 +223,7 @@ export function VaultEditor({ vault, styles, palette }: VaultProps) {
             </View>
 
             <View style={styles.fieldGroup}>
-              <Text style={styles.fieldEyebrow}>TAGS</Text>
+              <Text style={styles.fieldLabel}>Tags</Text>
               <TextInput
                 accessibilityLabel="Tags"
                 value={vault.tagsText}
@@ -234,19 +248,14 @@ export function VaultEditor({ vault, styles, palette }: VaultProps) {
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              disabled={
-                vault.busy || !vault.title.trim() || !vault.secret.trim()
-              }
+              disabled={!canSave}
               onPress={() => {
                 void vault.saveCredential();
               }}
               style={({ pressed }) => [
                 styles.primaryBtn,
                 pressed && styles.pressed,
-                (vault.busy ||
-                  !vault.title.trim() ||
-                  !vault.secret.trim()) &&
-                  styles.disabled,
+                !canSave && styles.disabled,
               ]}
             >
               <Text style={styles.primaryBtnText}>
