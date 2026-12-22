@@ -14,8 +14,11 @@ export function FoldersScreen() {
   const styles = getFoldersStyles(palette, isDark, preferences.largeText);
   const vm = useFolders();
 
+  const scopeNoun = vm.activeScope === 'passwords' ? 'password' : 'note';
   const countLabel =
-    vm.folders.length === 1 ? '1 folder' : `${vm.folders.length} folders`;
+    vm.folders.length === 1
+      ? `1 ${scopeNoun} folder`
+      : `${vm.folders.length} ${scopeNoun} folders`;
 
   return (
     <View
@@ -25,70 +28,67 @@ export function FoldersScreen() {
       ]}
     >
       <View style={styles.screenContainer}>
-        {/* Flat Deep Purple Masthead */}
-        <View style={styles.heroCard}>
-          <View style={styles.topBar}>
-            <View style={styles.titleCluster}>
-              <Text accessibilityRole="header" style={styles.headerTitle}>
-                Folders
-              </Text>
-              <Text style={styles.headerSubtitle}>
-                {countLabel} · Credentials &amp; notes
-              </Text>
-            </View>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Create new folder"
-              onPress={vm.openNewFolderModal}
-              style={({ pressed }) => [
-                styles.plusSquareBtn,
-                pressed && styles.primaryActionPressed,
-              ]}
-            >
-              <AppIcon name="plus" size={20} color={palette.primaryText} />
-            </Pressable>
+        {/* Open-Canvas Large Title Header */}
+        <View style={styles.header}>
+          <View style={styles.titleCluster}>
+            <Text accessibilityRole="header" style={styles.headerTitle}>
+              Folders
+            </Text>
+            <Text style={styles.headerSubtitle}>{countLabel}</Text>
           </View>
 
-          <View style={styles.scopeSeg}>
-            <Pressable
-              accessibilityRole="tab"
-              accessibilityState={{ selected: vm.activeScope === 'passwords' }}
-              onPress={() => vm.setActiveScope('passwords')}
-              style={[
-                styles.scopeTab,
-                vm.activeScope === 'passwords' && styles.scopeTabActive,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.scopeTabText,
-                  vm.activeScope === 'passwords' && styles.scopeTabTextActive,
-                ]}
-              >
-                Passwords
-              </Text>
-            </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Create new folder"
+            onPress={vm.openNewFolderModal}
+            style={({ pressed }) => [
+              styles.plusCircleBtn,
+              pressed && styles.primaryActionPressed,
+            ]}
+          >
+            <AppIcon name="plus" size={21} color={palette.primaryText} />
+          </Pressable>
+        </View>
 
-            <Pressable
-              accessibilityRole="tab"
-              accessibilityState={{ selected: vm.activeScope === 'notes' }}
-              onPress={() => vm.setActiveScope('notes')}
+        {/* Segmented Scope Switcher */}
+        <View style={styles.scopeSeg}>
+          <Pressable
+            accessibilityRole="tab"
+            accessibilityState={{ selected: vm.activeScope === 'passwords' }}
+            onPress={() => vm.setActiveScope('passwords')}
+            style={[
+              styles.scopeTab,
+              vm.activeScope === 'passwords' && styles.scopeTabActive,
+            ]}
+          >
+            <Text
               style={[
-                styles.scopeTab,
-                vm.activeScope === 'notes' && styles.scopeTabActive,
+                styles.scopeTabText,
+                vm.activeScope === 'passwords' && styles.scopeTabTextActive,
               ]}
             >
-              <Text
-                style={[
-                  styles.scopeTabText,
-                  vm.activeScope === 'notes' && styles.scopeTabTextActive,
-                ]}
-              >
-                Notes
-              </Text>
-            </Pressable>
-          </View>
+              Passwords
+            </Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="tab"
+            accessibilityState={{ selected: vm.activeScope === 'notes' }}
+            onPress={() => vm.setActiveScope('notes')}
+            style={[
+              styles.scopeTab,
+              vm.activeScope === 'notes' && styles.scopeTabActive,
+            ]}
+          >
+            <Text
+              style={[
+                styles.scopeTabText,
+                vm.activeScope === 'notes' && styles.scopeTabTextActive,
+              ]}
+            >
+              Notes
+            </Text>
+          </Pressable>
         </View>
 
         {/* Sort + Grid/List Toggle */}

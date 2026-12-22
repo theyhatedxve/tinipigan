@@ -9,10 +9,8 @@ export function getFoldersStyles(
   largeText: boolean
 ) {
   const size = (value: number) => scaleFontSize(value, largeText);
-  const heroBg = isDark ? '#211038' : '#2B0D4F';
-  const heroBorder = isDark ? '#3B245E' : '#2B0D4F';
-  const heroMuted = '#C9B8E8';
-  const chipIdleBg = isDark ? '#211932' : '#F2ECF9';
+  const trackBg = isDark ? '#1A1328' : '#EDE6F7';
+  const chipIdleBg = isDark ? '#1A1328' : '#F2ECF9';
 
   const core = StyleSheet.create({
     safeArea: {
@@ -24,72 +22,64 @@ export function getFoldersStyles(
       paddingHorizontal: 16,
     },
 
-    // Flat Brand Masthead
-    heroCard: {
-      backgroundColor: heroBg,
-      borderRadius: 20,
-      borderWidth: 1,
-      borderColor: heroBorder,
-      paddingHorizontal: 18,
-      paddingTop: 18,
-      paddingBottom: 16,
-      gap: 14,
-      marginBottom: 14,
-    },
-    topBar: {
+    // Open-Canvas Large-Title Header
+    header: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 12,
+      paddingTop: 4,
+      paddingBottom: 14,
     },
     titleCluster: {
       flex: 1,
       gap: 2,
     },
     headerTitle: {
-      fontSize: size(26),
+      fontSize: size(30),
       fontWeight: '800',
-      color: '#FFFFFF',
-      letterSpacing: -0.6,
+      color: palette.text,
+      letterSpacing: -0.7,
     },
     headerSubtitle: {
       fontSize: size(13),
-      color: heroMuted,
-      fontWeight: '400',
+      color: palette.muted,
+      fontWeight: '500',
     },
-    plusSquareBtn: {
+    plusCircleBtn: {
       width: 42,
       height: 42,
-      borderRadius: 12,
+      borderRadius: 21,
       backgroundColor: palette.primary,
       alignItems: 'center',
       justifyContent: 'center',
     },
     scopeSeg: {
       flexDirection: 'row',
-      backgroundColor: 'rgba(255, 255, 255, 0.1)',
-      borderRadius: 10,
-      padding: 3,
-      gap: 3,
+      backgroundColor: trackBg,
+      borderRadius: 14,
+      padding: 4,
+      gap: 4,
+      marginBottom: 12,
     },
     scopeTab: {
       flex: 1,
-      height: 34,
+      minHeight: 38,
       paddingHorizontal: 12,
-      borderRadius: 8,
+      borderRadius: 10,
       alignItems: 'center',
       justifyContent: 'center',
     },
     scopeTabActive: {
-      backgroundColor: '#FFFFFF',
+      backgroundColor: '#2B0D4F',
     },
     scopeTabText: {
       fontSize: size(13),
-      fontWeight: '600',
-      color: heroMuted,
+      fontWeight: '700',
+      color: palette.muted,
     },
     scopeTabTextActive: {
-      color: '#2B0D4F',
+      color: '#FFFFFF',
       fontWeight: '700',
     },
     primaryActionPressed: {
@@ -110,12 +100,10 @@ export function getFoldersStyles(
       marginBottom: 14,
     },
     sortPill: {
-      height: 36,
+      height: 34,
       paddingHorizontal: 12,
       borderRadius: 10,
-      backgroundColor: palette.surface,
-      borderWidth: 1,
-      borderColor: palette.border,
+      backgroundColor: chipIdleBg,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
@@ -153,10 +141,10 @@ export function getFoldersStyles(
     gridCard: {
       width: '48.1%',
       backgroundColor: palette.surface,
-      borderRadius: 16,
-      borderWidth: 1,
+      borderRadius: 18,
+      borderWidth: StyleSheet.hairlineWidth,
       borderColor: palette.border,
-      padding: 14,
+      padding: 15,
       gap: 14,
     },
     gridCardTop: {
@@ -172,7 +160,7 @@ export function getFoldersStyles(
     listSurface: {
       backgroundColor: palette.surface,
       borderRadius: 18,
-      borderWidth: 1,
+      borderWidth: StyleSheet.hairlineWidth,
       borderColor: palette.border,
       overflow: 'hidden',
     },
