@@ -1,0 +1,90 @@
+/* Compositor-only screen and panel entrance transitions (modern-ui-craft) */
+.screen-enter {
+  animation: screen-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.settings-panel {
+  animation: screen-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes screen-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+dialog[open] {
+  animation: dialog-enter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes dialog-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.unlock-screen {
+  position: relative;
+  overflow: hidden;
+}
+
+.unlock-bg-watermark {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+
+.unlock-bg-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.36;
+  mix-blend-mode: screen;
+}
+
+.unlock-card {
+  position: relative;
+  z-index: 1;
+  animation: screen-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.unlock-logo {
+  animation: unlock-logo-float 3.6s ease-in-out infinite;
+}
+
+@keyframes unlock-logo-float {
+  0%,
+  100% {
+    transform: translateY(0) scale(0.98);
+  }
+  50% {
+    transform: translateY(-3px) scale(1.02);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-enter,
+  .settings-panel,
+  .unlock-card,
+  .unlock-logo,
+  dialog[open] {
+    animation: none;
+  }
+  .unlock-bg-video {
+    display: none;
+  }
+}

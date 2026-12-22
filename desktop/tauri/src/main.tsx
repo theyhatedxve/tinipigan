@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { listen } from '@tauri-apps/api/event';
 import '@fontsource-variable/plus-jakarta-sans';
 import '@fontsource-variable/jetbrains-mono';
+import './motion.css';
 import { BackupDialog } from './components/BackupDialog';
 import { LaunchSplash } from './components/LaunchSplash';
 import { Navigation, type Tab } from './components/Navigation';
@@ -173,6 +174,7 @@ function App() {
     }} />
     <main className="app-content">
       {error && <p className="error app-error" role="alert">{error}</p>}
+      <div className="screen-enter" key={tab}>
       {tab === 'Home' && <CommandCenter data={data} {...editor} onGo={goTo} backup={() => backup()} quick={() => setQuick(true)} idle={idle} lastBackup={lastBackup} />}
       {tab === 'Budget' && <Budget finance={data.studio.finance} {...editor} />}
       {tab === 'Medicine' && <Medicine studio={data.studio} {...editor} />}
@@ -191,6 +193,7 @@ function App() {
           if (value !== dark) switchThemeWithTransition(() => flushSync(() => setDark(value)), event);
         }} setAccent={setAccent} setFontScale={setFontScale} setIdle={setIdle}
         backup={backup} canRestore={canRestore} onReset={() => void lock()} />}
+      </div>
       {quick && <StudioDialog title="Quick Capture" busy={busy} onClose={() => setQuick(false)}>
         <div className="actions"><button onClick={() => goTo('Notes', 'new')}>New Note</button>
           <button onClick={() => goTo('Tasks', 'new')}>New Task</button>

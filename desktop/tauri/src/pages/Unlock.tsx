@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import unlockBgVideo from '../assets/unlock-bg.mp4';
 import { DesignIcon } from '../components/StudioUI';
 
 export function Unlock({ setup, busy, error, submit }: {
@@ -18,6 +19,17 @@ export function Unlock({ setup, busy, error, submit }: {
   }
 
   return <main className="unlock-screen">
+    <div className="unlock-bg-watermark" aria-hidden="true">
+      <video
+        src={unlockBgVideo}
+        className="unlock-bg-video"
+        autoPlay
+        loop
+        muted
+        playsInline
+        preload="auto"
+      />
+    </div>
     <section className="unlock-card">
       <div className="unlock-logo"><DesignIcon name="auth-0" /></div>
       <h1>{setup ? 'Set up your workspace' : 'Unlock Tinipigan'}</h1>

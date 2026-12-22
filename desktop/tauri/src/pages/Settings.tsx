@@ -86,7 +86,7 @@ export function Settings({
           ))}
         </nav>
 
-        <div className="settings-panel">
+        <div className="settings-panel" key={section}>
           {section === 'Account' && (
             <AccountProfileSection profile={profile} onSave={onSaveProfile} />
           )}
