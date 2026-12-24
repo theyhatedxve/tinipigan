@@ -14,23 +14,23 @@ export const outfits: MuniOption[] = [
 ];
 
 export const poses: MuniOption[] = [
-  { id: 'photographer', label: 'Photographer', image: require('../../../assets/Tinipigan-Pose-Pack/photographer.png') },
-  { id: 'rainy-walk', label: 'Rainy Walk', image: require('../../../assets/Tinipigan-Pose-Pack/rainy-walk.png') },
-  { id: 'reminder', label: 'Reminder', image: require('../../../assets/Tinipigan-Pose-Pack/reminder.png') },
-  { id: 'thank-you', label: 'Thank You', image: require('../../../assets/Tinipigan-Pose-Pack/thank-you.png') },
-  { id: 'thinking', label: 'Thinking', image: require('../../../assets/Tinipigan-Pose-Pack/thinking.png') },
-  { id: 'victory', label: 'Victory', image: require('../../../assets/Tinipigan-Pose-Pack/victory.png') },
+  { id: 'photographer', label: 'Photographer', image: require('../../../assets/Mascot/pose-pack/photographer.png') },
+  { id: 'rainy-walk', label: 'Rainy Walk', image: require('../../../assets/Mascot/pose-pack/rainy-walk.png') },
+  { id: 'reminder', label: 'Reminder', image: require('../../../assets/Mascot/pose-pack/reminder.png') },
+  { id: 'thank-you', label: 'Thank You', image: require('../../../assets/Mascot/pose-pack/thank-you.png') },
+  { id: 'thinking', label: 'Thinking', image: require('../../../assets/Mascot/pose-pack/thinking.png') },
+  { id: 'victory', label: 'Victory', image: require('../../../assets/Mascot/pose-pack/victory.png') },
 ];
 
 export const backgrounds: MuniOption[] = [
-  { id: 'city-park', label: 'City Park', image: require('../../../assets/Backgrounds/city-park.png') },
-  { id: 'mayon', label: 'Mayon', image: require('../../../assets/Backgrounds/mayon.png') },
-  { id: 'banaue', label: 'Banaue', image: require('../../../assets/Backgrounds/banaue.png') },
-  { id: 'palawan-beach', label: 'Palawan Beach', image: require('../../../assets/Backgrounds/palawan-beach.png') },
-  { id: 'hong-kong', label: 'Hong Kong', image: require('../../../assets/Backgrounds/hong-kong.png') },
-  { id: 'japan', label: 'Japan', image: require('../../../assets/Backgrounds/japan.png') },
-  { id: 'taiwan', label: 'Taiwan', image: require('../../../assets/Backgrounds/taiwan.png') },
-  { id: 'modern-house', label: 'Modern House', image: require('../../../assets/Backgrounds/modern-house.png') },
+  { id: 'city-park', label: 'City Park', image: require('../../../assets/Backgrounds/background-day/city-park.png') },
+  { id: 'mayon', label: 'Mayon', image: require('../../../assets/Backgrounds/background-day/mayon.png') },
+  { id: 'banaue', label: 'Banaue', image: require('../../../assets/Backgrounds/background-day/banaue.png') },
+  { id: 'palawan-beach', label: 'Palawan Beach', image: require('../../../assets/Backgrounds/background-day/palawan-beach.png') },
+  { id: 'hong-kong', label: 'Hong Kong', image: require('../../../assets/Backgrounds/background-day/hong-kong.png') },
+  { id: 'japan', label: 'Japan', image: require('../../../assets/Backgrounds/background-day/japan.png') },
+  { id: 'taiwan', label: 'Taiwan', image: require('../../../assets/Backgrounds/background-day/taiwan.png') },
+  { id: 'modern-house', label: 'Modern House', image: require('../../../assets/Backgrounds/background-day/modern-house.png') },
 ];
 
 export function getMuniScene(lookId: string, backgroundId: string) {
