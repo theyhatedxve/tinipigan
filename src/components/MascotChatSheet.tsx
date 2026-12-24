@@ -1,8 +1,11 @@
-import { useRef, useState, type ComponentRef } from 'react';
+import { useMemo, useRef, useState, type ComponentRef } from 'react';
 import {
+  Animated,
+  Dimensions,
   Image,
   KeyboardAvoidingView,
   Modal,
+  PanResponder,
   Platform,
   Pressable,
   ScrollView,
@@ -36,6 +39,9 @@ type MascotChatSheetProps = {
   onClear: () => void;
 };
 
+const screenHeight = Dimensions.get('window').height;
+const dismissDistance = screenHeight * 0.6;
+
 export function MascotChatSheet({
   visible,
   mood,
@@ -53,6 +59,40 @@ export function MascotChatSheet({
   const [input, setInput] = useState('');
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const [sheetOffset] = useState(() => new Animated.Value(0));
+  const dragResponder = useMemo(
+    () => PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (_, gesture) =>
+        gesture.dy > 8 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
+      onMoveShouldSetPanResponder: (_, gesture) => gesture.dy > 8 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
+      onPanResponderGrant: () => sheetOffset.stopAnimation(),
+      onPanResponderMove: (_, gesture) => sheetOffset.setValue(Math.max(0, gesture.dy)),
+      onPanResponderRelease: (_, gesture) => {
+        if (gesture.dy > dismissDistance) {
+          if (preferences.reduceMotion) {
+            onClose();
+            return;
+          }
+          Animated.timing(sheetOffset, {
+            toValue: screenHeight,
+            duration: 220,
+            useNativeDriver: true,
+            isInteraction: false,
+          }).start(onClose);
+          return;
+        }
+        Animated.spring(sheetOffset, {
+          toValue: 0,
+          damping: 22,
+          stiffness: 260,
+          mass: 0.8,
+          useNativeDriver: true,
+          isInteraction: false,
+        }).start();
+      },
+    }),
+    [onClose, preferences.reduceMotion, sheetOffset],
+  );
 
   const hasConversation = messages.some((m) => m.role === 'user');
   const canSend = Boolean(input.trim()) && !busy;
@@ -85,10 +125,18 @@ export function MascotChatSheet({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <Pressable style={{ flex: 1 }} onPress={onClose} />
-        <View style={styles.sheet}>
-          <View style={styles.handleWrap}>
+        <Animated.View
+          {...dragResponder.panHandlers}
+          style={[styles.sheet, { transform: [{ translateY: sheetOffset }] }]}
+        >
+          <Animated.View
+            accessibilityRole="adjustable"
+            accessibilityLabel="Chat sheet handle"
+            accessibilityHint="Drag down to close the Muni chat"
+            style={styles.handleWrap}
+          >
             <View style={styles.handle} />
-          </View>
+          </Animated.View>
 
           <View style={styles.header}>
             <View style={styles.headerLeft}>
@@ -232,7 +280,7 @@ export function MascotChatSheet({
               </Pressable>
             </View>
           </View>
-        </View>
+        </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
   );

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { usePreferences } from '../context/PreferencesContext';
 import { radius, scaleFontSize, spacing, typography } from '../styles/theme';
@@ -33,7 +33,6 @@ export function MascotTalkingPortrait() {
   const { reduceMotion, largeText } = preferences;
   const [greetingIndex, setGreetingIndex] = useState(() => Math.floor(Math.random() * greetings.length));
   const [loadedPoses, setLoadedPoses] = useState<Set<number>>(() => new Set());
-  const [pop] = useState(() => new Animated.Value(1));
   const ready = loadedPoses.size === greetings.length;
 
   useEffect(() => {
@@ -44,19 +43,6 @@ export function MascotTalkingPortrait() {
     }, GREETING_DURATION_MS);
     return () => clearTimeout(timer);
   }, [greetingIndex, ready, reduceMotion]);
-
-  useEffect(() => {
-    if (reduceMotion || !ready) {
-      pop.setValue(1);
-      return;
-    }
-    pop.setValue(0);
-    const animation = Animated.timing(pop, {
-      toValue: 1, duration: 180, useNativeDriver: true, isInteraction: false,
-    });
-    animation.start();
-    return () => animation.stop();
-  }, [greetingIndex, pop, ready, reduceMotion]);
 
   const fontSize = scaleFontSize(typography.body, largeText);
   const bubbleColors = { backgroundColor: palette.surface, borderColor: palette.border };
@@ -89,17 +75,11 @@ export function MascotTalkingPortrait() {
           )
         ))}
       </Pressable>
-      <Animated.View style={[
-        styles.bubble, bubbleColors,
-        {
-          opacity: pop,
-          transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }],
-        },
-      ]}>
+      <View style={[styles.bubble, bubbleColors]}>
         <Text style={{ color: palette.text, fontSize, lineHeight: Math.ceil(fontSize * 1.4) }}>
           {greetings[greetingIndex].quote}
         </Text>
-      </Animated.View>
+      </View>
     </View>
   );
 }
@@ -109,7 +89,7 @@ const styles = StyleSheet.create({
     width: '100%', flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
     marginTop: spacing.sm, marginBottom: spacing.lg,
   },
-  portrait: { width: 100, height: 110 },
+  portrait: { width: 116, height: 126 },
   pressed: { opacity: 0.78 },
   frame: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
   hidden: { opacity: 0 },
