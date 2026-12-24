@@ -7,26 +7,9 @@ import { loadLiteralEnvelopes, type EnvelopeOverviewSnapshot } from '../../logic
 import { listSavingsGoals, type SavingsGoalView } from '../../logic/finance/goalsRepository';
 import { DEFAULT_CURRENCY_CODE, formatMinorToMoney } from '../../logic/finance/moneyMath';
 import { type Styles, type Finance } from './FinanceControls';
+import { FinanceGreeting } from './FinanceGreeting';
 import { BudgetWallets } from './BudgetWallets';
 import { BudgetEnvelopeSection } from './BudgetEnvelopeSection';
-
-function formatMonthDisplay(monthKey?: string): string {
-  if (!monthKey) {
-    return new Date().toLocaleDateString('en-US', {
-      month: 'long',
-      year: 'numeric',
-    });
-  }
-  const parts = monthKey.split('-');
-  if (parts.length !== 2) return monthKey;
-  const year = Number(parts[0]);
-  const month = Number(parts[1]);
-  if (!Number.isFinite(year) || !Number.isFinite(month)) return monthKey;
-  return new Date(year, month - 1, 1).toLocaleDateString('en-US', {
-    month: 'long',
-    year: 'numeric',
-  });
-}
 
 export function BudgetOverview({
   styles,
@@ -92,11 +75,10 @@ export function BudgetOverview({
 
   return (
     <>
-      {/* Elevated Available Balance Hero Card */}
-      <View style={styles.heroCard}>
+      <FinanceGreeting hasExpense={finance.loadError ? undefined : finance.summary?.hasExpenseToday}>
         <View style={styles.heroTopRow}>
-          <Text style={styles.heroEyebrow}>
-            {formatMonthDisplay(finance.summary?.monthLabel)} · Available
+          <Text style={[styles.heroEyebrow, { flexShrink: 1 }]}>
+            Available Balance
           </Text>
           <View style={styles.heroCurrencyPill}>
             <Text style={styles.heroCurrencyText}>{currencyCode}</Text>
@@ -104,7 +86,7 @@ export function BudgetOverview({
         </View>
 
         <View style={styles.heroAmountRow}>
-          <Text style={styles.heroAmount} numberOfLines={1}>
+          <Text style={styles.heroAmount} adjustsFontSizeToFit numberOfLines={1}>
             {displayMoney(availableBalanceMinor, currencyCode)}
           </Text>
           <Pressable
@@ -112,6 +94,7 @@ export function BudgetOverview({
             accessibilityLabel={
               hideBalance ? 'Show available balance' : 'Hide available balance'
             }
+            hitSlop={5}
             onPress={() => setHideBalance((prev) => !prev)}
             style={({ pressed }) => [styles.eyeBtn, pressed && styles.pressed]}
           >
@@ -126,7 +109,7 @@ export function BudgetOverview({
         <View style={styles.heroStatsStrip}>
           <View style={styles.heroStatCol}>
             <Text style={styles.heroStatLabel}>Envelopes</Text>
-            <Text style={styles.heroStatValue} numberOfLines={1}>
+            <Text style={styles.heroStatValue} adjustsFontSizeToFit numberOfLines={1}>
               {displayMoney(envelopesTotalMinor, currencyCode)}
             </Text>
           </View>
@@ -134,18 +117,18 @@ export function BudgetOverview({
             <Text style={styles.heroStatLabel}>
               Wallets ({activeWallets.length})
             </Text>
-            <Text style={styles.heroStatValue} numberOfLines={1}>
+            <Text style={styles.heroStatValue} adjustsFontSizeToFit numberOfLines={1}>
               {displayMoney(walletsTotalMinor, currencyCode)}
             </Text>
           </View>
           <View style={styles.heroStatCol}>
             <Text style={styles.heroStatLabel}>Savings</Text>
-            <Text style={styles.heroStatValue} numberOfLines={1}>
+            <Text style={styles.heroStatValue} adjustsFontSizeToFit numberOfLines={1}>
               {displayMoney(savingsTotalMinor, currencyCode)}
             </Text>
           </View>
         </View>
-      </View>
+      </FinanceGreeting>
 
       {/* Income & Expense Quick Trackers */}
       <View style={styles.trackerRow}>

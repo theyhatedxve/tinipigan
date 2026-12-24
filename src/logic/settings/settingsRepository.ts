@@ -11,6 +11,8 @@ export type AppPreferences = {
   largeText: boolean;
   reduceMotion: boolean;
   maskNotifications: boolean;
+  muniLook: string;
+  muniBackground: string;
   displayName: string;
   avatarColor: string;
   avatarInitials: string;
@@ -27,6 +29,8 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   largeText: false,
   reduceMotion: false,
   maskNotifications: true,
+  muniLook: 'welcome',
+  muniBackground: 'city-park',
   displayName: 'Tinipigan User',
   avatarColor: '#7525D8',
   avatarInitials: 'TU',
@@ -82,6 +86,9 @@ export async function loadAppPreferences(): Promise<AppPreferences> {
         typeof parsed.maskNotifications === 'boolean'
           ? parsed.maskNotifications
           : true,
+      muniLook: typeof parsed.muniLook === 'string' ? parsed.muniLook : DEFAULT_APP_PREFERENCES.muniLook,
+      muniBackground: typeof parsed.muniBackground === 'string'
+        ? parsed.muniBackground : DEFAULT_APP_PREFERENCES.muniBackground,
       displayName:
         typeof parsed.displayName === 'string' && parsed.displayName.trim()
           ? parsed.displayName.trim()

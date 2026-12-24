@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '../components/AppIcon';
@@ -16,7 +17,7 @@ import {
 } from '../components/finance/FinanceCatalogForms';
 import { TransactionForm } from '../components/finance/TransactionForm';
 import { BudgetQuickActions } from '../components/finance/BudgetQuickActions';
-import { FinanceGreeting } from '../components/finance/FinanceGreeting';
+import { GREETING_TOP } from '../components/finance/FinanceGreeting';
 import { BudgetOverview } from '../components/finance/BudgetOverview';
 
 const TITLE: Record<FinancePage, string> = {
@@ -39,6 +40,8 @@ export function FinanceScreen({ page, id }: ScreenProps) {
 
 function UnlockedFinanceScreen({ page, id }: ScreenProps) {
   const insets = useSafeAreaInsets();
+  const focused = useIsFocused();
+  const overview = page === 'overview';
   const { palette, isDark, preferences } = usePreferences();
   const styles = getFinanceStyles(palette, preferences.largeText, isDark);
   const finance = useFinance(page);
@@ -62,10 +65,17 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
     <SafeAreaView
       style={[
         styles.safeArea,
-        page !== 'overview' && { paddingTop: Math.max(insets.top, 12) + 4 },
+        !overview && { paddingTop: Math.max(insets.top, 12) + 4 },
       ]}
     >
-      <View style={styles.header}>
+      {overview && focused && <StatusBar style="light" />}
+      {overview && (
+        <View pointerEvents="none" style={{
+          position: 'absolute', top: 0, height: insets.top,
+          left: 0, right: 0, backgroundColor: GREETING_TOP,
+        }} />
+      )}
+      <View style={[styles.header, overview && { backgroundColor: GREETING_TOP }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Go back"
@@ -79,7 +89,7 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
         >
           <AppIcon name="arrow-left" color={palette.primary} size={20} />
         </Pressable>
-        <Text accessibilityRole="header" style={styles.title}>
+        <Text accessibilityRole="header" style={[styles.title, overview && { color: '#FFFFFF' }]}>
           {headerTitle}
         </Text>
         {page === 'overview' ? (
@@ -99,15 +109,11 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
       </View>
 
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, overview && { paddingTop: 0 }]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
       >
-        {page === 'overview' && finance.summary && !finance.loadError ? (
-          <FinanceGreeting hasExpense={finance.summary.hasExpenseToday} />
-        ) : null}
-
         {finance.loading ? (
           <ActivityIndicator
             accessibilityLabel="Loading finance"

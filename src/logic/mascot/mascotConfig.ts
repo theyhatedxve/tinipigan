@@ -30,7 +30,7 @@ export function getMascotImageForMood(mood: MascotMood): ImageSourcePropType {
 }
 
 export const MASCOT_CONFIG = {
-  name: 'Tinipigan',
+  name: 'Muni',
   statusLabel: 'Offline',
   headline: 'How can I help today?',
   greeting: 'Ask about income, balance, or expenses—or add notes, tasks, and new vault entries.',

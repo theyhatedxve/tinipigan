@@ -1,47 +1,28 @@
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import { useState, type ReactNode } from 'react';
+import { Image, ImageBackground, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Shirt } from 'lucide-react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { usePreferences } from '../../context/PreferencesContext';
+import { MASCOT_CONFIG } from '../../logic/mascot/mascotConfig';
+import { getMuniScene } from '../../logic/mascot/muniLooks';
 import { scaleFontSize } from '../../styles/theme';
-import { AnimatedMascot } from '../AnimatedMascot';
 
-function Valley() {
-  return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Svg width="100%" height="100%" viewBox="0 0 400 200" preserveAspectRatio="none">
-        <Defs>
-          <LinearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#24172C" />
-            <Stop offset="0.32" stopColor="#815047" />
-            <Stop offset="0.63" stopColor="#FFCA76" />
-            <Stop offset="1" stopColor="#FFF0AC" />
-          </LinearGradient>
-          <LinearGradient id="peak" x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0" stopColor="#DF885F" />
-            <Stop offset="0.65" stopColor="#78505B" />
-            <Stop offset="1" stopColor="#344451" />
-          </LinearGradient>
-        </Defs>
-        <Rect width="400" height="200" fill="url(#sky)" />
-        <Circle cx="356" cy="66" r="32" fill="#FFDDA2" opacity={0.14} />
-        <Circle cx="356" cy="66" r="19" fill="#FFE0A4" opacity={0.7} />
-        <Path d="M0 106 Q55 74 92 94 T210 97 L400 85 V150 H0Z" fill="#AC725C" />
-        <Path d="M104 132 Q218 112 275 62 L285 62 Q338 103 400 108 V147Z" fill="url(#peak)" />
-        <Path d="M285 62 L302 101 L290 92 L311 124 H400 V108 Q335 101 285 62" fill="#34394D" opacity={0.53} />
-        <Path d="M0 117 Q47 96 97 123 T224 119 Q281 141 400 97 V200 H0Z" fill="#38554A" />
-        <Path d="M0 144 Q124 124 238 146 T400 125 V200 H0Z" fill="#C9A352" />
-        <Path d="M0 161 Q150 119 400 153 M0 174 Q190 134 400 174 M0 193 Q160 160 400 188" stroke="#68703D" strokeWidth={5} fill="none" />
-        <Path d="M0 152 Q50 170 165 184 T400 155 V200 H0Z" fill="#1F403B" />
-        <Path d="M0 165 Q25 173 28 185 Q35 160 67 156 L52 188 Q88 165 116 200 H0Z M400 132 Q372 154 380 174 Q354 158 331 166 L357 189 L296 200 H400Z" fill="#112F30" />
-      </Svg>
-    </View>
-  );
-}
+export const GREETING_TOP = '#09070F';
+const footerInset = 18;
 
-export function FinanceGreeting({ hasExpense }: { hasExpense: boolean }) {
+type Props = {
+  hasExpense?: boolean;
+  children: ReactNode;
+  overlayFooter?: boolean;
+  headerAction?: ReactNode;
+  onCustomize?: () => void;
+};
+
+export function FinanceGreeting({ hasExpense, children, headerAction, onCustomize, overlayFooter }: Props) {
   const { preferences } = usePreferences();
-  const { width } = useWindowDimensions();
-  const size = Math.min(128, Math.round(width * 0.27));
+  const [sceneHeight, setSceneHeight] = useState(0);
+  const { look, background } = getMuniScene(preferences.muniLook, preferences.muniBackground);
   const font = (value: number) => scaleFontSize(value, preferences.largeText);
   const now = new Date();
   const hour = now.getHours();
@@ -50,37 +31,123 @@ export function FinanceGreeting({ hasExpense }: { hasExpense: boolean }) {
     weekday: 'long', month: 'long', day: 'numeric',
   });
   const name = preferences.displayName.trim().split(/\s+/)[0];
-  const pose = hour >= 21 || hour < 6 ? 'rest' : hasExpense ? 'savings' : 'planning';
+
+  const footer = (
+    <View style={styles.footer}>
+      {overlayFooter && sceneHeight > 0 && (
+        <View pointerEvents="none" style={styles.frost}>
+          {/* Match the scene's cover crop while clipping the blur to the shortcuts. */}
+          <Image
+            accessible={false}
+            source={background.image}
+            resizeMode="cover"
+            blurRadius={10}
+            style={[styles.blurredScene, { height: sceneHeight }]}
+          />
+        </View>
+      )}
+      {children}
+    </View>
+  );
+  const mascot = (
+    <Image source={look.image} style={[styles.image, onCustomize && styles.homeImage]}
+      resizeMode="contain" resizeMethod="resize" />
+  );
 
   return (
     <View style={styles.card}>
-      <Valley />
-      <Text style={[styles.date, { fontSize: font(11) }]}>{date.toUpperCase()}</Text>
-      <Text style={[styles.greeting, { fontSize: font(21) }]}>
-        Good {period}, <Text style={styles.name}>{name}!</Text>
-      </Text>
-      <View style={styles.scene}>
-        <AnimatedMascot size={size} pose={pose} />
-        <View style={styles.bubble}>
-          <View style={styles.tail} />
-          <Text style={{ color: '#91D8A3', fontSize: font(13), fontWeight: '700' }}>Tarsi</Text>
-          <Text style={{ color: '#E1E1EA', fontSize: font(13), lineHeight: font(18) }}>
-            {hasExpense
-              ? 'Naka-log na ang gastos mo today. May idadagdag ka pa ba?'
-              : 'Wala pang naka-log na gastos today. May ihahabol ka pa ba, o wala talagang gastos ngayon?'}
-          </Text>
+      <ImageBackground
+        source={background.image}
+        style={styles.scene}
+        resizeMode="cover"
+        onLayout={overlayFooter ? event => setSceneHeight(event.nativeEvent.layout.height) : undefined}
+      >
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Svg width="100%" height="100%">
+            <Defs>
+              <LinearGradient id="muniShade" x1="0%" x2="0%" y1="0%" y2="100%">
+                <Stop offset="0%" stopColor={GREETING_TOP} />
+                <Stop offset="12%" stopColor={GREETING_TOP} stopOpacity={0.96} />
+                <Stop offset="27%" stopColor={GREETING_TOP} stopOpacity={0.77} />
+                <Stop offset="42%" stopColor="#170E30" stopOpacity={0.46} />
+                <Stop offset="60%" stopColor="#22153D" stopOpacity={0} />
+                <Stop offset="100%" stopColor="#22153D" stopOpacity={0} />
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill="url(#muniShade)" />
+          </Svg>
         </View>
-      </View>
+        <View style={styles.heading}>
+          {headerAction}
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.date, { fontSize: font(11) }]}>{date.toUpperCase()}</Text>
+            <Text accessibilityRole="header" style={[styles.greeting, { fontSize: font(22) }]}>
+              Good {period}{name && preferences.displayName !== 'Tinipigan User' ? (
+                <Text>, <Text style={styles.name}>{name}</Text></Text>
+              ) : null}!
+            </Text>
+          </View>
+        </View>
+        <View style={styles.row}>
+          {onCustomize ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Customize Muni"
+              accessibilityHint="Choose an outfit, pose or background"
+              onPress={onCustomize}
+              style={({ pressed }) => [styles.mascot, styles.homeMascot, pressed && { opacity: 0.8 }]}
+            >
+              {mascot}
+              <View style={styles.edit}><Shirt size={15} color="#301852" /></View>
+            </Pressable>
+          ) : (
+            <View style={styles.mascot}>{mascot}</View>
+          )}
+          {hasExpense !== undefined && (
+            <View style={styles.bubble}>
+              <Text style={{ color: '#D8BDFF', fontSize: font(13), fontWeight: '700' }}>
+                {MASCOT_CONFIG.name}
+              </Text>
+              <Text style={{ color: '#FFFFFF', fontSize: font(13), lineHeight: font(18) }}>
+                {hasExpense
+                  ? 'Naka-log na ang gastos mo today. May idadagdag ka pa ba?'
+                  : 'Wala pang naka-log na gastos today. May ihahabol ka pa ba, o wala talagang gastos ngayon?'}
+              </Text>
+            </View>
+          )}
+        </View>
+        {overlayFooter && footer}
+      </ImageBackground>
+      {!overlayFooter && footer}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 22, overflow: 'hidden', backgroundColor: '#30213A', paddingTop: 16 },
-  date: { marginHorizontal: 18, letterSpacing: 1, color: '#FFF6EF' },
-  greeting: { marginHorizontal: 18, marginTop: 3, color: '#FFFFFF', textShadowColor: '#392132', textShadowRadius: 5 },
-  name: { fontWeight: '700' },
-  scene: { flexDirection: 'row', alignItems: 'flex-end', paddingRight: 14, marginTop: 24 },
-  bubble: { flex: 1, padding: 13, gap: 3, borderRadius: 18, marginBottom: 16, backgroundColor: '#101015' },
-  tail: { position: 'absolute', left: -6, bottom: 21, width: 14, height: 14, transform: [{ rotate: '45deg' }], backgroundColor: '#101015' },
+  // Extend the scenery through the overview's gutters, keeping the controls inset.
+  card: { marginHorizontal: -18, overflow: 'hidden', backgroundColor: '#22153D' },
+  scene: { paddingTop: 32 },
+  heading: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, gap: 12 },
+  date: { letterSpacing: 1.2, color: '#F4EDFF', fontWeight: '600' },
+  greeting: { marginTop: 4, color: '#FFF', textShadowColor: '#231336', textShadowRadius: 5 },
+  name: { fontWeight: '800' },
+  row: { flexDirection: 'row', alignItems: 'center', paddingRight: 18, marginTop: 14, gap: 6 },
+  mascot: { width: '36%', maxWidth: 176, aspectRatio: 1, alignSelf: 'flex-end' },
+  homeMascot: { width: '40%', maxWidth: 186, alignSelf: 'center' },
+  image: { width: '100%', height: '100%' },
+  homeImage: { transform: [{ scale: 1.1 }] },
+  edit: {
+    position: 'absolute', right: 4, bottom: 8, backgroundColor: '#F3EAFF',
+    padding: 7, borderRadius: 18, borderWidth: 2, borderColor: '#22153D',
+  },
+  bubble: {
+    flex: 1, padding: 13, gap: 3, borderRadius: 18, borderBottomLeftRadius: 5,
+    marginVertical: 10, backgroundColor: 'rgba(22,14,39,0.89)',
+  },
+  footer: { marginHorizontal: footerInset, marginTop: 10, marginBottom: footerInset, gap: 9 },
+  frost: { ...StyleSheet.absoluteFill, borderRadius: 16, overflow: 'hidden' },
+  blurredScene: {
+    position: 'absolute', bottom: -footerInset, left: -footerInset, right: -footerInset,
+    width: undefined,
+  },
 });
