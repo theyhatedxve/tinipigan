@@ -19,26 +19,12 @@ export function getMascotWelcomeStyles(
       paddingBottom: spacing.xl,
       alignItems: 'center',
     },
-    art: {
-      width: 112,
-      height: 112,
-      marginBottom: spacing.sm,
-    },
     headline: {
       fontSize: scaleFontSize(typography.heading - 2, largeText),
       fontWeight: '700',
       letterSpacing: -0.4,
       color: palette.text,
       textAlign: 'center',
-    },
-    subtitle: {
-      fontSize: scaleFontSize(typography.body, largeText),
-      color: palette.muted,
-      textAlign: 'center',
-      lineHeight: 20,
-      marginTop: spacing.xs,
-      marginBottom: spacing.xl,
-      maxWidth: 290,
     },
     actionGrid: {
       width: '100%',

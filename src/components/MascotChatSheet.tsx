@@ -136,7 +136,7 @@ export function MascotChatSheet({
             }}
           >
             {!hasConversation ? (
-              <MascotWelcome onSelectAction={handleQuickAction} />
+              visible && <MascotWelcome onSelectAction={handleQuickAction} />
             ) : (
               messages
                 .filter((m) => m.id !== 'mascot-greeting')

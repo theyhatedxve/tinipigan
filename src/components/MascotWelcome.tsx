@@ -1,15 +1,15 @@
-import { Pressable, Image, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { usePreferences } from '../context/PreferencesContext';
 import {
   MASCOT_CONFIG,
-  MASCOT_IMAGES,
   MASCOT_PRIMARY_ACTIONS,
   MASCOT_SECONDARY_ACTIONS,
   type MascotQuickAction,
 } from '../logic/mascot/mascotConfig';
 import { getMascotWelcomeStyles } from '../styles/mascotWelcome.styles';
 import { AppIcon } from './AppIcon';
+import { MascotTalkingPortrait } from './MascotTalkingPortrait';
 
 type MascotWelcomeProps = {
   onSelectAction: (action: MascotQuickAction) => void;
@@ -21,14 +21,8 @@ export function MascotWelcome({ onSelectAction }: MascotWelcomeProps) {
 
   return (
     <View style={styles.container}>
-      <Image
-        source={MASCOT_IMAGES.welcome}
-        resizeMode="contain"
-        accessibilityLabel={`${MASCOT_CONFIG.name} waving`}
-        style={styles.art}
-      />
       <Text style={styles.headline}>{MASCOT_CONFIG.headline}</Text>
-      <Text style={styles.subtitle}>{MASCOT_CONFIG.greeting}</Text>
+      <MascotTalkingPortrait />
 
       <View style={styles.actionGrid}>
         {MASCOT_PRIMARY_ACTIONS.map((action) => (
