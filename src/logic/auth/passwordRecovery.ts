@@ -13,7 +13,9 @@ import { MIN_PASSWORD_LENGTH } from './lockPolicy';
 
 export type SecurityQuestion = { question: string; answer: string };
 
-const ANSWER_ITERATIONS = 600_000;
+// Matches backupCrypto.ts (100k iterations) and stays fast with native TinipiganKdf
+// while existing saved envelopes continue to unwrap using their stored iteration count.
+const ANSWER_ITERATIONS = 100_000;
 export const MIN_QUESTIONS = 3;
 export const QUESTION_OPTIONS = [
   'What is my birthdate (YYYY-MM-DD)?',
