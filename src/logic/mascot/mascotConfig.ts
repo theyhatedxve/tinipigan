@@ -33,7 +33,7 @@ export const MASCOT_CONFIG = {
   name: 'Muni',
   statusLabel: 'Offline',
   headline: 'How can I help today?',
-  greeting: 'Ask about income, balance, or expenses—or add notes, tasks, and new vault entries.',
+  greeting: 'Ask about your money, pending tasks, or today’s medicine schedule.',
   inputPlaceholder: 'Ask or tell me what to log…',
 } as const;
 
@@ -41,7 +41,7 @@ export type MascotQuickAction = {
   id: string;
   label: string;
   hint: string;
-  icon: 'budget' | 'trending-down' | 'clock' | 'notes' | 'medicine' | 'vault';
+  icon: 'budget' | 'trending-down' | 'clock' | 'medicine';
   mode: 'send' | 'prefill';
   prompt: string;
 };
@@ -72,33 +72,34 @@ export const MASCOT_PRIMARY_ACTIONS: readonly MascotQuickAction[] = [
     prompt: 'Remind me to ',
   },
   {
-    id: 'note',
-    label: 'Quick note',
-    hint: 'Jot something down',
-    icon: 'notes',
-    mode: 'prefill',
-    prompt: 'Note: ',
+    id: 'medicine',
+    label: 'Today’s medicine',
+    hint: 'See scheduled doses',
+    icon: 'medicine',
+    mode: 'send',
+    prompt: "Today's medicine",
   },
 ];
 
 export const MASCOT_SECONDARY_ACTIONS: readonly MascotQuickAction[] = [
   {
-    id: 'vault',
-    label: 'Add to vault',
-    hint: 'Encrypted login',
-    icon: 'vault',
-    mode: 'prefill',
-    prompt: 'Save to vault ',
+    id: 'tasks-today',
+    label: 'Tasks due today',
+    hint: 'See your pending tasks due today',
+    icon: 'clock',
+    mode: 'send',
+    prompt: 'Tasks due today',
   },
 ];
 
 export const MASCOT_HELP_TEXT =
-  'I can help with:\n' +
-  '• "What\'s my balance?" / "GCash balance"\n' +
-  '• "Summarize my expenses today"\n' +
-  '• "How\'s my budget?" / "Can I afford 500?"\n' +
-  '• "Spent 150 on coffee" / "Received 5000 salary"\n' +
-  '• "Add task: Pay bills tomorrow 9am"\n' +
-  '• "Note: Buy groceries"\n' +
-  '• "Save to vault me@email.com pass: secret"\n\n' +
-  'For privacy, I never show passwords or Vault contents.';
+  'Finance\n' +
+  '• "GCash balance" / "Magkano pa sa Groceries?"\n' +
+  '• "How much did I spend on Food this month?"\n' +
+  '• "Goal progress for Emergency Fund"\n' +
+  '• "Can I afford 500?" / "Spent 150 on coffee"\n\n' +
+  'Tasks\n' +
+  '• "Pending tasks" / "Tasks due today"\n' +
+  '• "Add task: Pay bills tomorrow 9am"\n\n' +
+  'Medicine\n' +
+  '• "Today’s medicine" / "Next dose"';

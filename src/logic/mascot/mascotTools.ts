@@ -12,13 +12,11 @@ import {
 } from '../finance/financeCatalog';
 import { DEFAULT_CURRENCY_CODE, formatMinorToMoney } from '../finance/moneyMath';
 import { postTransaction } from '../finance/transactionRepository';
-import { listTodayDoseOccurrences, recordDoseAction } from '../medicine/doseRepository';
+import { recordDoseAction } from '../medicine/doseRepository';
 import { saveFullMedication } from '../medicine/medicineRepository';
-import { saveNote } from '../notes/noteRepository';
 import { saveTaskWithChecklist } from '../tasks/taskRepository';
 import { createRecordId } from '../utils/id';
 import { fail, ok, type ActionResult } from '../utils/result';
-import { createVaultItem } from '../vault/vaultRepository';
 import type { ActionDraft, MascotContextSnapshot } from './mascotTypes';
 
 function currentMonthKey(): string {
@@ -34,13 +32,12 @@ function todayIsoDate(): string {
 }
 
 export async function loadMascotContext(): Promise<MascotContextSnapshot> {
-  const [walletsRes, expenseCatsRes, incomeCatsRes, envelopesRes, dosesRes] =
+  const [walletsRes, expenseCatsRes, incomeCatsRes, envelopesRes] =
     await Promise.all([
       listAccountBalances(false),
       listCategories('expense'),
       listCategories('income'),
       listEnvelopes(),
-      listTodayDoseOccurrences(),
     ]);
 
   const wallets = walletsRes.ok
@@ -66,14 +63,6 @@ export async function loadMascotContext(): Promise<MascotContextSnapshot> {
           id: e.id,
           name: e.name,
           currencyCode: e.currencyCode,
-        }))
-      : [],
-    todayDoses: dosesRes.ok
-      ? dosesRes.data.map((d) => ({
-          occurrenceId: d.id,
-          medicationName: d.medicationName,
-          doseLabel: d.doseLabel,
-          status: d.status,
         }))
       : [],
   };
@@ -172,17 +161,6 @@ export async function executeMascotDraft(
       );
     }
 
-    case 'add_note': {
-      const result = await saveNote({
-        id: createRecordId(),
-        title: draft.noteTitle,
-        body: draft.body,
-        isPinned: false,
-      });
-      if (!result.ok) return result;
-      return ok(`Saved note "${draft.noteTitle}".`);
-    }
-
     case 'remind_task': {
       const result = await saveTaskWithChecklist({
         id: createRecordId(),
@@ -224,15 +202,5 @@ export async function executeMascotDraft(
       return ok(`Added medicine "${draft.displayName}" (${draft.timeHHMM} daily).`);
     }
 
-    case 'add_vault_item': {
-      const result = await createVaultItem({
-        itemType: draft.itemType,
-        title: draft.entryTitle,
-        username: draft.username,
-        secret: draft.secret,
-      });
-      if (!result.ok) return result;
-      return ok(`Saved "${draft.entryTitle}" to Vault.`);
-    }
   }
 }

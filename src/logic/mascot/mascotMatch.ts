@@ -133,12 +133,3 @@ export function formatShortDue(timestampMs: number | null): string {
     minute: '2-digit',
   });
 }
-
-export function redactVaultText(raw: string): string {
-  return raw
-    .replace(
-      /(password|pass|pw|secret|pin|token)\s*(?:is|:|=)\s*\S+/gi,
-      '$1: [redacted]'
-    )
-    .trim();
-}

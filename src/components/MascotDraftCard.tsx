@@ -17,15 +17,11 @@ function getDraftIcon(kind: ActionDraft['kind']): AppIconName {
     case 'transfer_wallet':
     case 'add_budget':
       return 'budget';
-    case 'add_note':
-      return 'notes';
     case 'remind_task':
       return 'clock';
     case 'log_dose':
     case 'add_medicine':
       return 'medicine';
-    case 'add_vault_item':
-      return 'vault';
   }
 }
 
@@ -68,11 +64,6 @@ function getDraftRows(draft: ActionDraft): { label: string; value: string }[] {
           value: formatMinorToMoney(draft.amountMinor, draft.currencyCode),
         },
       ];
-    case 'add_note':
-      return [
-        { label: 'Title', value: draft.noteTitle },
-        { label: 'Body', value: draft.body },
-      ];
     case 'remind_task':
       return [
         { label: 'Task', value: draft.taskTitle },
@@ -90,12 +81,6 @@ function getDraftRows(draft: ActionDraft): { label: string; value: string }[] {
         { label: 'Medicine', value: draft.displayName },
         { label: 'Schedule', value: `Daily at ${draft.timeHHMM}` },
         { label: 'Initial stock', value: `${draft.stockUnits} units` },
-      ];
-    case 'add_vault_item':
-      return [
-        { label: 'Title', value: draft.entryTitle },
-        ...(draft.username ? [{ label: 'Username', value: draft.username }] : []),
-        { label: 'Secret', value: '•••••• (encrypted)' },
       ];
   }
 }

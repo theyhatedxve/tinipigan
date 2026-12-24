@@ -4,7 +4,13 @@ import { createRecordId } from '../utils/id';
 import { evaluateAffordability } from './mascotAfford';
 import { MASCOT_CONFIG } from './mascotConfig';
 import { summarizeTodayExpenses } from './mascotExpenseSummary';
-import { createHybridMascotEngine } from './mascotParser';
+import {
+  queryCategorySpending,
+  queryEnvelopeBalance,
+  queryGoalProgress,
+  queryNamedWallet,
+} from './mascotFinanceQuestions';
+import { createHybridMascotEngine, isPrivateMascotInput } from './mascotParser';
 import {
   queryBudgetStatus,
   queryOpenTasks,
@@ -16,8 +22,36 @@ import type {
   ChatMessage,
   MascotEngine,
   MascotMood,
+  MascotParseResult,
   PendingSlotState,
 } from './mascotTypes';
+
+async function answerQuestion(
+  question: Exclude<MascotParseResult, { kind: 'reply' | 'draft' }>
+) {
+  switch (question.kind) {
+    case 'query_afford':
+      return evaluateAffordability(question);
+    case 'query_expenses_today':
+      return summarizeTodayExpenses();
+    case 'query_balances':
+      return queryWalletBalances(question.raw);
+    case 'query_wallet':
+      return queryNamedWallet(question.name);
+    case 'query_envelope':
+      return queryEnvelopeBalance(question.name);
+    case 'query_category_spending':
+      return queryCategorySpending(question.name);
+    case 'query_goal':
+      return queryGoalProgress(question.name);
+    case 'query_tasks':
+      return queryOpenTasks(question.todayOnly);
+    case 'query_meds':
+      return queryTodayMeds(question.nextOnly);
+    case 'query_budget':
+      return queryBudgetStatus();
+  }
+}
 
 function createGreeting(): ChatMessage {
   return {
@@ -54,39 +88,16 @@ export function useMascotChat(engineOverride?: MascotEngine) {
         const context = await loadMascotContext();
         const parsed = engine.parse(trimmed, context, pendingSlot);
 
-        const userText =
-          parsed.kind === 'draft' && parsed.redactedUserText
-            ? parsed.redactedUserText
-            : trimmed;
-
         const userMessage: ChatMessage = {
           id: createRecordId(),
           role: 'user',
-          text: userText,
+          text: isPrivateMascotInput(trimmed) ? '[Private input hidden]' : trimmed,
           createdAt: Date.now(),
         };
 
-        if (
-          parsed.kind === 'query_afford' ||
-          parsed.kind === 'query_expenses_today' ||
-          parsed.kind === 'query_balances' ||
-          parsed.kind === 'query_tasks' ||
-          parsed.kind === 'query_meds' ||
-          parsed.kind === 'query_budget'
-        ) {
+        if (parsed.kind !== 'reply' && parsed.kind !== 'draft') {
           setPendingSlot(null);
-          const answer =
-            parsed.kind === 'query_afford'
-              ? await evaluateAffordability(parsed)
-              : parsed.kind === 'query_expenses_today'
-                ? await summarizeTodayExpenses()
-                : parsed.kind === 'query_balances'
-                  ? await queryWalletBalances(parsed.raw)
-                  : parsed.kind === 'query_tasks'
-                    ? await queryOpenTasks()
-                    : parsed.kind === 'query_meds'
-                      ? await queryTodayMeds()
-                      : await queryBudgetStatus();
+          const answer = await answerQuestion(parsed);
           const assistantMessage: ChatMessage = {
             id: createRecordId(),
             role: 'assistant',

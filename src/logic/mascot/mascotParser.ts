@@ -1,5 +1,5 @@
 // Local hybrid parser implementing MascotEngine (no external network or LLM).
-// Supports multi-turn slot filling, fuzzy entity matching, and vault secret redaction.
+// Supports multi-turn slot filling and local record lookups.
 
 import { MASCOT_HELP_TEXT } from './mascotConfig';
 import {
@@ -13,28 +13,22 @@ import {
   formatShortDue,
   normalizeText,
 } from './mascotMatch';
+import { parseMascotQuestion } from './mascotQuestionParser';
 import type {
   MascotContextSnapshot,
   MascotEngine,
   MascotParseResult,
   PendingSlotState,
 } from './mascotTypes';
-import {
-  isAddToVaultCommand,
-  isSensitiveVaultQuery,
-  parseVaultCommand,
-  parseVaultFollowUp,
-} from './mascotVaultParser';
+export function isPrivateMascotInput(text: string): boolean {
+  return /\b(vault|passwords?|passcode|pin|secrets?|token|credentials?|logins?)\b|\b(pass|pw)\s*[:=]/i.test(text);
+}
 
 function parsePendingFollowUp(
   raw: string,
   context: MascotContextSnapshot,
   pending: PendingSlotState
 ): MascotParseResult | null {
-  if (pending.intent === 'add_vault_item' && pending.missingSlot === 'secret') {
-    return parseVaultFollowUp(raw, pending);
-  }
-
   if (
     (pending.intent === 'log_expense' || pending.intent === 'log_income') &&
     pending.missingSlot === 'amount'
@@ -78,23 +72,21 @@ export function createHybridMascotEngine(): MascotEngine {
         return { kind: 'reply', intent: 'help', mood: 'idle', text: MASCOT_HELP_TEXT };
       }
 
-      if (pending) {
-        const followUp = parsePendingFollowUp(raw, context, pending);
-        if (followUp) return followUp;
-      }
-
-      // Allow ONLY explicit write-only "add/save to vault" commands.
-      // Never reply with, read, or reveal passwords or anything inside the Vault.
-      if (isAddToVaultCommand(raw)) {
-        return parseVaultCommand(raw);
-      }
-      if (isSensitiveVaultQuery(raw)) {
+      if (isPrivateMascotInput(raw) || /^(note|add note|save note|jot down)\b/i.test(lower)) {
         return {
           kind: 'reply',
           intent: 'unknown',
           mood: 'warning',
-          text: 'For your privacy, I never answer questions about passwords or anything stored in your Vault. I can only help you add new entries.',
+          text: 'I can help with Finance, Tasks, and Medicine. Type "help" for examples.',
         };
+      }
+
+      const question = parseMascotQuestion(lower);
+      if (question) return question;
+
+      if (pending && /^\s*(?:(?:php|usd|eur|gbp|jpy|[₱$€£¥])\s*)?\d/i.test(raw)) {
+        const followUp = parsePendingFollowUp(raw, context, pending);
+        if (followUp) return followUp;
       }
 
       if (
@@ -112,32 +104,6 @@ export function createHybridMascotEngine(): MascotEngine {
         )
       ) {
         return { kind: 'query_budget' };
-      }
-
-      if (/^(note|add note|save note|jot down)\b/i.test(lower)) {
-        const content = raw
-          .replace(/^(add note|save note|jot down|note)\s*:?\s*/i, '')
-          .trim();
-        if (!content) {
-          return {
-            kind: 'reply',
-            intent: 'add_note',
-            mood: 'warning',
-            text: 'What should I write in the note? Example: "Note: Buy groceries".',
-          };
-        }
-        return {
-          kind: 'draft',
-          intent: 'add_note',
-          mood: 'idle',
-          text: 'Save this note?',
-          draft: {
-            kind: 'add_note',
-            title: 'Add Note',
-            noteTitle: content.slice(0, 48),
-            body: content,
-          },
-        };
       }
 
       if (/^(add task|new task|remind|reminder|task|todo|don'?t forget)\b/i.test(lower)) {
@@ -176,7 +142,7 @@ export function createHybridMascotEngine(): MascotEngine {
         kind: 'reply',
         intent: 'unknown',
         mood: 'warning',
-        text: 'I can only help with income, balance, expenses, adding notes, adding tasks, or adding new entries to your Vault. Type "help" for examples.',
+        text: 'I can help with Finance, Tasks, and Medicine. Type "help" for examples.',
       };
     },
   };

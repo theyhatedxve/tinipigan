@@ -1,5 +1,3 @@
-import type { VaultItemType } from '../vault/vaultCrypto';
-
 export type MascotMood = 'idle' | 'thinking' | 'happy' | 'warning';
 
 export type MascotIntent =
@@ -9,11 +7,9 @@ export type MascotIntent =
   | 'log_income'
   | 'transfer_wallet'
   | 'add_budget'
-  | 'add_note'
   | 'remind_task'
   | 'log_dose'
   | 'add_medicine'
-  | 'add_vault_item'
   | 'help'
   | 'unknown';
 
@@ -23,20 +19,12 @@ export type NamedEntity = {
   extra?: string;
 };
 
-export type DoseCandidate = {
-  occurrenceId: string;
-  medicationName: string;
-  doseLabel: string;
-  status: string;
-};
-
 export type MascotContextSnapshot = {
   currencyCode: string;
   wallets: (NamedEntity & { currencyCode: string; balanceMinor: number })[];
   expenseCategories: NamedEntity[];
   incomeCategories: NamedEntity[];
   envelopes: (NamedEntity & { currencyCode: string })[];
-  todayDoses: DoseCandidate[];
 };
 
 export type ActionDraft =
@@ -84,12 +72,6 @@ export type ActionDraft =
       existingEnvelopeId?: string;
     }
   | {
-      kind: 'add_note';
-      title: string;
-      noteTitle: string;
-      body: string;
-    }
-  | {
       kind: 'remind_task';
       title: string;
       taskTitle: string;
@@ -111,15 +93,6 @@ export type ActionDraft =
       doseLabel: string;
       timeHHMM: string;
       stockUnits: number;
-    }
-  | {
-      kind: 'add_vault_item';
-      title: string;
-      itemType: VaultItemType;
-      entryTitle: string;
-      username?: string;
-      // Never echoed into chat messages; held only in memory until confirm or cancel.
-      secret: string;
     };
 
 export type PendingSlotState = {
@@ -153,7 +126,6 @@ export type MascotParseResult =
       text: string;
       mood: MascotMood;
       draft: ActionDraft;
-      redactedUserText?: string;
     }
   | {
       kind: 'query_afford';
@@ -171,9 +143,15 @@ export type MascotParseResult =
     }
   | {
       kind: 'query_tasks';
+      todayOnly: boolean;
     }
   | {
       kind: 'query_meds';
+      nextOnly: boolean;
+    }
+  | {
+      kind: 'query_wallet' | 'query_envelope' | 'query_category_spending' | 'query_goal';
+      name: string;
     }
   | {
       kind: 'query_budget';
