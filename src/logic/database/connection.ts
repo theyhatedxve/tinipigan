@@ -14,6 +14,21 @@ export function getActiveDatabase(): SQLite.SQLiteDatabase | null {
 export async function openEncryptedDatabase(
   dbKeyHex: string
 ): Promise<ActionResult<SQLite.SQLiteDatabase>> {
+  if (!isValidDatabaseKeyHex(dbKeyHex)) return fail('Invalid database key.');
+  await closeEncryptedDatabase();
+  const result = await prepareEncryptedDatabase(dbKeyHex);
+  if (result.ok) activateEncryptedDatabase(result.data);
+  return result;
+}
+
+export function activateEncryptedDatabase(db: SQLite.SQLiteDatabase): void {
+  activeDatabase = db;
+}
+
+// Keep a new connection private until the caller is ready to publish it.
+export async function prepareEncryptedDatabase(
+  dbKeyHex: string
+): Promise<ActionResult<SQLite.SQLiteDatabase>> {
   if (!isValidDatabaseKeyHex(dbKeyHex)) {
     return fail('Invalid database key.');
   }
@@ -21,7 +36,6 @@ export async function openEncryptedDatabase(
   let db: SQLite.SQLiteDatabase | null = null;
 
   try {
-    await closeEncryptedDatabase();
     db = await SQLite.openDatabaseAsync(DATABASE_NAME, {
       useNewConnection: true,
     });
@@ -38,17 +52,14 @@ export async function openEncryptedDatabase(
     const migrationResult = await runMigrations(db);
     if (!migrationResult.ok) {
       await db.closeAsync().catch(() => {});
-      activeDatabase = null;
       return migrationResult;
     }
 
-    activeDatabase = db;
     return ok(db);
   } catch {
     if (db) {
       await db.closeAsync().catch(() => {});
     }
-    activeDatabase = null;
     return fail('Could not unlock the local database.');
   }
 }

@@ -54,20 +54,27 @@ function answerPhrase(answers: string[]) {
   return JSON.stringify(answers.map(answer => answer.trim()));
 }
 
+export function validateRecoveryQuestions(password: string, input: SecurityQuestion[]) {
+  const error = validateQuestions(input);
+  if (error) return error;
+  const secret = password.trim().toLowerCase();
+  if (input.some(({ question, answer }) =>
+    question.toLowerCase().includes(secret) || answer.trim().toLowerCase() === secret
+  )) {
+    return 'Keep your password separate from the questions and answers.';
+  }
+  return null;
+}
+
 export async function createRecovery(
   key: string,
   password: string,
   input: SecurityQuestion[]
 ) {
-  const error = validateQuestions(input);
+  const error = validateRecoveryQuestions(password, input);
   if (error) return fail(error);
   const questions = input.map(item => item.question);
   const answers = input.map(item => item.answer);
-  const secret = password.trim().toLowerCase();
-  if (questions.some(question => question.toLowerCase().includes(secret)) ||
-      answers.some(answer => answer.trim().toLowerCase() === secret)) {
-    return fail('Keep your password separate from the questions and answers.');
-  }
   const wrappedKey = await wrapDatabaseKey(key, answerPhrase(answers), ANSWER_ITERATIONS);
   return ok({ questions, wrappedKey });
 }
@@ -79,10 +86,43 @@ export async function readSecurityQuestions() {
 }
 
 type Request =
-  | { mode: 'enroll'; password: string; input: SecurityQuestion[] }
+  | {
+      mode: 'enroll';
+      password: string;
+      input: SecurityQuestion[];
+      preVerifiedKey?: string;
+    }
   | { mode: 'reset'; password: string; answers: string[] };
 
 let pending = false;
+
+// Pre-verifies the master password during step 1 so saving step 3 skips PBKDF2.
+export async function verifyMasterPasswordForRecovery(
+  password: string
+): Promise<ActionResult<{ key: string; ciphertextHex: string }>> {
+  if (!password) return fail('Enter your master password.');
+  try {
+    const envelope = await loadPasswordEnvelope();
+    if (!envelope) return fail('Master password setup is missing.');
+    const { count, until } = await readRecoveryAttempts();
+    if (until > Date.now()) {
+      const seconds = Math.ceil((until - Date.now()) / 1000);
+      return fail(`Try again in ${seconds} seconds.`);
+    }
+    try {
+      const key = await unwrapDatabaseKey(envelope, password);
+      await clearRecoveryAttempts();
+      return ok({ key, ciphertextHex: envelope.ciphertextHex });
+    } catch {
+      const delay = count >= 2 ? Math.min(900, 30 * 2 ** (count - 2)) : 0;
+      await saveRecoveryAttempts(count + 1, Date.now() + delay * 1000);
+      const message = 'Incorrect master password.';
+      return fail(delay ? `${message} Try again in ${delay} seconds.` : message);
+    }
+  } catch {
+    return fail('Could not verify your master password on this device.');
+  }
+}
 
 // Recovery runs while locked. Never open the database or start a session here.
 export async function updateRecovery(request: Request): Promise<ActionResult> {
@@ -109,23 +149,26 @@ export async function updateRecovery(request: Request): Promise<ActionResult> {
     }
 
     let key: string;
-    try {
-      if (request.mode === 'reset' && recovery) {
-        const phrase = 'questions' in recovery
-          ? answerPhrase(request.answers)
-          : request.answers[0].trim();
-        key = await unwrapDatabaseKey(recovery.wrappedKey, phrase);
-      } else {
-        key = await unwrapDatabaseKey(envelope, request.password);
+    if (request.mode === 'enroll' && request.preVerifiedKey) {
+      key = request.preVerifiedKey;
+    } else {
+      try {
+        if (request.mode === 'reset' && recovery) {
+          const phrase = 'questions' in recovery
+            ? answerPhrase(request.answers)
+            : request.answers[0].trim();
+          key = await unwrapDatabaseKey(recovery.wrappedKey, phrase);
+        } else {
+          key = await unwrapDatabaseKey(envelope, request.password);
+        }
+      } catch {
+        const delay = count >= 2 ? Math.min(900, 30 * 2 ** (count - 2)) : 0;
+        await saveRecoveryAttempts(count + 1, Date.now() + delay * 1000);
+        const message = request.mode === 'reset' ? 'Check your recovery answers.' : 'Incorrect master password.';
+        return fail(delay ? `${message} Try again in ${delay} seconds.` : message);
       }
-    } catch {
-      const delay = count >= 2 ? Math.min(900, 30 * 2 ** (count - 2)) : 0;
-      await saveRecoveryAttempts(count + 1, Date.now() + delay * 1000);
-      const message = request.mode === 'reset' ? 'Check your recovery answers.' : 'Incorrect master password.';
-      return fail(delay ? `${message} Try again in ${delay} seconds.` : message);
+      await clearRecoveryAttempts();
     }
-
-    await clearRecoveryAttempts();
     let next;
     if (request.mode === 'enroll') {
       const result = await createRecovery(key, request.password, request.input);

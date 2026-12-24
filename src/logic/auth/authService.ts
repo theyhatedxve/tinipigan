@@ -5,7 +5,7 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import * as Notifications from 'expo-notifications';
 
 import { MIN_PASSWORD_LENGTH } from './lockPolicy';
-import { createRecovery, savedQuestions, type SecurityQuestion } from './passwordRecovery';
+import { createRecovery, savedQuestions, validateRecoveryQuestions, type SecurityQuestion } from './passwordRecovery';
 import { createRecordId } from '../utils/id';
 
 import {
@@ -23,8 +23,10 @@ import {
   savePasswordEnvelope,
 } from '../crypto/secureKeyStore';
 import {
+  activateEncryptedDatabase,
   closeEncryptedDatabase,
   openEncryptedDatabase,
+  prepareEncryptedDatabase,
   resetOrphanedDatabase,
   runEncryptedWrite,
 } from '../database/connection';
@@ -33,6 +35,7 @@ import { fail, ok, type ActionResult } from '../utils/result';
 export { MIN_PASSWORD_LENGTH };
 
 let sessionDbKeyHex: string | null = null;
+let setupPending = false;
 
 export { isBiometricUnlockEnabled };
 
@@ -53,28 +56,42 @@ export async function setupMasterPassword(
     return fail(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
   }
 
+  if (questions !== null) {
+    const issue = validateRecoveryQuestions(password, questions);
+    if (issue) return fail(issue);
+  }
+  if (setupPending) return fail('Please wait for setup to finish.');
+  setupPending = true;
+
   try {
     if (await hasCompletedAuthSetup()) {
       return fail('Password is already set up.');
     }
     const dbKeyHex = await generateDatabaseKeyHex();
-    const envelope = await wrapDatabaseKey(dbKeyHex, password);
-    const recovery = questions === null
-      ? ok(undefined)
-      : await createRecovery(dbKeyHex, password, questions);
-    if (!recovery.ok) return recovery;
+    const [envelope, recovery, database] = await Promise.allSettled([
+      wrapDatabaseKey(dbKeyHex, password),
+      questions === null ? ok(undefined) : createRecovery(dbKeyHex, password, questions),
+      resetOrphanedDatabase().then(() => prepareEncryptedDatabase(dbKeyHex)),
+    ]);
+    if (database.status === 'rejected') throw database.reason;
+    if (!database.value.ok) return database.value;
+    const db = database.value.data;
 
-    await resetOrphanedDatabase();
-    const dbResult = await openEncryptedDatabase(dbKeyHex);
-    if (!dbResult.ok) return dbResult;
-
-    await savePasswordEnvelope({ ...envelope, recovery: recovery.data });
-    sessionDbKeyHex = dbKeyHex;
-    return ok();
+    try {
+      if (envelope.status === 'rejected') throw envelope.reason;
+      if (recovery.status === 'rejected') throw recovery.reason;
+      if (!recovery.value.ok) return recovery.value;
+      await savePasswordEnvelope({ ...envelope.value, recovery: recovery.value.data });
+      activateEncryptedDatabase(db);
+      sessionDbKeyHex = dbKeyHex;
+      return ok();
+    } finally {
+      if (sessionDbKeyHex !== dbKeyHex) await db.closeAsync().catch(() => {});
+    }
   } catch {
-    await closeEncryptedDatabase();
-    sessionDbKeyHex = null;
     return fail('Failed to set up password.');
+  } finally {
+    setupPending = false;
   }
 }
 
