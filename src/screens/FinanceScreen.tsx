@@ -16,6 +16,7 @@ import {
 } from '../components/finance/FinanceCatalogForms';
 import { TransactionForm } from '../components/finance/TransactionForm';
 import { BudgetQuickActions } from '../components/finance/BudgetQuickActions';
+import { FinanceGreeting } from '../components/finance/FinanceGreeting';
 import { BudgetOverview } from '../components/finance/BudgetOverview';
 
 const TITLE: Record<FinancePage, string> = {
@@ -103,6 +104,10 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
       >
+        {page === 'overview' && finance.summary && !finance.loadError ? (
+          <FinanceGreeting hasExpense={finance.summary.hasExpenseToday} />
+        ) : null}
+
         {finance.loading ? (
           <ActivityIndicator
             accessibilityLabel="Loading finance"

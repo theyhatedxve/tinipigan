@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { SpacesSearch } from './SpacesSearch';
 import { router, type Href } from 'expo-router';
 import {
   Image,
@@ -53,6 +55,7 @@ export function SidebarDrawer({
   const activeBg = isDark ? '#2A1D42' : '#EFE7FC';
   const size = (v: number) => scaleFontSize(v, preferences.largeText);
 
+  const [query, setQuery] = useState<string | null>(null);
   const spaceItems: SidebarItem[] = [
     { key: 'dashboard', label: 'Dashboard', icon: 'layout-grid', route: '/(tabs)', active: true },
     { key: 'vault', label: 'Vault', icon: 'key-round', route: '/vault', count: counts.vaultItems },
@@ -62,6 +65,10 @@ export function SidebarDrawer({
     { key: 'budget', label: 'Budget', icon: 'trending-up', route: '/finance' },
     { key: 'medicine', label: 'Medicine', icon: 'medicine', route: '/medicine', count: counts.activeMedications },
   ];
+
+  const matches = spaceItems.filter(item =>
+    item.label.toLowerCase().includes(query?.trim().toLowerCase() ?? '')
+  );
 
   const toolItems: SidebarItem[] = [
     { key: 'folders', label: 'Folders', icon: 'folders', route: '/(tabs)/folders', count: counts.totalFolders },
@@ -124,7 +131,7 @@ export function SidebarDrawer({
   }
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal onShow={() => setQuery(null)} visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.overlay}>
         <SafeAreaView
           style={[
@@ -185,12 +192,11 @@ export function SidebarDrawer({
           </View>
 
           {/* Grouped Navigation */}
-          <ScrollView contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator={false}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator={false}>
             <View style={styles.section}>
-              <Text style={[styles.eyebrow, { color: palette.muted, fontSize: size(10) }]}>
-                SPACES
-              </Text>
-              {spaceItems.map(renderItem)}
+              <SpacesSearch query={query} onChange={setQuery} />
+              {matches.map(renderItem)}
+              {!matches.length && <Text style={{ color: palette.muted }}>No matching spaces</Text>}
             </View>
 
             <View style={[styles.sectionDivider, { borderTopColor: palette.border }]} />

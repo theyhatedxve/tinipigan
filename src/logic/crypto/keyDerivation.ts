@@ -2,10 +2,15 @@ import { gcm } from '@noble/ciphers/aes.js';
 import { pbkdf2Async } from '@noble/hashes/pbkdf2.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js';
+import { requireOptionalNativeModule } from 'expo';
 import * as Crypto from 'expo-crypto';
 
 export const KDF_ALGORITHM = 'PBKDF2-HMAC-SHA256' as const;
 export const PBKDF2_ITERATIONS = 10_000;
+
+const nativeKdf = requireOptionalNativeModule<{
+  derive(password: string, saltHex: string, iterations: number): Promise<string | null>;
+}>('TinipiganKdf');
 
 const KEY_BYTES = 32;
 const SALT_BYTES = 16;
@@ -35,6 +40,10 @@ async function deriveWrappingKey(
   salt: Uint8Array,
   iterations: number
 ): Promise<Uint8Array> {
+  if (nativeKdf && iterations > PBKDF2_ITERATIONS) {
+    const hex = await nativeKdf.derive(password, bytesToHex(salt), iterations);
+    if (hex !== null) return hexToBytes(hex);
+  }
   return pbkdf2Async(sha256, password, salt, {
     c: iterations,
     dkLen: KEY_BYTES,

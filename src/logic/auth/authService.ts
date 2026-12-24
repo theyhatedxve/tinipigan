@@ -47,7 +47,7 @@ export async function hasCompletedAuthSetup(): Promise<boolean> {
 
 export async function setupMasterPassword(
   password: string,
-  questions: SecurityQuestion[]
+  questions: SecurityQuestion[] | null
 ): Promise<ActionResult<void>> {
   if (password.length < MIN_PASSWORD_LENGTH) {
     return fail(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
@@ -59,7 +59,9 @@ export async function setupMasterPassword(
     }
     const dbKeyHex = await generateDatabaseKeyHex();
     const envelope = await wrapDatabaseKey(dbKeyHex, password);
-    const recovery = await createRecovery(dbKeyHex, password, questions);
+    const recovery = questions === null
+      ? ok(undefined)
+      : await createRecovery(dbKeyHex, password, questions);
     if (!recovery.ok) return recovery;
 
     await resetOrphanedDatabase();
@@ -83,6 +85,8 @@ export async function unlockWithPassword(
   if (!envelope) {
     return fail('Password is not set up yet.');
   }
+
+  if (!envelope.recovery) return fail('Set up security questions before unlocking.');
 
   try {
     const dbKeyHex = await unwrapDatabaseKey(envelope, password);
@@ -131,6 +135,9 @@ export async function unlockWithBiometrics(): Promise<ActionResult<void>> {
   }
 
   try {
+    if (!(await loadPasswordEnvelope())?.recovery) {
+      return fail('Set up security questions before unlocking.');
+    }
     const dbKeyHex = await loadBiometricDatabaseKey();
     if (!dbKeyHex) {
       return fail('Biometric key unavailable. Use your password.');

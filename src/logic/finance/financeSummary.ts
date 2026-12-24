@@ -11,6 +11,7 @@ export type FinanceDashboardSummary = {
   monthLabel: string;
   currencies: CurrencyFinanceSummary[];
   pendingBillsCount: number;
+  hasExpenseToday: boolean;
 };
 
 function currentMonthBounds(nowMs = Date.now()) {
@@ -34,7 +35,11 @@ export async function loadFinanceSummary(
     const walletsResult = await listAccountBalances(false);
     if (!walletsResult.ok) return walletsResult;
 
-    const [flows, pendingRow] = await Promise.all([
+    const today = new Date(nowMs);
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(today.getDate() + 1);
+    const [flows, pendingRow, expenseToday] = await Promise.all([
       db.getAllAsync<CurrencyFlowTotals>(
         `SELECT
            t.currency_code AS currencyCode,
@@ -65,6 +70,13 @@ export async function loadFinanceSummary(
            AND o.deleted_at IS NULL
            AND r.deleted_at IS NULL;`
       ),
+      db.getFirstAsync(
+        `SELECT 1 FROM financial_transactions
+         WHERE transaction_type = 'expense' AND status = 'posted' AND deleted_at IS NULL
+           AND occurred_at >= ? AND occurred_at < ? LIMIT 1;`,
+        today.getTime(),
+        tomorrow.getTime()
+      ),
     ]);
 
     const summarized = summarizeFinanceByCurrency(walletsResult.data, flows);
@@ -73,6 +85,7 @@ export async function loadFinanceSummary(
     return ok({
       monthLabel,
       currencies: summarized.data,
+      hasExpenseToday: expenseToday !== null,
       pendingBillsCount: Number(pendingRow?.count) || 0,
     });
   } catch {

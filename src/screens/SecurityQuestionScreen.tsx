@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { AppIcon } from '../components/AppIcon';
 import { OnboardingShell } from '../components/OnboardingShell';
@@ -20,7 +20,7 @@ import {
 import { getOnboardingStyles } from '../styles/onboarding.styles';
 
 type Props = {
-  setup?: (questions: SecurityQuestion[]) => Promise<void>;
+  setup?: (questions: SecurityQuestion[] | null) => Promise<void>;
   busy?: boolean;
   setupError?: string | null;
   onBack: (message?: string) => void;
@@ -96,7 +96,7 @@ export function SecurityQuestionScreen({
     };
   }, [setup]);
 
-  async function submit() {
+  async function submit(skip = false) {
     if (submitting.current || disabled || saved === undefined) return;
     setError('');
     const input = questions.map((question, i) => ({
@@ -115,7 +115,7 @@ export function SecurityQuestionScreen({
         );
       }
       if (password !== confirm) return setError('Passwords do not match.');
-    } else {
+    } else if (!skip) {
       const issue = validateQuestions(input);
       if (issue) return setError(issue);
       const mismatch = input.findIndex(
@@ -130,7 +130,7 @@ export function SecurityQuestionScreen({
     setSaving(true);
     try {
       if (setup) {
-        await setup(input);
+        await setup(skip ? null : input);
         return;
       }
       const result = await updateRecovery(
@@ -163,6 +163,7 @@ export function SecurityQuestionScreen({
         : 'Security questions';
   const stageSubtitle = resetting
     ? 'Answer every question to set a new master password.'
+    : setup ? 'Pick at least 3 questions. If skipped, recovery is unavailable and setup is required at next unlock.'
     : `Pick at least ${MIN_QUESTIONS} questions for offline recovery.`;
 
   return (
@@ -188,6 +189,12 @@ export function SecurityQuestionScreen({
         </Text>
       ) : (
         <>
+          {setup ? (
+            <Pressable accessibilityRole="button" disabled={disabled} onPress={() => void submit(true)} style={styles.chipBtn}>
+              <Text style={styles.chipText}>Skip for now</Text>
+            </Pressable>
+          ) : null}
+
           {saved.length === 1 ? (
             <Pressable
               accessibilityRole="button"
@@ -208,7 +215,7 @@ export function SecurityQuestionScreen({
               <Text style={styles.helperText}>
                 {upgrading
                   ? 'Verify your password to replace your old question.'
-                  : 'No questions saved yet. Enter your password to add them.'}
+                  : 'Security questions are required before unlocking. Enter your password to add them.'}
               </Text>
               <SecretField
                 label="Current master password"
@@ -274,16 +281,16 @@ export function SecurityQuestionScreen({
           >
             <Text style={styles.primaryBtnText}>
               {disabled
-                ? 'Please wait...'
+                ? 'Securing your profile...'
                 : setup
                   ? 'Create encrypted space'
                   : resetting
                     ? 'Reset master password'
                     : 'Save security questions'}
             </Text>
-            {!disabled ? (
+            {disabled ? <ActivityIndicator color="#FFFFFF" /> : (
               <AppIcon name="check" size={18} color="#FFFFFF" />
-            ) : null}
+            )}
           </Pressable>
         </>
       )}

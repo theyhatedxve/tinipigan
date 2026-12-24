@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AnimatedMascot } from '../components/AnimatedMascot';
 import { AppIcon } from '../components/AppIcon';
 import { VaultCredentials } from '../components/VaultCredentials';
 import { VaultEditor } from '../components/VaultEditor';
@@ -219,6 +220,22 @@ function UnlockedVaultScreen() {
 
         <VaultCredentials {...props} />
       </ScrollView>
+
+      {vault.celebrating && !vault.editorOpen ? (
+        <View
+          pointerEvents="none"
+          accessibilityLiveRegion="polite"
+          style={{
+            position: 'absolute', top: insets.top + 62, alignSelf: 'center',
+            flexDirection: 'row', alignItems: 'center', gap: 10,
+            paddingHorizontal: 20, paddingVertical: 10, borderRadius: 24,
+            backgroundColor: '#301653', elevation: 8,
+          }}
+        >
+          <AnimatedMascot pose="celebrate" size={76} />
+          <Text style={{ color: '#FFFFFF', fontWeight: '700', flexShrink: 1 }}>Credential saved.</Text>
+        </View>
+      ) : null}
 
       {vault.editorOpen ? <VaultEditor {...props} /> : null}
       <VaultPreview {...props} />

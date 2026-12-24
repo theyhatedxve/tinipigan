@@ -143,11 +143,13 @@ export function useSetupPasswordForm() {
     setStep('question');
   }
 
-  async function handleSubmit(questions: SecurityQuestion[]) {
+  async function handleSubmit(questions: SecurityQuestion[] | null) {
     if (isLoading) return;
     setErrorMessage(null);
     setIsLoading(true);
-    const result = await setupPassword(password, enableBio, questions);
+    const result = await setupPassword(password, enableBio, questions).catch(() => ({
+      ok: false as const, error: 'Could not finish setup. Please try again.',
+    }));
 
     if (!result.ok) {
       setIsLoading(false);

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Image,
   KeyboardAvoidingView,
@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon } from '../components/AppIcon';
 import { usePreferences } from '../context/PreferencesContext';
+import { readSecurityQuestions } from '../logic/auth/passwordRecovery';
 import { useUnlockForm } from '../logic/auth/useAuthForms';
 import { getSetupAuthStyles } from '../styles/auth.styles';
 
@@ -38,6 +39,18 @@ export function UnlockScreen() {
 
   const [recovering, setRecovering] = useState(false);
   const [notice, setNotice] = useState('');
+  useEffect(() => {
+    let active = true;
+    readSecurityQuestions()
+      .then(questions => {
+        if (active && questions.length === 0) setRecovering(true);
+      })
+      .catch(() => {
+        if (active) setNotice('Could not load recovery settings. Try again.');
+      });
+    return () => { active = false; };
+  }, []);
+
   if (recovering) {
     return (
       <SecurityQuestionScreen

@@ -29,7 +29,7 @@ export type AuthContextValue = {
   setupPassword: (
     password: string,
     optInBiometrics: boolean,
-    questions: SecurityQuestion[]
+    questions: SecurityQuestion[] | null
   ) => Promise<ActionResult<void>>;
   unlockPassword: (password: string) => Promise<ActionResult<void>>;
   unlockBiometrics: () => Promise<ActionResult<void>>;
@@ -115,7 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function setupPassword(
     password: string,
     optInBiometrics: boolean,
-    questions: SecurityQuestion[]
+    questions: SecurityQuestion[] | null
   ): Promise<ActionResult<void>> {
     const result = await setupMasterPassword(password, questions);
     if (!result.ok) return result;

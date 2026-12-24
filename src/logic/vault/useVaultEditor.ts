@@ -29,6 +29,14 @@ export function useVaultEditor(options: EditorOptions) {
   }>();
   const consumedGenRef = useRef<string | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
+  const [celebrating, setCelebrating] = useState(false);
+
+  useEffect(() => {
+    if (!celebrating) return;
+    const timer = setTimeout(() => setCelebrating(false), 2400);
+    return () => clearTimeout(timer);
+  }, [celebrating]);
+
   const [editingId, setEditingId] = useState<string | null>(null);
   // Add / Edit credential form state
   const [itemType, setItemType] = useState<VaultItemType>('login');
@@ -111,6 +119,7 @@ export function useVaultEditor(options: EditorOptions) {
     setError('');
     setMessage('');
 
+    setCelebrating(false);
     const input = {
       itemType,
       title,
@@ -136,7 +145,8 @@ export function useVaultEditor(options: EditorOptions) {
       setEditorOpen(false);
       setEditingId(null);
       setSecret('');
-      setMessage(editingId ? 'Credential updated.' : 'Credential saved.');
+      if (editingId) setMessage('Credential updated.');
+      else setCelebrating(true);
       await loadAll();
     } catch {
       setError('Could not save credential.');
@@ -165,6 +175,7 @@ export function useVaultEditor(options: EditorOptions) {
   return {
     editVerifiedItem,
     editorOpen,
+    celebrating,
     editingId,
     openNewModal,
     closeEditorModal,
