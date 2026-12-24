@@ -42,6 +42,7 @@ type PeriodTotals = { day: number; week: number; month: number };
 export type DashboardFinance = {
   currency: string;
   income: PeriodTotals;
+  weeklyIncome: number[];
   expense: PeriodTotals;
   hasExpenseToday: boolean;
 };
@@ -52,7 +53,9 @@ type FlowRow = PeriodTotals & {
   todayCount: number;
 };
 
-function summarizeFlows(rows: FlowRow[]): DashboardFinance {
+type DailyIncomeRow = { weekday: number; currency: string; amountMinor: number };
+
+function summarizeFlows(rows: FlowRow[], dailyIncome: DailyIncomeRow[]): DashboardFinance {
   const currency = rows[0]?.currency ?? DEFAULT_CURRENCY_CODE;
   function totals(kind: FlowRow['kind']) {
     const row = rows.find(item => item.currency === currency && item.kind === kind);
@@ -61,6 +64,9 @@ function summarizeFlows(rows: FlowRow[]): DashboardFinance {
   return {
     currency,
     income: totals('income'),
+    weeklyIncome: Array.from({ length: 7 }, (_, weekday) =>
+      dailyIncome.find(row => row.currency === currency && row.weekday === weekday)?.amountMinor ?? 0
+    ),
     expense: totals('expense'),
     hasExpenseToday: rows.some(item => item.kind === 'expense' && item.todayCount > 0),
   };
@@ -98,6 +104,9 @@ export async function loadDashboardOverview(): Promise<DashboardOverviewData> {
     const endDay = new Date(year, month, day + 1).getTime();
     const startWeek = new Date(year, month, monday).getTime();
     const endWeek = new Date(year, month, monday + 7).getTime();
+    const weekDays = Array.from({ length: 8 }, (_, offset) =>
+      new Date(year, month, monday + offset).getTime()
+    );
     const startMonth = new Date(year, month, 1).getTime();
     const endMonth = new Date(year, month + 1, 1).getTime();
     const soonThresholdMs = nowMs + 3 * 24 * 60 * 60 * 1000;
@@ -106,6 +115,7 @@ export async function loadDashboardOverview(): Promise<DashboardOverviewData> {
       overdueRow,
       upcomingRows,
       flowRows,
+      dailyIncome,
       vaultRes,
     ] = await Promise.all([
       db.getFirstAsync<{ count: number }>(
@@ -142,6 +152,22 @@ export async function loadDashboardOverview(): Promise<DashboardOverviewData> {
          FROM flows GROUP BY currency, kind ORDER BY MAX(occurred_at) DESC, currency;`,
         Math.min(startWeek, startMonth), Math.max(endWeek, endMonth),
         startDay, endDay, startWeek, endWeek, startMonth, endMonth, startDay, endDay
+      ),
+      db.getAllAsync<DailyIncomeRow>(
+        `WITH days(weekday, start_at, end_at) AS (
+           VALUES (0, ?, ?), (1, ?, ?), (2, ?, ?), (3, ?, ?),
+                  (4, ?, ?), (5, ?, ?), (6, ?, ?)
+         )
+         SELECT days.weekday, t.currency_code AS currency,
+                SUM(CASE WHEN t.source_kind = 'reversal' THEN -t.amount_minor
+                         ELSE t.amount_minor END) AS amountMinor
+         FROM days
+         JOIN financial_transactions t ON t.occurred_at >= days.start_at
+                                       AND t.occurred_at < days.end_at
+         WHERE t.deleted_at IS NULL AND t.status = 'posted'
+           AND t.transaction_type = 'income'
+         GROUP BY days.weekday, t.currency_code;`,
+        ...weekDays.slice(0, -1).flatMap((start, index) => [start, weekDays[index + 1]])
       ),
       listVaultItems(),
     ]);
@@ -181,7 +207,7 @@ export async function loadDashboardOverview(): Promise<DashboardOverviewData> {
 
     return {
       overdueTaskCount: Number(overdueRow?.count) || 0,
-      finance: summarizeFlows(flowRows),
+      finance: summarizeFlows(flowRows, dailyIncome),
       recentCredentials,
       upcomingTasks,
       lastBackupAt: lastBackupRow?.ts ?? null,
