@@ -25,7 +25,9 @@ export function FinanceGreeting({
 }: Props) {
   const { preferences } = usePreferences();
   const [sceneHeight, setSceneHeight] = useState(0);
-  const { look, background } = getMuniScene(preferences.muniLook, preferences.muniBackground);
+  const { look, background } = getMuniScene(
+    preferences.muniLook, preferences.muniBackground, preferences.themeMode,
+  );
   const font = (value: number) => scaleFontSize(value, preferences.largeText);
   const now = new Date();
   const hour = now.getHours();

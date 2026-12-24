@@ -26,11 +26,13 @@ export function DashboardHero({
   onOpenVault,
 }: DashboardHeroProps) {
   const [customizing, setCustomizing] = useState(false);
-  const { preferences } = usePreferences();
-  // These scenes have a darker foreground at the height of the shortcuts.
-  const darkScene = ['hong-kong', 'taiwan'].includes(preferences.muniBackground);
+  const { preferences, isDark } = usePreferences();
+  // These two day scenes also have a dark foreground behind the shortcuts.
+  const darkScene = isDark || ['hong-kong', 'taiwan'].includes(preferences.muniBackground);
   const ink = darkScene ? '#FFFFFF' : '#10091F';
-  const tint = darkScene ? 'rgba(10,5,22,0.2)' : 'rgba(255,255,255,0.2)';
+  const nightTint = 'rgba(10,5,22,0.65)';
+  const dayTint = darkScene ? 'rgba(10,5,22,0.2)' : 'rgba(255,255,255,0.2)';
+  const tint = isDark ? nightTint : dayTint;
   const textColor = { color: ink, textShadowColor: darkScene ? '#10091F' : '#FFFFFF' };
   const size = (v: number) => scaleFontSize(v, preferences.largeText);
   const metrics = [

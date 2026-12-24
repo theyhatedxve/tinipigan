@@ -1,4 +1,5 @@
 import type { ImageSourcePropType } from 'react-native';
+import type { ThemeMode } from '../../styles/theme';
 import { MASCOT_IMAGES } from './mascotConfig';
 
 export type MuniOption = { id: string; label: string; image: ImageSourcePropType };
@@ -22,20 +23,57 @@ export const poses: MuniOption[] = [
   { id: 'victory', label: 'Victory', image: require('../../../assets/Mascot/pose-pack/victory.png') },
 ];
 
-export const backgrounds: MuniOption[] = [
-  { id: 'city-park', label: 'City Park', image: require('../../../assets/Backgrounds/background-day/city-park.png') },
-  { id: 'mayon', label: 'Mayon', image: require('../../../assets/Backgrounds/background-day/mayon.png') },
-  { id: 'banaue', label: 'Banaue', image: require('../../../assets/Backgrounds/background-day/banaue.png') },
-  { id: 'palawan-beach', label: 'Palawan Beach', image: require('../../../assets/Backgrounds/background-day/palawan-beach.png') },
-  { id: 'hong-kong', label: 'Hong Kong', image: require('../../../assets/Backgrounds/background-day/hong-kong.png') },
-  { id: 'japan', label: 'Japan', image: require('../../../assets/Backgrounds/background-day/japan.png') },
-  { id: 'taiwan', label: 'Taiwan', image: require('../../../assets/Backgrounds/background-day/taiwan.png') },
-  { id: 'modern-house', label: 'Modern House', image: require('../../../assets/Backgrounds/background-day/modern-house.png') },
+const backgrounds: { id: string; label: string; light: ImageSourcePropType; dark: ImageSourcePropType }[] = [
+  {
+    id: 'city-park', label: 'City Park',
+    light: require('../../../assets/Backgrounds/background-day/city-park.png'),
+    dark: require('../../../assets/Backgrounds/background-night/city-park.png'),
+  },
+  {
+    id: 'mayon', label: 'Mayon',
+    light: require('../../../assets/Backgrounds/background-day/mayon.png'),
+    dark: require('../../../assets/Backgrounds/background-night/mayon.png'),
+  },
+  {
+    id: 'banaue', label: 'Banaue',
+    light: require('../../../assets/Backgrounds/background-day/banaue.png'),
+    dark: require('../../../assets/Backgrounds/background-night/banaue.png'),
+  },
+  {
+    id: 'palawan-beach', label: 'Palawan Beach',
+    light: require('../../../assets/Backgrounds/background-day/palawan-beach.png'),
+    dark: require('../../../assets/Backgrounds/background-night/palawan-beach.png'),
+  },
+  {
+    id: 'hong-kong', label: 'Hong Kong',
+    light: require('../../../assets/Backgrounds/background-day/hong-kong.png'),
+    dark: require('../../../assets/Backgrounds/background-night/hong-kong.png'),
+  },
+  {
+    id: 'japan', label: 'Japan',
+    light: require('../../../assets/Backgrounds/background-day/japan.png'),
+    dark: require('../../../assets/Backgrounds/background-night/japan.png'),
+  },
+  {
+    id: 'taiwan', label: 'Taiwan',
+    light: require('../../../assets/Backgrounds/background-day/taiwan.png'),
+    dark: require('../../../assets/Backgrounds/background-night/taiwan.png'),
+  },
+  {
+    id: 'modern-house', label: 'Modern House',
+    light: require('../../../assets/Backgrounds/background-day/modern-house.png'),
+    dark: require('../../../assets/Backgrounds/background-night/modern-house.png'),
+  },
 ];
 
-export function getMuniScene(lookId: string, backgroundId: string) {
+export function getMuniBackgrounds(themeMode: ThemeMode): MuniOption[] {
+  return backgrounds.map(scene => ({ id: scene.id, label: scene.label, image: scene[themeMode] }));
+}
+
+export function getMuniScene(lookId: string, backgroundId: string, themeMode: ThemeMode) {
+  const scene = backgrounds.find(item => item.id === backgroundId) ?? backgrounds[0];
   return {
     look: outfits.find(item => item.id === lookId) ?? poses.find(item => item.id === lookId) ?? outfits[0],
-    background: backgrounds.find(item => item.id === backgroundId) ?? backgrounds[0],
+    background: { id: scene.id, label: scene.label, image: scene[themeMode] },
   };
 }

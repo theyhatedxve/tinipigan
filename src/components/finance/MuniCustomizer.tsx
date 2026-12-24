@@ -6,13 +6,13 @@ import { Check, ChevronLeft, ImageIcon, RotateCcw, Shirt, Smile } from 'lucide-r
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { usePreferences } from '../../context/PreferencesContext';
-import { backgrounds, getMuniScene, outfits, poses } from '../../logic/mascot/muniLooks';
+import { getMuniBackgrounds, getMuniScene, outfits, poses } from '../../logic/mascot/muniLooks';
 import { DEFAULT_APP_PREFERENCES, saveAppPreferences } from '../../logic/settings/settingsRepository';
 
 const tabs = [
   { label: 'Outfits', icon: Shirt, options: outfits },
   { label: 'Poses', icon: Smile, options: poses },
-  { label: 'Scenes', icon: ImageIcon, options: backgrounds },
+  { label: 'Scenes', icon: ImageIcon, options: null },
 ];
 
 export function MuniCustomizer({ onClose }: { onClose: () => void }) {
@@ -22,8 +22,9 @@ export function MuniCustomizer({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState(poses.some(item => item.id === lookId) ? tabs[1] : tabs[0]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const { look, background } = getMuniScene(lookId, backgroundId);
-  const choosingScene = tab.options === backgrounds;
+  const { look, background } = getMuniScene(lookId, backgroundId, preferences.themeMode);
+  const choosingScene = tab.options === null;
+  const options = tab.options ?? getMuniBackgrounds(preferences.themeMode);
 
   function reset() {
     setLookId(DEFAULT_APP_PREFERENCES.muniLook);
@@ -81,7 +82,7 @@ export function MuniCustomizer({ onClose }: { onClose: () => void }) {
               return (
                 <Pressable key={item.label} accessibilityRole="tab"
                   accessibilityState={{ selected: active }}
-                  accessibilityLabel={item.options === backgrounds ? 'Backgrounds' : item.label}
+                  accessibilityLabel={item.options === null ? 'Backgrounds' : item.label}
                   onPress={() => setTab(item)}
                   style={[styles.tab, active && styles.active]}>
                   <item.icon size={19} color={color} />
@@ -92,7 +93,7 @@ export function MuniCustomizer({ onClose }: { onClose: () => void }) {
           </View>
 
           <View style={styles.grid}>
-            {tab.options.map(item => {
+            {options.map(item => {
               const selected = item.id === (choosingScene ? background.id : look.id);
               return (
                 <Pressable key={item.id} accessibilityRole="button"

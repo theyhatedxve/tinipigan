@@ -12,7 +12,9 @@ type SidebarProfileCardProps = {
 
 export function SidebarProfileCard({ onClose, onOpenSettings }: SidebarProfileCardProps) {
   const { isDark, preferences, setThemeMode } = usePreferences();
-  const { background } = getMuniScene(preferences.muniLook, preferences.muniBackground);
+  const { background } = getMuniScene(
+    preferences.muniLook, preferences.muniBackground, preferences.themeMode,
+  );
   const size = (value: number) => scaleFontSize(value, preferences.largeText);
 
   return (
