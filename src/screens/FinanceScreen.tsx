@@ -17,7 +17,6 @@ import {
 } from '../components/finance/FinanceCatalogForms';
 import { TransactionForm } from '../components/finance/TransactionForm';
 import { BudgetQuickActions } from '../components/finance/BudgetQuickActions';
-import { GREETING_TOP } from '../components/finance/FinanceGreeting';
 import { BudgetOverview } from '../components/finance/BudgetOverview';
 
 const TITLE: Record<FinancePage, string> = {
@@ -68,14 +67,8 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
         !overview && { paddingTop: Math.max(insets.top, 12) + 4 },
       ]}
     >
-      {overview && focused && <StatusBar style="light" />}
-      {overview && (
-        <View pointerEvents="none" style={{
-          position: 'absolute', top: 0, height: insets.top,
-          left: 0, right: 0, backgroundColor: GREETING_TOP,
-        }} />
-      )}
-      <View style={[styles.header, overview && { backgroundColor: GREETING_TOP }]}>
+      {overview && focused && <StatusBar style={isDark ? 'light' : 'dark'} />}
+      <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Go back"
@@ -89,7 +82,7 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
         >
           <AppIcon name="arrow-left" color={palette.primary} size={20} />
         </Pressable>
-        <Text accessibilityRole="header" style={[styles.title, overview && { color: '#FFFFFF' }]}>
+        <Text accessibilityRole="header" style={styles.title}>
           {headerTitle}
         </Text>
         {page === 'overview' ? (
