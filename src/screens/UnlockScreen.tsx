@@ -37,26 +37,28 @@ export function UnlockScreen() {
     handleBiometricUnlock,
   } = useUnlockForm();
 
-  const [recovering, setRecovering] = useState(false);
+  type Step = 'checking' | 'setup' | 'resume' | 'unlock' | 'recovery' | 'retry';
+  const [step, setStep] = useState<Step>('checking');
   const [notice, setNotice] = useState('');
   useEffect(() => {
+    if (step !== 'checking') return;
     let active = true;
     readSecurityQuestions()
       .then(questions => {
-        if (active && questions.length === 0) setRecovering(true);
+        if (active) setStep(questions.length === 0 ? 'setup' : 'unlock');
       })
       .catch(() => {
-        if (active) setNotice('Could not load recovery settings. Try again.');
+        if (active) setStep('retry');
       });
     return () => { active = false; };
-  }, []);
+  }, [step]);
 
-  if (recovering) {
+  if (step === 'setup' || step === 'recovery') {
     return (
       <SecurityQuestionScreen
         onBack={(message) => {
           setNotice(message ?? '');
-          setRecovering(false);
+          setStep(step === 'setup' && !message ? 'resume' : 'unlock');
         }}
       />
     );
@@ -99,7 +101,13 @@ export function UnlockScreen() {
                 {firstName ? `Welcome back, ${firstName}` : 'Welcome back'}
               </Text>
               <Text style={styles.unlockSubtitle}>
-                Enter your master password to unlock your private Life OS.
+                {step === 'resume'
+                  ? 'Finish setting up security questions before unlocking.'
+                  : step === 'retry'
+                    ? 'Could not read your recovery settings.'
+                    : step === 'checking'
+                      ? 'Checking recovery settings...'
+                      : 'Enter your master password to unlock your private Life OS.'}
               </Text>
             </SafeAreaView>
 
@@ -144,104 +152,119 @@ export function UnlockScreen() {
                   </View>
                 </View>
 
-                <View>
-                  <Text style={styles.label}>Master password</Text>
-                  <View style={styles.passwordInputWrap}>
-                    <View style={styles.unlockInputLeading}>
-                      <AppIcon
-                        name="key-round"
-                        size={17}
-                        color={palette.muted}
-                      />
-                    </View>
-                    <TextInput
-                      accessibilityLabel="Master password"
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      editable={!isLoading}
-                      onChangeText={setPassword}
-                      onSubmitEditing={() => void handlePasswordUnlock()}
-                      placeholder="Enter your password"
-                      placeholderTextColor={palette.muted}
-                      returnKeyType="go"
-                      secureTextEntry={!showPassword}
-                      style={styles.passwordInputInner}
-                      value={password}
-                    />
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={
-                        showPassword ? 'Hide password' : 'Show password'
-                      }
-                      onPress={() => setShowPassword((prev) => !prev)}
-                      style={styles.eyeToggleBtn}
-                    >
-                      <AppIcon
-                        name={showPassword ? 'eye-off' : 'eye'}
-                        size={18}
-                        color={palette.muted}
-                      />
-                    </Pressable>
-                  </View>
-                </View>
-
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ disabled: isLoading }}
-                  disabled={isLoading}
-                  onPress={() => void handlePasswordUnlock()}
-                  style={({ pressed }) => [
-                    styles.primaryButton,
-                    pressed && styles.primaryButtonPressed,
-                    isLoading && styles.primaryButtonDisabled,
-                  ]}
-                >
-                  <Text style={styles.primaryButtonLabel}>
-                    {isLoading ? 'Unlocking…' : 'Unlock'}
-                  </Text>
-                </Pressable>
-
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={isLoading}
-                  style={[styles.secondaryChipBtn, { justifyContent: 'center', minHeight: 48 }]}
-                  onPress={() => {
-                    setPassword('');
-                    setShowPassword(false);
-                    clearError();
-                    setRecovering(true);
-                  }}
-                >
-                  <Text style={styles.secondaryChipText}>Forgot master password?</Text>
-                </Pressable>
-
-                {biometricEnabled ? (
+                {step !== 'unlock' ? (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityState={{ disabled: isLoading }}
-                    disabled={isLoading}
-                    onPress={() => void handleBiometricUnlock()}
-                    style={({ pressed }) => [
-                      styles.secondaryChipBtn,
-                      { justifyContent: 'center', minHeight: 48 },
-                      pressed && styles.primaryButtonPressed,
-                    ]}
+                    disabled={step === 'checking'}
+                    onPress={() => setStep(step === 'resume' ? 'setup' : 'checking')}
+                    style={styles.primaryButton}
                   >
-                    <AppIcon
-                      name="shield-check"
-                      size={16}
-                      color={palette.primary}
-                    />
-                    <Text
-                      style={[
-                        styles.secondaryChipText,
-                        { color: palette.primary },
-                      ]}
-                    >
-                      Unlock with Biometrics
+                    <Text style={styles.primaryButtonLabel}>
+                      {step === 'resume' ? 'Resume security setup' : step === 'retry' ? 'Try again' : 'Checking...'}
                     </Text>
                   </Pressable>
-                ) : null}
+                ) : (
+                  <>
+                    <View>
+                      <Text style={styles.label}>Master password</Text>
+                      <View style={styles.passwordInputWrap}>
+                        <View style={styles.unlockInputLeading}>
+                          <AppIcon
+                            name="key-round"
+                            size={17}
+                            color={palette.muted}
+                          />
+                        </View>
+                        <TextInput
+                          accessibilityLabel="Master password"
+                          autoCapitalize="none"
+                          autoCorrect={false}
+                          editable={!isLoading}
+                          onChangeText={setPassword}
+                          onSubmitEditing={() => void handlePasswordUnlock()}
+                          placeholder="Enter your password"
+                          placeholderTextColor={palette.muted}
+                          returnKeyType="go"
+                          secureTextEntry={!showPassword}
+                          style={styles.passwordInputInner}
+                          value={password}
+                        />
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={
+                            showPassword ? 'Hide password' : 'Show password'
+                          }
+                          onPress={() => setShowPassword((prev) => !prev)}
+                          style={styles.eyeToggleBtn}
+                        >
+                          <AppIcon
+                            name={showPassword ? 'eye-off' : 'eye'}
+                            size={18}
+                            color={palette.muted}
+                          />
+                        </Pressable>
+                      </View>
+                    </View>
+
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ disabled: isLoading }}
+                      disabled={isLoading}
+                      onPress={() => void handlePasswordUnlock()}
+                      style={({ pressed }) => [
+                        styles.primaryButton,
+                        pressed && styles.primaryButtonPressed,
+                        isLoading && styles.primaryButtonDisabled,
+                      ]}
+                    >
+                      <Text style={styles.primaryButtonLabel}>
+                        {isLoading ? 'Unlocking…' : 'Unlock'}
+                      </Text>
+                    </Pressable>
+
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={isLoading}
+                      style={[styles.secondaryChipBtn, { justifyContent: 'center', minHeight: 48 }]}
+                      onPress={() => {
+                        setPassword('');
+                        setShowPassword(false);
+                        clearError();
+                        setStep('recovery');
+                      }}
+                    >
+                      <Text style={styles.secondaryChipText}>Forgot master password?</Text>
+                    </Pressable>
+
+                    {biometricEnabled ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{ disabled: isLoading }}
+                        disabled={isLoading}
+                        onPress={() => void handleBiometricUnlock()}
+                        style={({ pressed }) => [
+                          styles.secondaryChipBtn,
+                          { justifyContent: 'center', minHeight: 48 },
+                          pressed && styles.primaryButtonPressed,
+                        ]}
+                      >
+                        <AppIcon
+                          name="shield-check"
+                          size={16}
+                          color={palette.primary}
+                        />
+                        <Text
+                          style={[
+                            styles.secondaryChipText,
+                            { color: palette.primary },
+                          ]}
+                        >
+                          Unlock with Biometrics
+                        </Text>
+                      </Pressable>
+                    ) : null}
+                  </>
+                )}
               </View>
             </View>
           </View>

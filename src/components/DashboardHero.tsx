@@ -1,13 +1,15 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Menu } from 'lucide-react-native';
 
+import { FinanceGreeting } from './finance/FinanceGreeting';
+import { MuniCustomizer } from './finance/MuniCustomizer';
 import { usePreferences } from '../context/PreferencesContext';
 import type { DashboardCounts } from '../logic/dashboard/dashboardCounts';
 import { scaleFontSize } from '../styles/theme';
 
 export type DashboardHeroProps = {
-  greeting: string;
-  dateLabel: string;
+  hasExpense?: boolean;
   counts: DashboardCounts;
   onOpenSidebar: () => void;
   onOpenVault: () => void;
@@ -16,17 +18,21 @@ export type DashboardHeroProps = {
 };
 
 export function DashboardHero({
-  greeting,
-  dateLabel,
+  hasExpense,
   counts,
   onOpenSidebar,
   onOpenNotes,
   onOpenTasks,
   onOpenVault,
 }: DashboardHeroProps) {
-  const { palette, isDark, preferences } = usePreferences();
+  const [customizing, setCustomizing] = useState(false);
+  const { preferences } = usePreferences();
+  // These scenes have a darker foreground at the height of the shortcuts.
+  const darkScene = ['hong-kong', 'taiwan'].includes(preferences.muniBackground);
+  const ink = darkScene ? '#FFFFFF' : '#10091F';
+  const tint = darkScene ? 'rgba(10,5,22,0.2)' : 'rgba(255,255,255,0.2)';
+  const textColor = { color: ink, textShadowColor: darkScene ? '#10091F' : '#FFFFFF' };
   const size = (v: number) => scaleFontSize(v, preferences.largeText);
-  const btnBg = isDark ? '#1D162B' : '#FFFFFF';
   const metrics = [
     { label: 'Credentials', value: counts.vaultItems, onPress: onOpenVault },
     { label: 'Notes', value: counts.savedNotes, onPress: onOpenNotes },
@@ -34,40 +40,26 @@ export function DashboardHero({
   ];
 
   return (
-    <View style={styles.wrap}>
-      <View style={styles.topRow}>
+    <FinanceGreeting
+      overlayFooter
+      hasExpense={hasExpense}
+      onCustomize={() => setCustomizing(true)}
+      headerAction={
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Open sidebar menu"
-          hitSlop={8}
+          hitSlop={4}
           onPress={onOpenSidebar}
           style={({ pressed }) => [
             styles.menuBtn,
-            { backgroundColor: btnBg, borderColor: palette.border },
             pressed && styles.pressed,
           ]}
         >
-          <Menu size={20} color={palette.text} strokeWidth={2.1} />
+          <Menu size={20} color="#FFFFFF" strokeWidth={2.1} />
         </Pressable>
-
-        <Text style={[styles.dateText, { color: palette.muted, fontSize: size(13) }]}>
-          {dateLabel}
-        </Text>
-      </View>
-
-      <Text
-        accessibilityRole="header"
-        style={[styles.greeting, { color: palette.text, fontSize: size(30) }]}
-      >
-        {greeting}
-      </Text>
-
-      <View
-        style={[
-          styles.metricsBar,
-          { backgroundColor: palette.surface, borderColor: palette.border },
-        ]}
-      >
+      }
+    >
+      <View style={[styles.metricsBar, { backgroundColor: tint, borderColor: ink + '40' }]}>
         {metrics.map((metric, idx) => (
           <Pressable
             key={metric.label}
@@ -76,15 +68,15 @@ export function DashboardHero({
             onPress={metric.onPress}
             style={({ pressed }) => [
               styles.metricCell,
-              idx > 0 && { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: palette.border },
+              idx > 0 && { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: ink + '40' },
               pressed && styles.pressed,
             ]}
           >
-            <Text style={[styles.metricValue, { color: palette.text, fontSize: size(18) }]}>
+            <Text style={[styles.metricText, styles.metricValue, textColor, { fontSize: size(18) }]}>
               {metric.value}
             </Text>
             <Text
-              style={[styles.metricLabel, { color: palette.muted, fontSize: size(11) }]}
+              style={[styles.metricText, textColor, { fontSize: size(11) }]}
               numberOfLines={1}
             >
               {metric.label}
@@ -92,25 +84,21 @@ export function DashboardHero({
           </Pressable>
         ))}
       </View>
-    </View>
+      {customizing && <MuniCustomizer onClose={() => setCustomizing(false)} />}
+    </FinanceGreeting>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 14 },
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   menuBtn: {
-    width: 40, height: 40, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth,
+    width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.18)',
     alignItems: 'center', justifyContent: 'center',
   },
-  dateText: { fontWeight: '600' },
-  greeting: { fontWeight: '800', letterSpacing: -0.7, marginTop: -2 },
-  metricsBar: {
-    flexDirection: 'row', borderRadius: 16, borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
-  },
+  metricsBar: { flexDirection: 'row', borderRadius: 16, borderWidth: StyleSheet.hairlineWidth },
   metricCell: { flex: 1, alignItems: 'center', paddingVertical: 12, gap: 2 },
+  metricText: {
+    fontWeight: '700', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 3,
+  },
   metricValue: { fontWeight: '800', fontVariant: ['tabular-nums'] },
-  metricLabel: { fontWeight: '600' },
   pressed: { opacity: 0.72 },
 });

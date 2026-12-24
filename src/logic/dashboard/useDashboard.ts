@@ -21,21 +21,6 @@ import {
   type WorldClockCity,
 } from './worldClocks';
 
-function getGreeting(displayName?: string): string {
-  const hour = new Date().getHours();
-  const base =
-    hour < 12
-      ? 'Good morning'
-      : hour < 18
-        ? 'Good afternoon'
-        : 'Good evening';
-  const cleanName = displayName?.trim();
-  if (cleanName && cleanName !== 'Tinipigan User') {
-    return `${base}, ${cleanName}.`;
-  }
-  return `${base}.`;
-}
-
 export function useDashboard() {
   const { lockNow } = useAuth();
   const { preferences } = usePreferences();
@@ -45,6 +30,7 @@ export function useDashboard() {
     EMPTY_DASHBOARD_OVERVIEW
   );
   const [now, setNow] = useState<Date>(() => new Date());
+  const localDay = now.toDateString();
   const [clockCities, setClockCities] = useState<WorldClockCity[]>(
     DEFAULT_WORLD_CLOCKS
   );
@@ -71,7 +57,7 @@ export function useDashboard() {
     return () => {
       isMounted = false;
     };
-  }, [isFocused]);
+  }, [isFocused, localDay]);
 
   // Live 1-second tick for World Clocks while Dashboard is focused.
   useEffect(() => {
@@ -154,7 +140,6 @@ export function useDashboard() {
   });
 
   return {
-    greeting: getGreeting(preferences.displayName),
     counts,
     overview,
     worldClocks,

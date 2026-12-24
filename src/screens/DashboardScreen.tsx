@@ -1,21 +1,22 @@
+import { useIsFocused } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronRight, Lock } from 'lucide-react-native';
 
+import { GREETING_TOP } from '../components/finance/FinanceGreeting';
 import { DashboardClocksCard } from '../components/DashboardClocksCard';
 import { DashboardHero } from '../components/DashboardHero';
 import { DashboardProtectionCard } from '../components/DashboardProtectionCard';
-import { IncomeAreaChart } from '../components/IncomeAreaChart';
+import { DashboardFinanceCards } from '../components/DashboardFinanceCards';
 import { SidebarDrawer } from '../components/SidebarDrawer';
 import { usePreferences } from '../context/PreferencesContext';
 import { useDashboard } from '../logic/dashboard/useDashboard';
-import { formatMinorToMoney } from '../logic/finance/moneyMath';
 import { scaleFontSize } from '../styles/theme';
 
 export function DashboardScreen() {
   const {
-    greeting,
     counts,
     overview,
     worldClocks,
@@ -36,18 +37,17 @@ export function DashboardScreen() {
     lockNow,
   } = useDashboard();
   const { palette, isDark, preferences } = usePreferences();
+  const focused = useIsFocused();
+  const insets = useSafeAreaInsets();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const softBg = isDark ? '#1A1328' : '#F4F0FA';
   const size = (v: number) => scaleFontSize(v, preferences.largeText);
-  const todayLabel = new Date().toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  });
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
+      <View style={[styles.statusArea, { height: insets.top }]} pointerEvents="none" />
+      {focused && <StatusBar style="light" />}
       <SidebarDrawer
         visible={sidebarOpen}
         counts={counts}
@@ -61,8 +61,7 @@ export function DashboardScreen() {
         showsVerticalScrollIndicator={false}
       >
         <DashboardHero
-          greeting={greeting}
-          dateLabel={todayLabel}
+          hasExpense={overview.finance?.hasExpenseToday}
           counts={counts}
           onOpenSidebar={() => setSidebarOpen(true)}
           onOpenVault={openVault}
@@ -70,40 +69,7 @@ export function DashboardScreen() {
           onOpenTasks={openTasks}
         />
 
-        {/* Primary Focal Point: Income Activity Hero */}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Open Finance and Income Activity"
-          onPress={openFinance}
-          style={({ pressed }) => [styles.incomeHero, pressed && styles.pressed]}
-        >
-          <View style={styles.incomeTop}>
-            <Text style={[styles.incomeEyebrow, { fontSize: size(11) }]}>
-              INCOME · THIS MONTH
-            </Text>
-            <View style={styles.openPill}>
-              <Text style={[styles.openPillText, { fontSize: size(11) }]}>Finance</Text>
-              <ChevronRight size={13} color="#FFFFFF" strokeWidth={2.3} />
-            </View>
-          </View>
-
-          <View style={styles.incomeAmounts}>
-            <Text style={[styles.incomePrimary, { fontSize: size(32) }]} numberOfLines={1}>
-              {formatMinorToMoney(overview.thisMonthIncomeMinor, overview.incomeCurrency)}
-            </Text>
-            <Text style={[styles.incomeAllTime, { fontSize: size(12) }]} numberOfLines={1}>
-              All-time {formatMinorToMoney(overview.allTimeIncomeMinor, overview.incomeCurrency)}
-            </Text>
-          </View>
-
-          <IncomeAreaChart
-            data={overview.monthlyIncomeSeries}
-            currencyCode={overview.incomeCurrency}
-            strokeColor="#C084FC"
-            gridColor="rgba(255,255,255,0.12)"
-            labelColor="rgba(255,255,255,0.58)"
-          />
-        </Pressable>
+        <DashboardFinanceCards finance={overview.finance} onOpen={openFinance} />
 
         {overview.overdueTaskCount > 0 ? (
           <Pressable
@@ -245,15 +211,8 @@ export function DashboardScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 110, gap: 18 },
-  incomeHero: { backgroundColor: '#2B0D4F', borderRadius: 22, padding: 18, gap: 10 },
-  incomeTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  incomeEyebrow: { color: 'rgba(255,255,255,0.68)', fontWeight: '700', letterSpacing: 0.7 },
-  openPill: { flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: 'rgba(255,255,255,0.14)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-  openPillText: { color: '#FFFFFF', fontWeight: '700' },
-  incomeAmounts: { gap: 2 },
-  incomePrimary: { color: '#FFFFFF', fontWeight: '800', letterSpacing: -0.9, fontVariant: ['tabular-nums'] },
-  incomeAllTime: { color: 'rgba(255,255,255,0.68)', fontWeight: '500', fontVariant: ['tabular-nums'] },
+  statusArea: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: GREETING_TOP },
+  content: { paddingHorizontal: 18, paddingBottom: 110, gap: 18 },
   overduePill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11 },
   overdueLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   overdueDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#E11D48' },

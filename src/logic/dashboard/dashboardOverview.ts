@@ -23,10 +23,7 @@ export type DashboardUpcomingTask = {
 
 export type DashboardOverviewData = {
   overdueTaskCount: number;
-  incomeCurrency: string;
-  thisMonthIncomeMinor: number;
-  allTimeIncomeMinor: number;
-  monthlyIncomeSeries: IncomeMonthPoint[];
+  finance: DashboardFinance | null;
   recentCredentials: DashboardCredentialPreview[];
   upcomingTasks: DashboardUpcomingTask[];
   lastBackupAt: number | null;
@@ -40,23 +37,38 @@ const TYPE_LABELS: Record<string, string> = {
   other: 'Private record · Hidden',
 };
 
-function buildLastSixMonths(now: Date): IncomeMonthPoint[] {
-  const points: IncomeMonthPoint[] = [];
-  for (let offset = 5; offset >= 0; offset -= 1) {
-    const d = new Date(now.getFullYear(), now.getMonth() - offset, 1);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    const label = d.toLocaleDateString('en-US', { month: 'short' });
-    points.push({ key, label, amountMinor: 0 });
+type PeriodTotals = { day: number; week: number; month: number };
+
+export type DashboardFinance = {
+  currency: string;
+  income: PeriodTotals;
+  expense: PeriodTotals;
+  hasExpenseToday: boolean;
+};
+
+type FlowRow = PeriodTotals & {
+  kind: 'income' | 'expense';
+  currency: string;
+  todayCount: number;
+};
+
+function summarizeFlows(rows: FlowRow[]): DashboardFinance {
+  const currency = rows[0]?.currency ?? DEFAULT_CURRENCY_CODE;
+  function totals(kind: FlowRow['kind']) {
+    const row = rows.find(item => item.currency === currency && item.kind === kind);
+    return { day: row?.day ?? 0, week: row?.week ?? 0, month: row?.month ?? 0 };
   }
-  return points;
+  return {
+    currency,
+    income: totals('income'),
+    expense: totals('expense'),
+    hasExpenseToday: rows.some(item => item.kind === 'expense' && item.todayCount > 0),
+  };
 }
 
 export const EMPTY_DASHBOARD_OVERVIEW: DashboardOverviewData = {
   overdueTaskCount: 0,
-  incomeCurrency: DEFAULT_CURRENCY_CODE,
-  thisMonthIncomeMinor: 0,
-  allTimeIncomeMinor: 0,
-  monthlyIncomeSeries: buildLastSixMonths(new Date()),
+  finance: null,
   recentCredentials: [],
   upcomingTasks: [],
   lastBackupAt: null,
@@ -75,32 +87,25 @@ export async function loadDashboardOverview(): Promise<DashboardOverviewData> {
   const db = getActiveDatabase();
   const now = new Date();
   const nowMs = now.getTime();
-  const series = buildLastSixMonths(now);
-
-  if (!db) {
-    return {
-      ...EMPTY_DASHBOARD_OVERVIEW,
-      monthlyIncomeSeries: series,
-    };
-  }
+  if (!db) return EMPTY_DASHBOARD_OVERVIEW;
 
   try {
-    const startOfMonthMs = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      1
-    ).getTime();
-    const sixMonthsAgoMs = new Date(
-      now.getFullYear(),
-      now.getMonth() - 5,
-      1
-    ).getTime();
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const day = now.getDate();
+    const monday = day - (now.getDay() + 6) % 7;
+    const startDay = new Date(year, month, day).getTime();
+    const endDay = new Date(year, month, day + 1).getTime();
+    const startWeek = new Date(year, month, monday).getTime();
+    const endWeek = new Date(year, month, monday + 7).getTime();
+    const startMonth = new Date(year, month, 1).getTime();
+    const endMonth = new Date(year, month + 1, 1).getTime();
     const soonThresholdMs = nowMs + 3 * 24 * 60 * 60 * 1000;
 
     const [
       overdueRow,
       upcomingRows,
-      incomeRows,
+      flowRows,
       vaultRes,
     ] = await Promise.all([
       db.getFirstAsync<{ count: number }>(
@@ -120,57 +125,26 @@ export async function loadDashboardOverview(): Promise<DashboardOverviewData> {
          ORDER BY due_at IS NULL, due_at ASC, created_at DESC
          LIMIT 4;`
       ),
-      db.getAllAsync<{
-        amountMinor: number;
-        currencyCode: string;
-        occurredAt: number;
-        sourceKind: string;
-      }>(
-        `SELECT amount_minor AS amountMinor,
-                currency_code AS currencyCode,
-                occurred_at AS occurredAt,
-                source_kind AS sourceKind
-         FROM financial_transactions
-         WHERE deleted_at IS NULL
-           AND status = 'posted'
-           AND transaction_type = 'income'
-         ORDER BY occurred_at DESC;`
+      db.getAllAsync<FlowRow>(
+        `WITH flows AS (
+           SELECT transaction_type AS kind, currency_code AS currency, occurred_at,
+                  CASE WHEN source_kind = 'reversal' THEN -amount_minor ELSE amount_minor END AS amount
+           FROM financial_transactions
+           WHERE deleted_at IS NULL AND status = 'posted'
+             AND transaction_type IN ('income', 'expense')
+             AND occurred_at >= ? AND occurred_at < ?
+         )
+         SELECT kind, currency,
+                SUM(CASE WHEN occurred_at >= ? AND occurred_at < ? THEN amount ELSE 0 END) AS day,
+                SUM(CASE WHEN occurred_at >= ? AND occurred_at < ? THEN amount ELSE 0 END) AS week,
+                SUM(CASE WHEN occurred_at >= ? AND occurred_at < ? THEN amount ELSE 0 END) AS month,
+                COUNT(CASE WHEN occurred_at >= ? AND occurred_at < ? THEN 1 END) AS todayCount
+         FROM flows GROUP BY currency, kind ORDER BY MAX(occurred_at) DESC, currency;`,
+        Math.min(startWeek, startMonth), Math.max(endWeek, endMonth),
+        startDay, endDay, startWeek, endWeek, startMonth, endMonth, startDay, endDay
       ),
       listVaultItems(),
     ]);
-
-    const incomeCurrency =
-      incomeRows[0]?.currencyCode ?? DEFAULT_CURRENCY_CODE;
-    let thisMonthIncomeMinor = 0;
-    let allTimeIncomeMinor = 0;
-
-    const bucketMap = new Map<string, IncomeMonthPoint>();
-    for (const point of series) {
-      bucketMap.set(point.key, point);
-    }
-
-    for (const row of incomeRows) {
-      if (row.currencyCode !== incomeCurrency) continue;
-      const signed =
-        row.sourceKind === 'reversal' ? -row.amountMinor : row.amountMinor;
-      allTimeIncomeMinor += signed;
-      if (row.occurredAt >= startOfMonthMs) {
-        thisMonthIncomeMinor += signed;
-      }
-      if (row.occurredAt >= sixMonthsAgoMs) {
-        const d = new Date(row.occurredAt);
-        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-        const bucket = bucketMap.get(key);
-        if (bucket) {
-          bucket.amountMinor += signed;
-        }
-      }
-    }
-
-    const monthlyIncomeSeries = series.map((pt) => ({
-      ...pt,
-      amountMinor: Math.max(0, pt.amountMinor),
-    }));
 
     const recentCredentials: DashboardCredentialPreview[] = vaultRes.ok
       ? vaultRes.data.slice(0, 3).map((item) => ({
@@ -207,19 +181,13 @@ export async function loadDashboardOverview(): Promise<DashboardOverviewData> {
 
     return {
       overdueTaskCount: Number(overdueRow?.count) || 0,
-      incomeCurrency,
-      thisMonthIncomeMinor: Math.max(0, thisMonthIncomeMinor),
-      allTimeIncomeMinor: Math.max(0, allTimeIncomeMinor),
-      monthlyIncomeSeries,
+      finance: summarizeFlows(flowRows),
       recentCredentials,
       upcomingTasks,
       lastBackupAt: lastBackupRow?.ts ?? null,
       hasRecoveryCode: Boolean(recoveryRow),
     };
   } catch {
-    return {
-      ...EMPTY_DASHBOARD_OVERVIEW,
-      monthlyIncomeSeries: series,
-    };
+    return EMPTY_DASHBOARD_OVERVIEW;
   }
 }
