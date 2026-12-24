@@ -1,8 +1,8 @@
 import { useState } from 'react';
+import { SidebarProfileCard } from './SidebarProfileCard';
 import { SpacesSearch } from './SpacesSearch';
 import { router, type Href } from 'expo-router';
 import {
-  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -12,13 +12,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
-  ChevronRight,
   Clock,
   Lock,
-  Moon,
   Settings,
-  Sun,
-  X,
 } from 'lucide-react-native';
 
 import { usePreferences } from '../context/PreferencesContext';
@@ -50,7 +46,7 @@ export function SidebarDrawer({
   onOpenSettings,
   onLockNow,
 }: SidebarDrawerProps) {
-  const { palette, isDark, preferences, setThemeMode } = usePreferences();
+  const { palette, isDark, preferences } = usePreferences();
   const softBg = isDark ? '#1A1328' : '#F4F0FA';
   const activeBg = isDark ? '#2A1D42' : '#EFE7FC';
   const size = (v: number) => scaleFontSize(v, preferences.largeText);
@@ -140,56 +136,10 @@ export function SidebarDrawer({
           ]}
           edges={['top', 'bottom', 'left']}
         >
-          {/* Sleek Profile Header */}
-          <View style={[styles.headerCard, { backgroundColor: '#2B0D4F' }]}>
-            <View style={styles.headerTop}>
-              <Text style={[styles.brand, { fontSize: size(12) }]}>TINIPIGAN</Text>
-              <View style={styles.headerActions}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-                  onPress={() => setThemeMode(isDark ? 'light' : 'dark')}
-                  style={({ pressed }) => [styles.iconCircle, pressed && styles.pressed]}
-                >
-                  {isDark ? <Sun size={15} color="#FFFFFF" /> : <Moon size={15} color="#FFFFFF" />}
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Close menu"
-                  onPress={onClose}
-                  style={({ pressed }) => [styles.iconCircle, pressed && styles.pressed]}
-                >
-                  <X size={16} color="#FFFFFF" />
-                </Pressable>
-              </View>
-            </View>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Open account settings"
-              onPress={() => { onClose(); onOpenSettings(); }}
-              style={({ pressed }) => [styles.profileRow, pressed && styles.pressed]}
-            >
-              <View style={[styles.avatar, { backgroundColor: preferences.avatarColor }]}>
-                {preferences.avatarUri ? (
-                  <Image source={{ uri: preferences.avatarUri }} style={styles.avatarImg} resizeMode="cover" />
-                ) : (
-                  <Text style={[styles.initials, { fontSize: size(15) }]}>
-                    {preferences.avatarInitials}
-                  </Text>
-                )}
-              </View>
-              <View style={styles.profileMeta}>
-                <Text style={[styles.profileName, { fontSize: size(16) }]} numberOfLines={1}>
-                  {preferences.displayName}
-                </Text>
-                <Text style={[styles.profileSub, { fontSize: size(12) }]} numberOfLines={1}>
-                  Encrypted local vault
-                </Text>
-              </View>
-              <ChevronRight size={16} color="rgba(255,255,255,0.65)" />
-            </Pressable>
-          </View>
+          <SidebarProfileCard
+            onClose={onClose}
+            onOpenSettings={() => { onClose(); onOpenSettings(); }}
+          />
 
           {/* Grouped Navigation */}
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator={false}>
@@ -257,18 +207,6 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, flexDirection: 'row', backgroundColor: 'rgba(19, 10, 34, 0.45)' },
   drawer: { width: '82%', maxWidth: 320, borderRightWidth: StyleSheet.hairlineWidth },
   backdrop: { flex: 1 },
-  headerCard: { margin: 12, borderRadius: 20, padding: 14, gap: 14 },
-  headerTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  brand: { color: 'rgba(255,255,255,0.72)', fontWeight: '800', letterSpacing: 1.4 },
-  headerActions: { flexDirection: 'row', gap: 6 },
-  iconCircle: { width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
-  profileRow: { flexDirection: 'row', alignItems: 'center', gap: 11 },
-  avatar: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  avatarImg: { width: '100%', height: '100%' },
-  initials: { color: '#FFFFFF', fontWeight: '800' },
-  profileMeta: { flex: 1, gap: 1 },
-  profileName: { color: '#FFFFFF', fontWeight: '800', letterSpacing: -0.2 },
-  profileSub: { color: 'rgba(255,255,255,0.68)', fontWeight: '500' },
   scrollBody: { paddingHorizontal: 12, paddingTop: 4, paddingBottom: 16, gap: 12 },
   section: { gap: 2 },
   eyebrow: { fontWeight: '700', letterSpacing: 0.9, paddingHorizontal: 10, paddingBottom: 4 },

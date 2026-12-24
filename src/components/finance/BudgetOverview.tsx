@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { router, useIsFocused } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AppIcon } from '../AppIcon';
 import { FinanceSavingsGoalsSection } from '../FinanceSavingsGoalsSection';
 import { loadLiteralEnvelopes, type EnvelopeOverviewSnapshot } from '../../logic/finance/cashflowRepository';
@@ -75,7 +75,11 @@ export function BudgetOverview({
 
   return (
     <>
-      <FinanceGreeting hasExpense={finance.loadError ? undefined : finance.summary?.hasExpenseToday}>
+      <FinanceGreeting
+        overlayFooter
+        footerContentStyle={overviewStyles.balancePanel}
+        hasExpense={finance.loadError ? undefined : finance.summary?.hasExpenseToday}
+      >
         <View style={styles.heroTopRow}>
           <Text style={[styles.heroEyebrow, { flexShrink: 1 }]}>
             Available Balance
@@ -211,3 +215,12 @@ export function BudgetOverview({
     </>
   );
 }
+
+const overviewStyles = StyleSheet.create({
+  balancePanel: {
+    borderRadius: 16,
+    padding: 14,
+    gap: 9,
+    backgroundColor: 'rgba(22,14,39,0.76)',
+  },
+});

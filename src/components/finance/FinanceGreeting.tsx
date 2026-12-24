@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Image, ImageBackground, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, ImageBackground, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Shirt } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
@@ -15,11 +15,14 @@ type Props = {
   hasExpense?: boolean;
   children: ReactNode;
   overlayFooter?: boolean;
+  footerContentStyle?: StyleProp<ViewStyle>;
   headerAction?: ReactNode;
   onCustomize?: () => void;
 };
 
-export function FinanceGreeting({ hasExpense, children, headerAction, onCustomize, overlayFooter }: Props) {
+export function FinanceGreeting({
+  hasExpense, children, headerAction, onCustomize, overlayFooter, footerContentStyle,
+}: Props) {
   const { preferences } = usePreferences();
   const [sceneHeight, setSceneHeight] = useState(0);
   const { look, background } = getMuniScene(preferences.muniLook, preferences.muniBackground);
@@ -46,7 +49,7 @@ export function FinanceGreeting({ hasExpense, children, headerAction, onCustomiz
           />
         </View>
       )}
-      {children}
+      {footerContentStyle ? <View style={footerContentStyle}>{children}</View> : children}
     </View>
   );
   const mascot = (
