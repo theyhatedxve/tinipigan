@@ -1,3 +1,4 @@
+import * as ImagePicker from 'expo-image-picker';
 import { fail, ok, type ActionResult } from '../utils/result';
 
 export type ReceiptScanResult = {
@@ -63,7 +64,8 @@ export function parseReceiptText(rawText: string): ReceiptScanResult {
       let candidates = extractLineAmounts(line);
       // Some thermal receipts place the total figure on the very next line.
       if (candidates.length === 0 && i + 1 < lines.length) {
-        candidates = extractLineAmounts(lines[i + 1]);
+        const next = lines[i + 1];
+        if (!IGNORE_LINE.test(next)) candidates = extractLineAmounts(next);
       }
       if (candidates.length > 0) {
         bestAmount = Math.max(...candidates);
@@ -94,6 +96,8 @@ export function parseReceiptText(rawText: string): ReceiptScanResult {
         line.length >= 2 &&
         line.length <= 48 &&
         /[A-Za-z]{2,}/.test(line) &&
+        !TOTAL_KEYWORDS.some(pattern => pattern.test(line)) &&
+        extractLineAmounts(line).length === 0 &&
         !/\b(receipt|invoice|official|vat\s*reg|tin|address|tel|www\.|http)\b/i.test(line)
     ) ?? null;
 
@@ -106,72 +110,34 @@ export function parseReceiptText(rawText: string): ReceiptScanResult {
   };
 }
 
-type MlKitModule = {
-  recognizeText?: (uri: string) => Promise<{ text?: string }>;
-};
-
-type TextExtractorModule = {
-  extractText?: (uri: string) => Promise<string | string[]>;
-  extractTextFromImage?: (uri: string) => Promise<string[]>;
-};
-
 async function runNativeOcr(uri: string): Promise<ActionResult<string>> {
-  // Try Infinite Red ML Kit text recognition if compiled into this build.
+  // Load only when scanning so older builds can still enter receipts manually.
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const mlkit = require('@infinitered/react-native-mlkit-text-recognition') as MlKitModule;
-    if (typeof mlkit?.recognizeText === 'function') {
-      const res = await mlkit.recognizeText(uri);
-      return ok(res?.text ?? '');
+    const extractor = await import('expo-text-extractor');
+    if (!extractor.isSupported) {
+      return fail('Scanning is unavailable on this device. Enter the total below.');
     }
+    const blocks = await extractor.extractTextFromImage(uri);
+    return ok(blocks.join('\n'));
   } catch {
-    // Not installed in this native build; try fallback module.
+    return fail('Could not read the receipt. Retry with a clear photo or enter the total below.');
   }
-
-  // Try expo-text-extractor if compiled into this build.
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const extractor = require('expo-text-extractor') as TextExtractorModule;
-    if (typeof extractor?.extractText === 'function') {
-      const res = await extractor.extractText(uri);
-      return ok(Array.isArray(res) ? res.join('\n') : String(res ?? ''));
-    }
-    if (typeof extractor?.extractTextFromImage === 'function') {
-      const lines = await extractor.extractTextFromImage(uri);
-      return ok(Array.isArray(lines) ? lines.join('\n') : '');
-    }
-  } catch {
-    // Not installed in this native build.
-  }
-
-  return fail(
-    'On-device OCR module is not in this build yet. Install @infinitered/react-native-mlkit-text-recognition and rebuild, or enter the total below.'
-  );
 }
 
 export async function pickReceiptPhoto(
   fromCamera: boolean
 ): Promise<ActionResult<string | null>> {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const ImagePicker = require('expo-image-picker') as {
-      requestCameraPermissionsAsync: () => Promise<{ granted: boolean }>;
-      requestMediaLibraryPermissionsAsync: () => Promise<{ granted: boolean }>;
-      launchCameraAsync: (o: { quality?: number }) => Promise<{ canceled: boolean; assets?: { uri: string }[] }>;
-      launchImageLibraryAsync: (o: { mediaTypes?: string[]; quality?: number }) => Promise<{ canceled: boolean; assets?: { uri: string }[] }>;
-    };
-    const perm = fromCamera
-      ? await ImagePicker.requestCameraPermissionsAsync()
-      : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      return fail('Allow camera or photo permission to scan a receipt.');
+    if (fromCamera) {
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
+      if (!permission.granted) return fail('Allow camera access or choose a gallery photo.');
     }
     const res = fromCamera
       ? await ImagePicker.launchCameraAsync({ quality: 0.85 })
       : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85 });
-    return ok(!res.canceled ? (res.assets?.[0]?.uri ?? null) : null);
+    return ok(res.canceled ? null : res.assets[0]?.uri ?? null);
   } catch {
-    return fail('Receipt capture requires expo-image-picker in this build.');
+    return fail('Could not open the photo. Try again or enter the total below.');
   }
 }
 

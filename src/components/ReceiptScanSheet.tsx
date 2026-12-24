@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -35,6 +35,7 @@ export type ReceiptScanSheetProps = {
 
 export function ReceiptScanSheet({ visible, currencyCode, wallets, onClose, onSaved }: ReceiptScanSheetProps) {
   const { palette, isDark, preferences } = usePreferences();
+  const scanId = useRef(0);
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [amount, setAmount] = useState('');
   const [merchant, setMerchant] = useState('');
@@ -57,6 +58,7 @@ export function ReceiptScanSheet({ visible, currencyCode, wallets, onClose, onSa
   const activeWallet = wallets.find((w) => w.id === walletId) ?? wallets[0];
 
   function resetAndClose() {
+    scanId.current++;
     setImageUri(null);
     setAmount('');
     setMerchant('');
@@ -68,7 +70,9 @@ export function ReceiptScanSheet({ visible, currencyCode, wallets, onClose, onSa
 
   async function pickAndScan(fromCamera: boolean) {
     setError(null);
+    const id = ++scanId.current;
     const picked = await pickReceiptPhoto(fromCamera);
+    if (id !== scanId.current) return;
     if (!picked.ok) {
       setError(picked.error);
       return;
@@ -76,11 +80,14 @@ export function ReceiptScanSheet({ visible, currencyCode, wallets, onClose, onSa
     const uri = picked.data;
     if (!uri) return;
 
+    setAmount('');
+    setMerchant('');
     setImageUri(uri);
     setScanStatus('scanning');
     setStatusMessage('Reading receipt total…');
 
     const scan = await scanReceiptImage(uri);
+    if (id !== scanId.current) return;
     if (!scan.ok) { setScanStatus('manual'); setStatusMessage(scan.error); return; }
 
     if (scan.data.amountText) {
@@ -91,13 +98,13 @@ export function ReceiptScanSheet({ visible, currencyCode, wallets, onClose, onSa
       setScanStatus('manual');
       setStatusMessage('Could not detect the total. Enter it below.');
     }
-    if (scan.data.merchant && !merchant.trim()) {
+    if (scan.data.merchant) {
       setMerchant(scan.data.merchant);
     }
   }
 
   async function handleSave() {
-    if (saving) return;
+    if (saving || scanStatus === 'scanning') return;
     const parsed = parseMoneyInputToMinor(amount, false, currencyCode);
     if (!parsed.ok || parsed.data <= 0) {
       setError('Enter a valid amount greater than 0.');
@@ -160,11 +167,11 @@ export function ReceiptScanSheet({ visible, currencyCode, wallets, onClose, onSa
             </View>
 
             <View style={styles.captureRow}>
-              <Pressable accessibilityRole="button" onPress={() => void pickAndScan(true)} style={[styles.captureBtn, { backgroundColor: palette.primary }]}>
+              <Pressable accessibilityRole="button" disabled={saving || scanStatus === 'scanning'} onPress={() => void pickAndScan(true)} style={[styles.captureBtn, { backgroundColor: palette.primary }]}>
                 <Camera size={16} color="#FFFFFF" strokeWidth={2.1} />
                 <Text style={[styles.capturePrimaryText, { fontSize: size(13) }]}>Take photo</Text>
               </Pressable>
-              <Pressable accessibilityRole="button" onPress={() => void pickAndScan(false)} style={[styles.captureBtn, { backgroundColor: softBg }]}>
+              <Pressable accessibilityRole="button" disabled={saving || scanStatus === 'scanning'} onPress={() => void pickAndScan(false)} style={[styles.captureBtn, { backgroundColor: softBg }]}>
                 <ImagePlus size={16} color={palette.text} strokeWidth={2.1} />
                 <Text style={[styles.captureSecText, { color: palette.text, fontSize: size(13) }]}>Gallery</Text>
               </Pressable>
@@ -186,7 +193,7 @@ export function ReceiptScanSheet({ visible, currencyCode, wallets, onClose, onSa
                 <Text style={[styles.currencySign, { color: accent, fontSize: size(26) }]}>{currencySymbol(currencyCode)}</Text>
                 <TextInput
                   value={amount}
-                  onChangeText={setAmount}
+                  editable={scanStatus !== 'scanning'} onChangeText={setAmount}
                   placeholder="0.00"
                   placeholderTextColor={isDark ? '#4B3E66' : '#C9BFE0'}
                   keyboardType="decimal-pad"
@@ -198,7 +205,7 @@ export function ReceiptScanSheet({ visible, currencyCode, wallets, onClose, onSa
             {/* Details */}
             <TextInput
               value={merchant}
-              onChangeText={setMerchant}
+              editable={scanStatus !== 'scanning'} onChangeText={setMerchant}
               placeholder="Merchant or store name"
               placeholderTextColor={palette.muted}
               style={[styles.input, { backgroundColor: softBg, color: palette.text, fontSize: size(14) }]}
@@ -238,7 +245,7 @@ export function ReceiptScanSheet({ visible, currencyCode, wallets, onClose, onSa
             <Pressable onPress={resetAndClose} style={[styles.secondaryBtn, { backgroundColor: softBg }]}>
               <Text style={[styles.secondaryText, { color: palette.text, fontSize: size(14) }]}>Cancel</Text>
             </Pressable>
-            <Pressable disabled={saving} onPress={() => void handleSave()} style={[styles.primaryBtn, { backgroundColor: accent }]}>
+            <Pressable disabled={saving || scanStatus === 'scanning'} onPress={() => void handleSave()} style={[styles.primaryBtn, { backgroundColor: accent }]}>
               <Text style={[styles.primaryText, { fontSize: size(14) }]}>{saving ? 'Saving…' : 'Save Expense'}</Text>
             </Pressable>
           </View>
