@@ -79,6 +79,69 @@ export async function wrapDatabaseKey(
   };
 }
 
+export async function deriveAnswerShare(
+  answer: string,
+  iterations: number,
+  saltHex?: string
+): Promise<{ saltHex: string; shareHex: string }> {
+  const salt = saltHex ? hexToBytes(saltHex) : await Crypto.getRandomBytesAsync(SALT_BYTES);
+  const derived = await deriveWrappingKey(answer.trim(), salt, iterations);
+  const shareHex = bytesToHex(derived);
+  derived.fill(0);
+  return { saltHex: bytesToHex(salt), shareHex };
+}
+
+function combineAnswerShares(sharesHex: string[]): Uint8Array {
+  const combined = new Uint8Array(sharesHex.length * KEY_BYTES);
+  sharesHex.forEach((hex, idx) => {
+    combined.set(hexToBytes(hex), idx * KEY_BYTES);
+  });
+  const key = sha256(combined);
+  combined.fill(0);
+  return key;
+}
+
+export async function wrapDatabaseKeyWithShares(
+  dbKeyHex: string,
+  sharesHex: string[],
+  iterations: number
+): Promise<WrappedKeyEnvelope> {
+  if (!isValidDatabaseKeyHex(dbKeyHex)) {
+    throw new Error('Invalid database key format.');
+  }
+  const nonce = await Crypto.getRandomBytesAsync(NONCE_BYTES);
+  const wrappingKey = combineAnswerShares(sharesHex);
+  const plaintext = hexToBytes(dbKeyHex);
+  const ciphertext = gcm(wrappingKey, nonce).encrypt(plaintext);
+  plaintext.fill(0);
+  wrappingKey.fill(0);
+  return {
+    version: 1,
+    kdf: KDF_ALGORITHM,
+    iterations,
+    saltHex: '',
+    nonceHex: bytesToHex(nonce),
+    ciphertextHex: bytesToHex(ciphertext),
+  };
+}
+
+export function unwrapDatabaseKeyWithShares(
+  envelope: WrappedKeyEnvelope,
+  sharesHex: string[]
+): string {
+  const nonce = hexToBytes(envelope.nonceHex);
+  const ciphertext = hexToBytes(envelope.ciphertextHex);
+  const wrappingKey = combineAnswerShares(sharesHex);
+  try {
+    const plaintext = gcm(wrappingKey, nonce).decrypt(ciphertext);
+    const keyHex = bytesToHex(plaintext);
+    plaintext.fill(0);
+    return keyHex;
+  } finally {
+    wrappingKey.fill(0);
+  }
+}
+
 // Decrypt the database key using the user's master password.
 export async function unwrapDatabaseKey(
   envelope: WrappedKeyEnvelope,

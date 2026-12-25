@@ -4,7 +4,7 @@ import type { WrappedKeyEnvelope } from './keyDerivation';
 export type StoredRecovery = (
   | { question: string }
   | { questions: string[] }
-) & { wrappedKey: WrappedKeyEnvelope };
+) & { wrappedKey: WrappedKeyEnvelope; answerSalts?: string[] };
 
 export type PasswordEnvelope = WrappedKeyEnvelope & {
   recovery?: StoredRecovery;
