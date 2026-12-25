@@ -9,12 +9,13 @@ import { useAuthRedirect } from '../logic/auth/useAuthRedirect';
 import { PinMigrationScreen } from '../screens/PinMigrationScreen';
 import { SplashScreen } from '../screens/SplashScreen';
 import { MascotOverlay } from './MascotOverlay';
+import { UnlockSwirlOverlay } from './UnlockSwirlOverlay';
 
 export function AuthGate() {
-  const { status, isPrivacyMasked, needsPinUpgrade } = useAuth();
+  const { status, isUnlocking, isPrivacyMasked, needsPinUpgrade } = useAuth();
   const { isDark, palette, preferences } = usePreferences();
   const [onboardingReady, setOnboardingReady] = useState(false);
-  const [onboardingEntering, setOnboardingEntering] = useState(false);
+  const [screenEntering, setScreenEntering] = useState(false);
   const [launchSplashDone, setLaunchSplashDone] = useState(false);
   const [enterAnim] = useState(() => new Animated.Value(1));
   useAuthRedirect(status);
@@ -32,14 +33,14 @@ export function AuthGate() {
       enterAnim.setValue(1);
       return;
     }
-    if (showOnboardingSplash && !onboardingEntering) {
+    if (showSplash && !screenEntering) {
       enterAnim.setValue(0);
       return;
     }
-    if (onboardingEntering) {
+    if (screenEntering) {
       const anim = Animated.timing(enterAnim, {
         toValue: 1,
-        duration: 440,
+        duration: 460,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       });
@@ -47,15 +48,14 @@ export function AuthGate() {
       return () => anim.stop();
     }
     enterAnim.setValue(1);
-  }, [enterAnim, onboardingEntering, preferences.reduceMotion, showOnboardingSplash]);
+  }, [enterAnim, preferences.reduceMotion, screenEntering, showSplash]);
 
   const stackStyle = preferences.reduceMotion
     ? undefined
     : {
-        opacity: enterAnim.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }),
+        opacity: enterAnim,
         transform: [
-          { translateX: enterAnim.interpolate({ inputRange: [0, 1], outputRange: [32, 0] }) },
-          { scale: enterAnim.interpolate({ inputRange: [0, 1], outputRange: [0.95, 1] }) },
+          { scale: enterAnim.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) },
         ],
       };
 
@@ -91,11 +91,16 @@ export function AuthGate() {
       </Animated.View>
       {status === 'unlocked' && !needsPinUpgrade && !isPrivacyMasked && !showSplash ? <MascotOverlay /> : null}
       {status === 'unlocked' && needsPinUpgrade && !showSplash ? <PinMigrationScreen /> : null}
+      <UnlockSwirlOverlay
+        status={status}
+        isUnlocking={isUnlocking}
+        reduceMotion={preferences.reduceMotion}
+      />
       {showSplash ? (
         <SplashScreen
           reduceMotion={preferences.reduceMotion}
           readyToExit={status === 'locked' || status === 'unlocked'}
-          onStartExit={showOnboardingSplash ? () => setOnboardingEntering(true) : undefined}
+          onStartExit={() => setScreenEntering(true)}
           onContinue={showOnboardingSplash ? () => setOnboardingReady(true) : undefined}
           onIntroFinish={showOnboardingSplash ? undefined : () => setLaunchSplashDone(true)}
         />

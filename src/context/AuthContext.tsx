@@ -14,7 +14,6 @@ import {
   unlockWithBiometrics,
   unlockWithPassword,
 } from '../logic/auth/authService';
-import type { SecurityQuestion } from '../logic/auth/passwordRecovery';
 import { migrateSessionToPin, needsPinMigration } from '../logic/auth/pinMigration';
 import { shouldLockAfterBackground } from '../logic/auth/lockPolicy';
 import { reconcileRemindersOnUnlock } from '../logic/notifications/reconcileOnUnlock';
@@ -24,6 +23,7 @@ export type AuthStatus = 'loading' | 'needs_setup' | 'locked' | 'unlocked';
 
 export type AuthContextValue = {
   status: AuthStatus;
+  isUnlocking: boolean;
   isPrivacyMasked: boolean;
   needsPinUpgrade: boolean;
   biometricAvailable: boolean;
@@ -31,7 +31,7 @@ export type AuthContextValue = {
   setupPassword: (
     password: string,
     optInBiometrics: boolean,
-    questions: SecurityQuestion[] | null
+    recoveryKey: string | null
   ) => Promise<ActionResult<void>>;
   unlockPassword: (password: string) => Promise<ActionResult<void>>;
   unlockBiometrics: () => Promise<ActionResult<void>>;
@@ -45,6 +45,7 @@ export const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading');
+  const [isUnlocking, setIsUnlocking] = useState(false);
   const [isPrivacyMasked, setIsPrivacyMasked] = useState(false);
   const [needsPinUpgrade, setNeedsPinUpgrade] = useState(false);
   const [biometricAvailable, setBiometricAvailable] = useState(false);
@@ -119,9 +120,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function setupPassword(
     password: string,
     optInBiometrics: boolean,
-    questions: SecurityQuestion[] | null
+    recoveryKey: string | null
   ): Promise<ActionResult<void>> {
-    const result = await setupMasterPassword(password, questions);
+    const result = await setupMasterPassword(password, recoveryKey);
     if (!result.ok) return result;
 
     if (optInBiometrics) {
@@ -136,22 +137,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function unlockPassword(password: string): Promise<ActionResult<void>> {
-    const result = await unlockWithPassword(password);
-    if (result.ok) {
-      await refreshBiometricFlags();
-      setNeedsPinUpgrade(await needsPinMigration());
-      setStatus('unlocked');
+    setIsUnlocking(true);
+    try {
+      const result = await unlockWithPassword(password);
+      if (result.ok) {
+        await refreshBiometricFlags();
+        setNeedsPinUpgrade(await needsPinMigration());
+        setStatus('unlocked');
+      }
+      return result;
+    } finally {
+      setIsUnlocking(false);
     }
-    return result;
   }
 
   async function unlockBiometrics(): Promise<ActionResult<void>> {
-    const result = await unlockWithBiometrics();
-    if (result.ok) {
-      setNeedsPinUpgrade(await needsPinMigration());
-      setStatus('unlocked');
+    setIsUnlocking(true);
+    try {
+      const result = await unlockWithBiometrics();
+      if (result.ok) {
+        setNeedsPinUpgrade(await needsPinMigration());
+        setStatus('unlocked');
+      }
+      return result;
+    } finally {
+      setIsUnlocking(false);
     }
-    return result;
   }
 
   async function completePinUpgrade(newPin: string): Promise<ActionResult<void>> {
@@ -193,6 +204,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider
       value={{
         status,
+        isUnlocking,
         isPrivacyMasked,
         needsPinUpgrade,
         biometricAvailable,
