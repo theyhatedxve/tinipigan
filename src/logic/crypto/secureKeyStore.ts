@@ -1,10 +1,12 @@
 import * as SecureStore from 'expo-secure-store';
 import type { WrappedKeyEnvelope } from './keyDerivation';
 
-export type StoredRecovery = (
-  | { question: string }
-  | { questions: string[] }
-) & { wrappedKey: WrappedKeyEnvelope; answerSalts?: string[] };
+export type StoredRecovery =
+  | { kind: 'recovery_key'; wrappedKey: WrappedKeyEnvelope }
+  | ((
+      | { question: string }
+      | { questions: string[] }
+    ) & { wrappedKey: WrappedKeyEnvelope; answerSalts?: string[] });
 
 export type PasswordEnvelope = WrappedKeyEnvelope & {
   authKind?: 'pin6';

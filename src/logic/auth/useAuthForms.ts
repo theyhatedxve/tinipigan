@@ -8,7 +8,6 @@ import {
   saveAppPreferences,
 } from '../settings/settingsRepository';
 import { isValidPin, PIN_LENGTH } from './lockPolicy';
-import type { SecurityQuestion } from './passwordRecovery';
 import { MIN_PASSWORD_LENGTH } from './authService';
 
 export type SetupStep = 'profile' | 'password' | 'question';
@@ -144,13 +143,13 @@ export function useSetupPasswordForm() {
     setStep('question');
   }
 
-  async function handleSubmit(questions: SecurityQuestion[] | null) {
+  async function handleSubmit(recoveryKey: string | null) {
     if (isLoading) return;
     setErrorMessage(null);
     setIsLoading(true);
     const chosenThemeMode = preferences.themeMode;
     const chosenAccentColor = preferences.accentColor;
-    const result = await setupPassword(password, enableBio, questions).catch(() => ({
+    const result = await setupPassword(password, enableBio, recoveryKey).catch(() => ({
       ok: false as const, error: 'Could not finish setup. Please try again.',
     }));
 

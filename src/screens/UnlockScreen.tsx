@@ -9,12 +9,11 @@ import { AppIcon } from '../components/AppIcon';
 import { PinKeypad } from '../components/PinKeypad';
 import { usePreferences } from '../context/PreferencesContext';
 import { PIN_LENGTH } from '../logic/auth/lockPolicy';
-import { readSecurityQuestions } from '../logic/auth/passwordRecovery';
 import { needsPinMigration } from '../logic/auth/pinMigration';
 import { useUnlockForm } from '../logic/auth/useAuthForms';
 import { getSetupAuthStyles } from '../styles/auth.styles';
 
-import { SecurityQuestionScreen } from './SecurityQuestionScreen';
+import { RecoveryKeyScreen } from './RecoveryKeyScreen';
 
 const APP_ICON = require('../../assets/analytics-ribbon-icon.png');
 
@@ -28,18 +27,18 @@ export function UnlockScreen() {
     clearError, handlePasswordUnlock, handleBiometricUnlock,
   } = useUnlockForm();
 
-  type Step = 'checking' | 'setup' | 'resume' | 'unlock' | 'recovery' | 'retry';
+  type Step = 'checking' | 'unlock' | 'recovery' | 'retry';
   const [step, setStep] = useState<Step>('checking');
   const [isLegacyPassword, setIsLegacyPassword] = useState(false);
   const [notice, setNotice] = useState('');
   useEffect(() => {
     if (step !== 'checking') return;
     let active = true;
-    Promise.all([readSecurityQuestions(), needsPinMigration()])
-      .then(([questions, legacy]) => {
+    needsPinMigration()
+      .then((legacy) => {
         if (!active) return;
         setIsLegacyPassword(legacy);
-        setStep(questions.length === 0 ? 'setup' : 'unlock');
+        setStep('unlock');
       })
       .catch(() => {
         if (active) setStep('retry');
@@ -54,12 +53,12 @@ export function UnlockScreen() {
     }
   }
 
-  if (step === 'setup' || step === 'recovery') {
+  if (step === 'recovery') {
     return (
-      <SecurityQuestionScreen
+      <RecoveryKeyScreen
         onBack={(message) => {
           setNotice(message ?? '');
-          setStep(step === 'setup' && !message ? 'resume' : 'unlock');
+          setStep('unlock');
         }}
       />
     );
@@ -102,15 +101,13 @@ export function UnlockScreen() {
                 {firstName ? `Welcome back, ${firstName}` : 'Welcome back'}
               </Text>
               <Text style={styles.unlockSubtitle}>
-                {step === 'resume'
-                  ? 'Finish setting up security questions before unlocking.'
-                  : step === 'retry'
-                    ? 'Could not read your recovery settings.'
-                    : step === 'checking'
-                      ? 'Checking recovery settings...'
-                      : isLegacyPassword
-                        ? 'Unlock once with your current password — next you’ll set a new 6-digit PIN without losing any data.'
-                        : 'Enter your 6-digit PIN to unlock your private Life OS.'}
+                {step === 'retry'
+                  ? 'Could not read your vault settings.'
+                  : step === 'checking'
+                    ? 'Checking vault settings...'
+                    : isLegacyPassword
+                      ? 'Unlock once with your current password — next you’ll set a new 6-digit PIN without losing any data.'
+                      : 'Enter your 6-digit PIN to unlock your private Life OS.'}
               </Text>
             </SafeAreaView>
 
@@ -144,11 +141,11 @@ export function UnlockScreen() {
                   <Pressable
                     accessibilityRole="button"
                     disabled={step === 'checking'}
-                    onPress={() => setStep(step === 'resume' ? 'setup' : 'checking')}
+                    onPress={() => setStep('checking')}
                     style={styles.primaryButton}
                   >
                     <Text style={styles.primaryButtonLabel}>
-                      {step === 'resume' ? 'Resume security setup' : step === 'retry' ? 'Try again' : 'Checking...'}
+                      {step === 'retry' ? 'Try again' : 'Checking...'}
                     </Text>
                   </Pressable>
                 ) : isLegacyPassword ? (

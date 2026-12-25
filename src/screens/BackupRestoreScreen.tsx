@@ -24,6 +24,7 @@ import {
 } from 'lucide-react-native';
 
 import { BackupHistoryCard } from '../components/BackupHistoryCard';
+import { LoadingDialog } from '../components/LoadingDialog';
 import { usePreferences } from '../context/PreferencesContext';
 import { useBackupRestore } from '../logic/backup/useBackupRestore';
 import { formatShortDate } from '../logic/utils/id';
@@ -270,6 +271,17 @@ export function BackupRestoreScreen() {
           <BackupHistoryCard backupHistory={vm.backupHistory} restoreHistory={vm.restoreHistory} />
         </ScrollView>
       </KeyboardAvoidingView>
+      <LoadingDialog
+        visible={vm.isExporting || vm.isPreviewing || vm.isRestoring}
+        title={
+          vm.isExporting
+            ? 'Encrypting backup…'
+            : vm.isRestoring
+              ? 'Restoring your data…'
+              : 'Decrypting backup…'
+        }
+        subtitle="Please keep Tinipigan open."
+      />
     </SafeAreaView>
   );
 }

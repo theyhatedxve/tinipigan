@@ -119,7 +119,48 @@ export async function pickEncryptedJsonFile(): Promise<ActionResult<PickedBackup
     }
 
     return ok({ fileName, content });
-  } catch {
+  } catch (err) {
+    if (Platform.OS === 'android') {
+      const safResult = await pickJsonViaAndroidFolder();
+      if (safResult.ok) return safResult;
+      if (safResult.error.toLowerCase().includes('cancelled')) return safResult;
+      const reason = err instanceof Error ? err.message : '';
+      if (reason.toLowerCase().includes('expodocumentpicker')) {
+        return fail('Document picker requires a dev rebuild. Use the folder prompt or paste the JSON below.');
+      }
+      return safResult;
+    }
     return fail('Could not open the file picker. You can still paste the encrypted JSON below.');
+  }
+}
+
+async function pickJsonViaAndroidFolder(): Promise<ActionResult<PickedBackupFile>> {
+  try {
+    const perms = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
+    if (!perms.granted) {
+      return fail('Folder selection cancelled.');
+    }
+    const entries = await FileSystem.StorageAccessFramework.readDirectoryAsync(perms.directoryUri);
+    const jsonUris = entries.filter((uri) => decodeURIComponent(uri).toLowerCase().endsWith('.json'));
+    if (jsonUris.length === 0) {
+      return fail('No .json file found in the selected folder.');
+    }
+    // Prefer a Tinipigan recovery/backup file when multiple .json files exist.
+    const sorted = [...jsonUris].sort().reverse();
+    const preferred =
+      sorted.find((u) => decodeURIComponent(u).toLowerCase().includes('tinipigan-recovery-key')) ??
+      sorted.find((u) => decodeURIComponent(u).toLowerCase().includes('tinipigan')) ??
+      sorted[0];
+    const decoded = decodeURIComponent(preferred);
+    const fileName = decoded.split('/').pop() ?? 'recovery-key.json';
+    const content = await FileSystem.readAsStringAsync(preferred, {
+      encoding: FileSystem.EncodingType.UTF8,
+    });
+    if (!content.trim()) {
+      return fail('The selected .json file is empty.');
+    }
+    return ok({ fileName, content });
+  } catch {
+    return fail('Could not read a .json file from that folder. You can paste the encrypted JSON below.');
   }
 }

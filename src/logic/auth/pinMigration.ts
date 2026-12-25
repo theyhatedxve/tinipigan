@@ -4,7 +4,6 @@ import { createRecordId } from '../utils/id';
 import { fail, ok, type ActionResult } from '../utils/result';
 import { getSessionDbKeyHex, runSessionWrite } from './authService';
 import { isValidPin } from './lockPolicy';
-import { savedQuestions } from './passwordRecovery';
 
 /**
  * Returns true when an existing user still uses a legacy text master password
@@ -30,13 +29,6 @@ export async function migrateSessionToPin(
   try {
     const previous = await loadPasswordEnvelope();
     if (!previous) return fail('Account setup is incomplete.');
-    if (
-      savedQuestions(previous.recovery).some((q) =>
-        q.toLowerCase().includes(newPin)
-      )
-    ) {
-      return fail('Choose a PIN that does not appear in your security questions.');
-    }
 
     const wrapped = await wrapDatabaseKey(dbKeyHex, newPin);
     await savePasswordEnvelope({

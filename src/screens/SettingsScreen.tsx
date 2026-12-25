@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon, type AppIconName } from '../components/AppIcon';
+import { LoadingDialog } from '../components/LoadingDialog';
 import { SettingsAboutSection } from '../components/SettingsAboutSection';
 import { SettingsAccountSection } from '../components/SettingsAccountSection';
 import { SettingsAppearanceSection } from '../components/SettingsAppearanceSection';
@@ -363,6 +364,11 @@ export function SettingsScreen({ section }: { section?: SettingsSection } = {}) 
           <SettingsAboutSection appVersion={appVersion} repoUrl={repoUrl} />
         ) : null}
       </ScrollView>
+      <LoadingDialog
+        visible={securityBusy}
+        title="Updating security…"
+        subtitle="Please wait while Tinipigan encrypts your credentials."
+      />
     </SafeAreaView>
   );
 }

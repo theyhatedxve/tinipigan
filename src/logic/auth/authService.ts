@@ -1,11 +1,10 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
-import * as Crypto from 'expo-crypto';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as Notifications from 'expo-notifications';
 
 import { MIN_PASSWORD_LENGTH } from './lockPolicy';
-import { createRecovery, savedQuestions, validateRecoveryQuestions, type SecurityQuestion } from './passwordRecovery';
+import { createRecoveryWithKey, generateRecoveryKey } from './passwordRecovery';
 import { consumePrewarmedSetup } from './setupPrewarm';
 import { createRecordId } from '../utils/id';
 
@@ -50,28 +49,23 @@ export async function hasCompletedAuthSetup(): Promise<boolean> {
 
 export async function setupMasterPassword(
   password: string,
-  questions: SecurityQuestion[] | null
+  recoveryKey: string | null
 ): Promise<ActionResult<void>> {
   if (password.length < MIN_PASSWORD_LENGTH) {
-    return fail(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
-  }
-
-  if (questions !== null) {
-    const issue = validateRecoveryQuestions(password, questions);
-    if (issue) return fail(issue);
+    return fail(`PIN must be at least ${MIN_PASSWORD_LENGTH} digits.`);
   }
   if (setupPending) return fail('Please wait for setup to finish.');
   setupPending = true;
 
   try {
     if (await hasCompletedAuthSetup()) {
-      return fail('Password is already set up.');
+      return fail('PIN is already set up.');
     }
     const prewarmed = await consumePrewarmedSetup(password);
     const dbKeyHex = prewarmed ? prewarmed.dbKeyHex : await generateDatabaseKeyHex();
     const [envelope, recovery, database] = await Promise.allSettled([
       prewarmed ? Promise.resolve(prewarmed.envelope) : wrapDatabaseKey(dbKeyHex, password),
-      questions === null ? ok(undefined) : createRecovery(dbKeyHex, password, questions),
+      recoveryKey === null ? ok(undefined) : createRecoveryWithKey(dbKeyHex, recoveryKey),
       prewarmed
         ? Promise.resolve(ok(prewarmed.db))
         : resetOrphanedDatabase().then(() => prepareEncryptedDatabase(dbKeyHex)),
@@ -103,10 +97,8 @@ export async function unlockWithPassword(
 ): Promise<ActionResult<void>> {
   const envelope = await loadPasswordEnvelope();
   if (!envelope) {
-    return fail('Password is not set up yet.');
+    return fail('PIN is not set up yet.');
   }
-
-  if (!envelope.recovery) return fail('Set up security questions before unlocking.');
 
   try {
     const dbKeyHex = await unwrapDatabaseKey(envelope, password);
@@ -155,9 +147,6 @@ export async function unlockWithBiometrics(): Promise<ActionResult<void>> {
   }
 
   try {
-    if (!(await loadPasswordEnvelope())?.recovery) {
-      return fail('Set up security questions before unlocking.');
-    }
     const dbKeyHex = await loadBiometricDatabaseKey();
     if (!dbKeyHex) {
       return fail('Biometric key unavailable. Use your password.');
@@ -218,12 +207,7 @@ export async function changeMasterPassword(
     const newEnvelope = await wrapDatabaseKey(sessionDbKeyHex, newPassword);
     const previous = await loadPasswordEnvelope();
     if (!previous || !sessionDbKeyHex) return fail('Unlock Tinipigan first.');
-    if (savedQuestions(previous.recovery).some(question =>
-      question.toLowerCase().includes(newPassword.trim().toLowerCase())
-    )) {
-      return fail('Choose a password that does not appear in the security question.');
-    }
-    await savePasswordEnvelope({ ...newEnvelope, recovery: previous.recovery });
+    await savePasswordEnvelope({ ...newEnvelope, authKind: 'pin6', recovery: previous.recovery });
 
     await runSessionWrite(async (db) => {
       await db.runAsync(
@@ -248,10 +232,13 @@ export async function regenerateRecoveryCode(
   if (!verified.ok) return verified;
 
   try {
-    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    const bytes = await Crypto.getRandomBytesAsync(16);
-    const chars = Array.from(bytes, (b) => alphabet[b % alphabet.length]);
-    const formatted = `${chars.slice(0, 4).join('')}-${chars.slice(4, 8).join('')}-${chars.slice(8, 12).join('')}-${chars.slice(12, 16).join('')}`;
+    const formatted = await generateRecoveryKey();
+    const wrappedRecovery = await createRecoveryWithKey(sessionDbKeyHex, formatted);
+    if (!wrappedRecovery.ok) return wrappedRecovery;
+    const previous = await loadPasswordEnvelope();
+    if (previous) {
+      await savePasswordEnvelope({ ...previous, recovery: wrappedRecovery.data });
+    }
     const hashHex = bytesToHex(sha256(utf8ToBytes(formatted)));
     const now = Date.now();
 

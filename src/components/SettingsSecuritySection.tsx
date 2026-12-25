@@ -11,6 +11,7 @@ import {
   ChevronDown,
   ChevronRight,
   ClipboardCheck,
+  Download,
   EyeOff,
   Fingerprint,
   KeyRound,
@@ -19,7 +20,9 @@ import {
 } from 'lucide-react-native';
 
 import { usePreferences } from '../context/PreferencesContext';
+import { MIN_FILE_PIN_LENGTH, saveRecoveryKeyJsonFile } from '../logic/auth/recoveryKeyFile';
 import { scaleFontSize } from '../styles/theme';
+import { LoadingDialog } from './LoadingDialog';
 
 const AUTO_LOCK_PRESETS = [1, 5, 15, 30] as const;
 
@@ -46,6 +49,10 @@ export type SettingsSecuritySectionProps = {
 export function SettingsSecuritySection(p: SettingsSecuritySectionProps) {
   const { palette, isDark, preferences, updatePreferences } = usePreferences();
   const [openPanel, setOpenPanel] = useState<'recovery' | 'password' | null>(null);
+  const [fileNotice, setFileNotice] = useState<string | null>(null);
+  const [askFilePin, setAskFilePin] = useState(false);
+  const [filePin, setFilePin] = useState('');
+  const [savingFile, setSavingFile] = useState(false);
 
   const softBg = isDark ? '#1A1328' : '#F4F0FA';
   const trackBg = isDark ? '#2A203E' : '#E6DDF5';
@@ -183,6 +190,67 @@ export function SettingsSecuritySection(p: SettingsSecuritySectionProps) {
                   <Text selectable style={[styles.codeValue, { color: palette.text, fontSize: size(16) }]}>
                     {p.generatedRecovery}
                   </Text>
+                  {!askFilePin ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => { setAskFilePin(true); setFileNotice(null); }}
+                      style={({ pressed }) => [
+                        styles.secBtn,
+                        { backgroundColor: palette.surface, paddingHorizontal: 14, flexDirection: 'row', gap: 6, marginTop: 6 },
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      <Download size={14} color={palette.primary} strokeWidth={2.2} />
+                      <Text style={[styles.secBtnText, { color: palette.primary, fontSize: size(12) }]}>
+                        Save encrypted .json
+                      </Text>
+                    </Pressable>
+                  ) : (
+                    <View style={{ flexDirection: 'row', gap: 8, width: '100%', marginTop: 6 }}>
+                      <TextInput
+                        value={filePin}
+                        onChangeText={(v) => setFilePin(v.replace(/\D/g, ''))}
+                        placeholder={`File PIN (min ${MIN_FILE_PIN_LENGTH})`}
+                        placeholderTextColor={palette.muted}
+                        keyboardType="number-pad"
+                        secureTextEntry
+                        maxLength={12}
+                        style={[styles.input, { flex: 1, minHeight: 40, backgroundColor: palette.surface, color: palette.text, fontSize: size(13) }]}
+                      />
+                      <Pressable
+                        accessibilityRole="button"
+                        disabled={savingFile || filePin.length < MIN_FILE_PIN_LENGTH}
+                        onPress={() => {
+                          setSavingFile(true);
+                          setFileNotice(null);
+                          void saveRecoveryKeyJsonFile(p.generatedRecovery!, filePin).then((res) => {
+                            setSavingFile(false);
+                            if (res.ok) {
+                              setFileNotice(`Saved ${res.data.fileName}`);
+                              setAskFilePin(false);
+                              setFilePin('');
+                            } else {
+                              setFileNotice(res.error);
+                            }
+                          });
+                        }}
+                        style={({ pressed }) => [
+                          styles.secBtn,
+                          { backgroundColor: palette.primary, paddingHorizontal: 14, minHeight: 40 },
+                          (pressed || savingFile || filePin.length < MIN_FILE_PIN_LENGTH) && styles.pressed,
+                        ]}
+                      >
+                        <Text style={[styles.secBtnText, { color: '#FFFFFF', fontSize: size(12) }]}>
+                          {savingFile ? '…' : 'Save'}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  )}
+                  {fileNotice ? (
+                    <Text style={[styles.rowSub, { color: palette.muted, fontSize: size(11), textAlign: 'center', marginTop: 2 }]}>
+                      {fileNotice}
+                    </Text>
+                  ) : null}
                 </View>
               ) : null}
             </View>
@@ -254,6 +322,11 @@ export function SettingsSecuritySection(p: SettingsSecuritySectionProps) {
           Lock Tinipigan now
         </Text>
       </Pressable>
+      <LoadingDialog
+        visible={savingFile}
+        title="Encrypting Recovery Key…"
+        subtitle="Sealing your .json file with your PIN."
+      />
     </View>
   );
 }

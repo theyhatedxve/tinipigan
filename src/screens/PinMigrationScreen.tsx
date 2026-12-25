@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppIcon } from '../components/AppIcon';
+import { LoadingDialog } from '../components/LoadingDialog';
 import { OnboardingShell } from '../components/OnboardingShell';
 import { PinKeypad } from '../components/PinKeypad';
 import { useAuth } from '../context/AuthContext';
@@ -138,7 +139,12 @@ export function PinMigrationScreen() {
             <AppIcon name="check" size={18} color="#FFFFFF" />
           </Pressable>
         </View>
-      </OnboardingShell>
+        <LoadingDialog
+        visible={saving}
+        title="Saving your new PIN…"
+        subtitle="Re-encrypting your vault key without clearing any data."
+      />
+    </OnboardingShell>
     </View>
   );
 }

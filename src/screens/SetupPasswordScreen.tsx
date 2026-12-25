@@ -10,7 +10,7 @@ import { computeProfileInitials, useSetupPasswordForm } from '../logic/auth/useA
 import { triggerHaptic } from '../logic/utils/haptics';
 import { getOnboardingStyles } from '../styles/onboarding.styles';
 import { ACCENT_PRESETS } from '../styles/theme';
-import { SecurityQuestionScreen } from './SecurityQuestionScreen';
+import { RecoveryKeyScreen } from './RecoveryKeyScreen';
 
 const AVATAR_SWATCHES = ['#7525D8', '#2563EB', '#0891B2', '#16A34A', '#D97706', '#DB2777'] as const;
 
@@ -24,7 +24,7 @@ export function SetupPasswordScreen() {
 
   if (form.step === 'question') {
     return (
-      <SecurityQuestionScreen
+      <RecoveryKeyScreen
         setup={form.handleSubmit}
         setupPassword={form.password}
         onBack={() => form.setStep('password')}
