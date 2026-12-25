@@ -10,12 +10,17 @@ import {
   getNotificationPermissionStatus,
   type NotificationPermissionState,
 } from './permissions';
+import { resolveReminderContent } from './reminderJobs';
 import { scheduleLocalReminder } from './scheduler';
+import { syncHomeWidgets } from '../widgets/widgetSync';
 
 type PendingJobRow = {
   id: string;
   owner_type: string;
+  owner_id: string;
+  kind: string;
   fire_at: number;
+  payload_ref: string | null;
   os_notification_id: string | null;
 };
 
@@ -30,6 +35,7 @@ export async function reconcileRemindersOnUnlock(): Promise<UnlockReconcileSumma
 
   await reconcileMissedDoses().catch(() => {});
   await syncUpcomingDoseOccurrences().catch(() => {});
+  void syncHomeWidgets();
 
   const db = getActiveDatabase();
   if (!db || permissionStatus !== 'granted') {
@@ -40,7 +46,7 @@ export async function reconcileRemindersOnUnlock(): Promise<UnlockReconcileSumma
     const [scheduledInOs, dbJobs, prefs] = await Promise.all([
       Notifications.getAllScheduledNotificationsAsync(),
       db.getAllAsync<PendingJobRow>(
-        `SELECT id, owner_type, fire_at, os_notification_id
+        `SELECT id, owner_type, owner_id, kind, fire_at, payload_ref, os_notification_id
          FROM notification_jobs
          WHERE deleted_at IS NULL
            AND state IN ('pending', 'scheduled')
@@ -67,10 +73,25 @@ export async function reconcileRemindersOnUnlock(): Promise<UnlockReconcileSumma
             ? 'bills'
             : 'reminders';
 
+      let parsedContent: { title?: string; body?: string } | null = null;
+      if (job.payload_ref) {
+        try {
+          parsedContent = JSON.parse(job.payload_ref) as { title?: string; body?: string };
+        } catch {
+          parsedContent = null;
+        }
+      }
+      const content =
+        parsedContent?.title && parsedContent?.body
+          ? { title: parsedContent.title, body: parsedContent.body }
+          : await resolveReminderContent(job.owner_type, job.owner_id, job.kind);
+
       const rescheduled = await scheduleLocalReminder({
         channel,
         fireAtMs: job.fire_at,
         jobId: job.id,
+        title: content.title,
+        body: content.body,
         maskContent: prefs.maskNotifications,
       });
 

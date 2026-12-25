@@ -24,7 +24,80 @@ export type ReconcileReminderInput = {
   timezone: string;
   enabled: boolean;
   channel?: 'reminders' | 'medication' | 'bills';
+  title?: string;
+  body?: string;
 };
+
+export type ResolvedReminderContent = { title: string; body: string };
+
+// Resolves a human-readable reminder title and body from the local encrypted database.
+export async function resolveReminderContent(
+  ownerType: string,
+  ownerId: string,
+  kind: string
+): Promise<ResolvedReminderContent> {
+  const db = getActiveDatabase();
+  if (!db) return { title: 'Tinipigan Reminder', body: 'Open Tinipigan to view your reminder.' };
+
+  try {
+    if (ownerType === 'task') {
+      const row = await db.getFirstAsync<{ title: string; priority: string }>(
+        'SELECT title, priority FROM tasks WHERE id = ? LIMIT 1;',
+        ownerId
+      );
+      if (row?.title) {
+        return {
+          title: row.priority === 'high' ? 'High priority task' : 'Task reminder',
+          body: row.title,
+        };
+      }
+    } else if (ownerType === 'calendar_event') {
+      const row = await db.getFirstAsync<{ title: string; location: string | null }>(
+        'SELECT title, location FROM calendar_events WHERE id = ? LIMIT 1;',
+        ownerId
+      );
+      if (row?.title) {
+        return {
+          title: 'Upcoming event',
+          body: row.location ? `${row.title} · ${row.location}` : row.title,
+        };
+      }
+    } else if (ownerType === 'dose_occurrence') {
+      const row = await db.getFirstAsync<{ name: string; strength: string | null; dose: string | null }>(
+        `SELECT m.display_name AS name, m.strength AS strength, s.dose_label AS dose
+         FROM dose_occurrences d
+         JOIN medications m ON m.id = d.medication_id
+         LEFT JOIN medication_schedules s ON s.id = d.schedule_id
+         WHERE d.id = ? LIMIT 1;`,
+        ownerId
+      );
+      if (row?.name) {
+        const detail = [row.name, row.strength, row.dose].filter(Boolean).join(' · ');
+        return {
+          title: kind === 'dose_snooze' ? 'Snoozed medicine' : 'Time for your medicine',
+          body: `Take ${detail}`,
+        };
+      }
+    } else if (ownerType === 'refill_rule') {
+      const row = await db.getFirstAsync<{ name: string; stock: number }>(
+        `SELECT m.display_name AS name, m.stock_units AS stock
+         FROM refill_rules r
+         JOIN medications m ON m.id = r.medication_id
+         WHERE r.id = ? LIMIT 1;`,
+        ownerId
+      );
+      if (row?.name) {
+        return {
+          title: 'Medicine refill alert',
+          body: `${row.name} is running low (${row.stock} left).`,
+        };
+      }
+    }
+  } catch {
+    // Fall back to generic text if query fails.
+  }
+  return { title: 'Tinipigan Reminder', body: 'Open Tinipigan to view your reminder.' };
+}
 
 export type ReconcileReminderOutput = {
   scheduled: boolean;
@@ -124,12 +197,18 @@ export async function reconcileOwnerReminder(
   const now = Date.now();
 
   try {
+    const resolved =
+      input.title && input.body
+        ? { title: input.title, body: input.body }
+        : await resolveReminderContent(input.ownerType, input.ownerId, input.kind);
+    const payloadRef = JSON.stringify(resolved);
+
     await db.runAsync(
       `INSERT INTO notification_jobs (
          id, created_at, updated_at, deleted_at,
          owner_type, owner_id, kind, fire_at, timezone,
          payload_ref, os_notification_id, state, generation
-       ) VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, NULL, NULL, 'pending', 1);`,
+       ) VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, NULL, 'pending', 1);`,
       jobId,
       now,
       now,
@@ -137,7 +216,8 @@ export async function reconcileOwnerReminder(
       input.ownerId,
       input.kind,
       input.fireAtMs,
-      input.timezone
+      input.timezone,
+      payloadRef
     );
 
     const prefs = await loadAppPreferences();
@@ -146,6 +226,8 @@ export async function reconcileOwnerReminder(
       channel: input.channel ?? 'reminders',
       fireAtMs: input.fireAtMs,
       jobId,
+      title: resolved.title,
+      body: resolved.body,
       maskContent: prefs.maskNotifications,
     });
 
