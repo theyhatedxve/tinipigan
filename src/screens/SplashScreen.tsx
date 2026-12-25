@@ -1,93 +1,148 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Pointer } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
+import { SplashAmbientBackdrop } from '../components/SplashAmbientBackdrop';
+import { TinipiganSplashLogo } from '../components/TinipiganSplashLogo';
 import { SPLASH_BACKGROUND } from '../styles/splash.styles';
 
 type SplashScreenProps = {
   reduceMotion?: boolean;
   asOverlay?: boolean;
+  readyToExit?: boolean;
+  onStartExit?: () => void;
   onContinue?: () => void;
+  onIntroFinish?: () => void;
 };
 
 export function SplashScreen({
   reduceMotion = false,
   asOverlay = false,
+  readyToExit = true,
+  onStartExit,
   onContinue,
+  onIntroFinish,
 }: SplashScreenProps) {
   const insets = useSafeAreaInsets();
   const skipAnim = reduceMotion || asOverlay;
   const interactive = Boolean(onContinue) && !asOverlay;
+  const [introDone, setIntroDone] = useState(skipAnim);
 
   const [glowOpacity] = useState(() => new Animated.Value(skipAnim ? 1 : 0));
+  const [upperRibbon] = useState(() => new Animated.Value(skipAnim ? 1 : 0));
   const [bar1] = useState(() => new Animated.Value(skipAnim ? 1 : 0));
   const [bar2] = useState(() => new Animated.Value(skipAnim ? 1 : 0));
   const [bar3] = useState(() => new Animated.Value(skipAnim ? 1 : 0));
-  const [topRibbon] = useState(() => new Animated.Value(skipAnim ? 1 : 0));
-  const [bottomRibbon] = useState(() => new Animated.Value(skipAnim ? 1 : 0));
-  const [wordmark] = useState(() => new Animated.Value(skipAnim ? 1 : 0));
-  const [promptOpacity] = useState(() => new Animated.Value(skipAnim ? 1 : 0));
+  const [lowerRibbon] = useState(() => new Animated.Value(skipAnim ? 1 : 0));
+  const [ringBurst] = useState(() => new Animated.Value(0));
+  const [floatAnim] = useState(() => new Animated.Value(0));
+  const [brandReveal] = useState(() => new Animated.Value(skipAnim ? 1 : 0));
+  const [taglineReveal] = useState(() => new Animated.Value(skipAnim ? 1 : 0));
+  const [promptReveal] = useState(() => new Animated.Value(skipAnim ? 1 : 0));
   const [pulse] = useState(() => new Animated.Value(1));
-  const [exitOpacity] = useState(() => new Animated.Value(1));
+  const [logoZoom] = useState(() => new Animated.Value(1));
+  const [logoTilt] = useState(() => new Animated.Value(0));
+  const [stageOpacity] = useState(() => new Animated.Value(1));
   const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
     if (skipAnim) return;
 
+    const easeOut = Easing.out(Easing.cubic);
     const barSpring = (val: Animated.Value, delay: number) =>
       Animated.sequence([
         Animated.delay(delay),
-        Animated.spring(val, { toValue: 1, damping: 14, stiffness: 180, useNativeDriver: true }),
+        Animated.spring(val, { toValue: 1, damping: 13, stiffness: 165, useNativeDriver: true }),
       ]);
 
     const intro = Animated.parallel([
-      Animated.timing(glowOpacity, { toValue: 1, duration: 700, useNativeDriver: true }),
-      barSpring(bar1, 100),
-      barSpring(bar2, 210),
-      barSpring(bar3, 320),
+      Animated.timing(glowOpacity, { toValue: 1, duration: 760, easing: easeOut, useNativeDriver: true }),
       Animated.sequence([
-        Animated.delay(340),
-        Animated.spring(topRibbon, { toValue: 1, damping: 16, stiffness: 140, useNativeDriver: true }),
+        Animated.delay(80),
+        Animated.spring(upperRibbon, { toValue: 1, damping: 15, stiffness: 125, useNativeDriver: true }),
+      ]),
+      barSpring(bar1, 210),
+      barSpring(bar2, 320),
+      barSpring(bar3, 430),
+      Animated.sequence([
+        Animated.delay(470),
+        Animated.spring(lowerRibbon, { toValue: 1, damping: 15, stiffness: 125, useNativeDriver: true }),
       ]),
       Animated.sequence([
-        Animated.delay(420),
-        Animated.spring(bottomRibbon, { toValue: 1, damping: 16, stiffness: 140, useNativeDriver: true }),
+        Animated.delay(640),
+        Animated.timing(ringBurst, { toValue: 1, duration: 720, easing: easeOut, useNativeDriver: true }),
       ]),
       Animated.sequence([
-        Animated.delay(620),
-        Animated.timing(wordmark, { toValue: 1, duration: 420, useNativeDriver: true }),
+        Animated.delay(740),
+        Animated.timing(brandReveal, { toValue: 1, duration: 440, easing: easeOut, useNativeDriver: true }),
       ]),
-      ...(interactive
-        ? [
-            Animated.sequence([
-              Animated.delay(960),
-              Animated.timing(promptOpacity, { toValue: 1, duration: 420, useNativeDriver: true }),
-            ]),
-          ]
-        : []),
+      Animated.sequence([
+        Animated.delay(920),
+        Animated.timing(taglineReveal, { toValue: 1, duration: 420, easing: easeOut, useNativeDriver: true }),
+      ]),
     ]);
 
-    intro.start();
+    intro.start(({ finished }) => {
+      if (finished) setIntroDone(true);
+    });
 
-    let pulseLoop: Animated.CompositeAnimation | null = null;
-    if (interactive) {
-      pulseLoop = Animated.loop(
-        Animated.sequence([
-          Animated.timing(pulse, { toValue: 0.55, duration: 1100, useNativeDriver: true }),
-          Animated.timing(pulse, { toValue: 1, duration: 1100, useNativeDriver: true }),
-        ]),
-      );
-      pulseLoop.start();
-    }
+    const floatLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(floatAnim, { toValue: 1, duration: 2200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(floatAnim, { toValue: 0, duration: 2200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ]),
+    );
+    floatLoop.start();
 
     return () => {
       intro.stop();
-      pulseLoop?.stop();
+      floatLoop.stop();
     };
-  }, [bar1, bar2, bar3, bottomRibbon, glowOpacity, interactive, promptOpacity, pulse, skipAnim, topRibbon, wordmark]);
+  }, [bar1, bar2, bar3, brandReveal, floatAnim, glowOpacity, lowerRibbon, ringBurst, skipAnim, taglineReveal, upperRibbon]);
+
+  // Reveal "Tap anywhere to continue" only after the intro completes for new users.
+  useEffect(() => {
+    if (!interactive || !introDone) return;
+    if (skipAnim) {
+      promptReveal.setValue(1);
+      return;
+    }
+    const reveal = Animated.timing(promptReveal, {
+      toValue: 1,
+      duration: 420,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    });
+    const pulseLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 0.55, duration: 1100, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1, duration: 1100, useNativeDriver: true }),
+      ]),
+    );
+    reveal.start();
+    pulseLoop.start();
+    return () => {
+      reveal.stop();
+      pulseLoop.stop();
+    };
+  }, [interactive, introDone, promptReveal, pulse, skipAnim]);
+
+  useEffect(() => {
+    if (!onIntroFinish || interactive || asOverlay || !introDone || !readyToExit) return;
+    if (reduceMotion) {
+      onIntroFinish();
+      return;
+    }
+    const timer = setTimeout(() => {
+      Animated.parallel([
+        Animated.timing(logoZoom, { toValue: 1.12, duration: 320, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+        Animated.timing(stageOpacity, { toValue: 0, duration: 320, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      ]).start(() => onIntroFinish());
+    }, 380);
+    return () => clearTimeout(timer);
+  }, [asOverlay, interactive, introDone, logoZoom, onIntroFinish, readyToExit, reduceMotion, stageOpacity]);
 
   function handleContinue() {
     if (!onContinue || leaving) return;
@@ -96,108 +151,94 @@ export function SplashScreen({
       return;
     }
     setLeaving(true);
-    Animated.timing(exitOpacity, { toValue: 0, duration: 220, useNativeDriver: true }).start(() => {
-      onContinue();
+    const easeIn = Easing.in(Easing.cubic);
+
+    // 1. Staggered text outro (prompt -> tagline -> brand)
+    Animated.stagger(100, [
+      Animated.timing(promptReveal, { toValue: 0, duration: 220, easing: easeIn, useNativeDriver: true }),
+      Animated.timing(taglineReveal, { toValue: 0, duration: 240, easing: easeIn, useNativeDriver: true }),
+      Animated.timing(brandReveal, { toValue: 0, duration: 260, easing: easeIn, useNativeDriver: true }),
+    ]).start(() => {
+      // 2. Anticipation dip, then the Tinipigan logo expands to fill the screen into Onboarding
+      Animated.sequence([
+        Animated.timing(logoZoom, {
+          toValue: 0.84,
+          duration: 140,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.parallel([
+          Animated.timing(logoZoom, {
+            toValue: 18,
+            duration: 680,
+            easing: Easing.in(Easing.cubic),
+            useNativeDriver: true,
+          }),
+          Animated.timing(logoTilt, {
+            toValue: 1,
+            duration: 680,
+            easing: Easing.in(Easing.quad),
+            useNativeDriver: true,
+          }),
+          Animated.sequence([
+            Animated.delay(300),
+            Animated.timing(stageOpacity, {
+              toValue: 0,
+              duration: 380,
+              easing: Easing.out(Easing.quad),
+              useNativeDriver: true,
+            }),
+          ]),
+        ]),
+      ]).start(() => onContinue());
+
+      setTimeout(() => {
+        onStartExit?.();
+      }, 360);
     });
   }
 
-  const barStyle = (val: Animated.Value, maxShift: number) => ({
+  const softFadeStyle = (val: Animated.Value, shift = 14) => ({
     opacity: val,
-    transform: [{ translateY: val.interpolate({ inputRange: [0, 1], outputRange: [maxShift, 0] }) }],
+    transform: [
+      { translateY: val.interpolate({ inputRange: [0, 1], outputRange: [shift, 0] }) },
+      { scale: val.interpolate({ inputRange: [0, 1], outputRange: [0.95, 1] }) },
+    ],
   });
 
   const content = (
-    <Animated.View style={[styles.root, asOverlay && styles.overlay, { opacity: exitOpacity }]}>
+    <Animated.View style={[styles.root, asOverlay && styles.overlay, { opacity: stageOpacity }]}>
       <StatusBar style="light" />
 
-      <Animated.View style={[StyleSheet.absoluteFill, { opacity: glowOpacity }]} pointerEvents="none">
-        <Svg width="100%" height="100%">
-          <Defs>
-            <RadialGradient id="splashAura" cx="50%" cy="44%" rx="62%" ry="46%">
-              <Stop offset="0%" stopColor="#8B3DFF" stopOpacity={0.34} />
-              <Stop offset="55%" stopColor="#4C1D95" stopOpacity={0.14} />
-              <Stop offset="100%" stopColor={SPLASH_BACKGROUND} stopOpacity={0} />
-            </RadialGradient>
-          </Defs>
-          <Rect width="100%" height="100%" fill="url(#splashAura)" />
-        </Svg>
-      </Animated.View>
+      <SplashAmbientBackdrop reduceMotion={skipAnim} opacity={glowOpacity} />
 
       <View style={styles.center}>
-        <View style={styles.emblem}>
-          <Animated.View
-            style={[
-              StyleSheet.absoluteFill,
-              {
-                opacity: topRibbon,
-                transform: [
-                  { translateX: topRibbon.interpolate({ inputRange: [0, 1], outputRange: [-24, 0] }) },
-                  { translateY: topRibbon.interpolate({ inputRange: [0, 1], outputRange: [-14, 0] }) },
-                ],
-              },
-            ]}
-          >
-            <Svg width={132} height={132} viewBox="0 0 132 132">
-              <Defs>
-                <LinearGradient id="topRibGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-                  <Stop offset="0%" stopColor="#6D28D9" />
-                  <Stop offset="55%" stopColor="#C084FC" />
-                  <Stop offset="100%" stopColor="#F5E8FF" />
-                </LinearGradient>
-              </Defs>
-              <Path
-                d="M22 74 C16 44 36 22 68 18 L108 12 C98 34 78 44 50 50 C34 54 24 62 22 74 Z"
-                fill="url(#topRibGrad)"
-              />
-            </Svg>
-          </Animated.View>
-
-          <View style={styles.barsRow}>
-            <Animated.View style={[styles.bar, styles.barShort, barStyle(bar1, 18)]} />
-            <Animated.View style={[styles.bar, styles.barMid, barStyle(bar2, 24)]} />
-            <Animated.View style={[styles.bar, styles.barTall, barStyle(bar3, 30)]} />
-          </View>
-
-          <Animated.View
-            style={[
-              StyleSheet.absoluteFill,
-              {
-                opacity: bottomRibbon,
-                transform: [
-                  { translateX: bottomRibbon.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) },
-                  { translateY: bottomRibbon.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) },
-                ],
-              },
-            ]}
-          >
-            <Svg width={132} height={132} viewBox="0 0 132 132">
-              <Defs>
-                <LinearGradient id="botRibGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-                  <Stop offset="0%" stopColor="#F5E8FF" />
-                  <Stop offset="48%" stopColor="#B86BFF" />
-                  <Stop offset="100%" stopColor="#6D28D9" />
-                </LinearGradient>
-              </Defs>
-              <Path
-                d="M110 58 C116 88 96 110 64 114 L24 120 C34 98 54 88 82 82 C98 78 108 70 110 58 Z"
-                fill="url(#botRibGrad)"
-              />
-            </Svg>
-          </Animated.View>
-        </View>
-
         <Animated.View
-          style={[
-            styles.wordmarkWrap,
-            {
-              opacity: wordmark,
-              transform: [{ translateY: wordmark.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }],
-            },
-          ]}
+          style={{
+            transform: [
+              { scale: logoZoom },
+              { rotate: logoTilt.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-8deg'] }) },
+            ],
+          }}
         >
-          <Text style={styles.brand}>TINIPIGAN</Text>
-          <Text style={styles.tagline}>Your personal life, encrypted locally</Text>
+          <TinipiganSplashLogo
+            size={162}
+            upperRibbon={upperRibbon}
+            bar1={bar1}
+            bar2={bar2}
+            bar3={bar3}
+            lowerRibbon={lowerRibbon}
+            ringBurst={ringBurst}
+            floatAnim={floatAnim}
+          />
         </Animated.View>
+
+        <View style={styles.wordmarkWrap}>
+          <Animated.Text style={[styles.brand, softFadeStyle(brandReveal, 12)]}>TINIPIGAN</Animated.Text>
+          <Animated.Text style={[styles.tagline, softFadeStyle(taglineReveal, 10)]}>
+            Your personal life, encrypted locally
+          </Animated.Text>
+        </View>
       </View>
 
       {interactive ? (
@@ -206,7 +247,8 @@ export function SplashScreen({
             styles.promptWrap,
             {
               paddingBottom: Math.max(insets.bottom, 24) + 12,
-              opacity: Animated.multiply(promptOpacity, pulse),
+              opacity: Animated.multiply(promptReveal, pulse),
+              transform: [{ translateY: promptReveal.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }],
             },
           ]}
         >
@@ -219,23 +261,16 @@ export function SplashScreen({
 
   if (interactive) {
     return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Tap anywhere to continue to Tinipigan setup"
-        onPress={handleContinue}
-        style={styles.pressRoot}
-      >
+      <Pressable accessibilityRole="button" accessibilityLabel="Tap anywhere to continue to Tinipigan setup"
+        onPress={handleContinue} style={styles.interactiveOverlay}>
         {content}
       </Pressable>
     );
   }
 
   return (
-    <View
-      style={[styles.pressRoot, asOverlay && styles.overlay]}
-      pointerEvents={asOverlay ? 'none' : 'auto'}
-      accessibilityLabel="Tinipigan — Your Personal Life OS"
-    >
+    <View style={[styles.pressRoot, (asOverlay || Boolean(onIntroFinish)) && styles.overlay]}
+      pointerEvents={asOverlay ? 'none' : 'auto'} accessibilityLabel="Tinipigan — Your Personal Life OS">
       {content}
     </View>
   );
@@ -243,23 +278,13 @@ export function SplashScreen({
 
 const styles = StyleSheet.create({
   pressRoot: { flex: 1, backgroundColor: SPLASH_BACKGROUND },
-  root: { flex: 1, backgroundColor: SPLASH_BACKGROUND, justifyContent: 'space-between' },
+  interactiveOverlay: { ...StyleSheet.absoluteFill, zIndex: 900, overflow: 'hidden' },
+  root: { flex: 1, backgroundColor: SPLASH_BACKGROUND, justifyContent: 'space-between', overflow: 'hidden' },
   overlay: { ...StyleSheet.absoluteFill, zIndex: 999 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 22, paddingHorizontal: 24 },
-  emblem: { width: 132, height: 132, alignItems: 'center', justifyContent: 'center' },
-  barsRow: {
-    flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center',
-    gap: 8, paddingTop: 12, paddingBottom: 14,
-  },
-  bar: { width: 18, borderRadius: 6, backgroundColor: '#D8B4FE' },
-  barShort: { height: 28, backgroundColor: '#B874FF' },
-  barMid: { height: 42, backgroundColor: '#CFA0FF' },
-  barTall: { height: 56, backgroundColor: '#EFE2FF' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20, paddingHorizontal: 24 },
   wordmarkWrap: { alignItems: 'center', gap: 8 },
-  brand: { color: '#FFFFFF', fontSize: 30, fontWeight: '900', letterSpacing: 5 },
-  tagline: { color: 'rgba(233, 213, 255, 0.72)', fontSize: 13, fontWeight: '500', letterSpacing: 0.3 },
-  promptWrap: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-  },
+  brand: { color: '#FFFFFF', fontFamily: 'Lexend_800ExtraBold', fontSize: 32 },
+  tagline: { color: 'rgba(233, 213, 255, 0.76)', fontSize: 13, fontWeight: '500', letterSpacing: 0.3 },
+  promptWrap: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   promptText: { color: '#E9D5FF', fontSize: 14, fontWeight: '600', letterSpacing: 0.2 },
 });
