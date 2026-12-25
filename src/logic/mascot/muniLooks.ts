@@ -25,6 +25,11 @@ export const dashboardOutfits: MuniOption[] = [
   { id: 'pinafore', label: 'Pinafore', image: require('../../../assets/Mascot/dashboard-muni-outfits/pinafore.png') },
   { id: 'raincoat', label: 'Raincoat', image: require('../../../assets/Mascot/dashboard-muni-outfits/raincoat.png') },
   { id: 'resort', label: 'Resort', image: require('../../../assets/Mascot/dashboard-muni-outfits/resort.png') },
+  { id: 'cable-knit-sweater', label: 'Cable Knit', image: require('../../../assets/Mascot/outfits-pack2/cable-knit-sweater.png') },
+  { id: 'denim-jacket', label: 'Denim Jacket', image: require('../../../assets/Mascot/outfits-pack2/denim-jacket.png') },
+  { id: 'layered-purple-dress', label: 'Purple Dress', image: require('../../../assets/Mascot/outfits-pack2/layered-purple-dress.png') },
+  { id: 'plum-blazer', label: 'Plum Blazer', image: require('../../../assets/Mascot/outfits-pack2/plum-blazer.png') },
+  { id: 'teal-fleece', label: 'Teal Fleece', image: require('../../../assets/Mascot/outfits-pack2/teal-fleece.png') },
 ];
 
 export const poses: MuniOption[] = [
@@ -76,6 +81,31 @@ const backgrounds: { id: string; label: string; light: ImageSourcePropType; dark
     id: 'modern-house', label: 'Modern House',
     light: require('../../../assets/Backgrounds/background-day/modern-house.png'),
     dark: require('../../../assets/Backgrounds/background-night/modern-house.png'),
+  },
+  {
+    id: 'baguio-pine-overlook', label: 'Baguio Pine',
+    light: require('../../../assets/Muni-Backgrounds-Pack-2/Day/baguio-pine-overlook.png'),
+    dark: require('../../../assets/Muni-Backgrounds-Pack-2/Night/baguio-pine-overlook.png'),
+  },
+  {
+    id: 'bohol-chocolate-hills', label: 'Chocolate Hills',
+    light: require('../../../assets/Muni-Backgrounds-Pack-2/Day/bohol-chocolate-hills.png'),
+    dark: require('../../../assets/Muni-Backgrounds-Pack-2/Night/bohol-chocolate-hills.png'),
+  },
+  {
+    id: 'kyoto-bamboo-grove', label: 'Kyoto Bamboo',
+    light: require('../../../assets/Muni-Backgrounds-Pack-2/Day/kyoto-bamboo-grove.png'),
+    dark: require('../../../assets/Muni-Backgrounds-Pack-2/Night/kyoto-bamboo-grove.png'),
+  },
+  {
+    id: 'seoul-hanok-village', label: 'Seoul Hanok',
+    light: require('../../../assets/Muni-Backgrounds-Pack-2/Day/seoul-hanok-village.png'),
+    dark: require('../../../assets/Muni-Backgrounds-Pack-2/Night/seoul-hanok-village.png'),
+  },
+  {
+    id: 'singapore-gardens', label: 'Singapore',
+    light: require('../../../assets/Muni-Backgrounds-Pack-2/Day/singapore-gardens.png'),
+    dark: require('../../../assets/Muni-Backgrounds-Pack-2/Night/singapore-gardens.png'),
   },
 ];
 
