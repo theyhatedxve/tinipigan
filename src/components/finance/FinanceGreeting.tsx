@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from 'react';
-import { Image, ImageBackground, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, ImageBackground, Pressable, StyleSheet, Text, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 import { Shirt } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { usePreferences } from '../../context/PreferencesContext';
+import { muniDayPeriod } from '../../logic/dashboard/muniHomeMessages';
 import { MASCOT_CONFIG } from '../../logic/mascot/mascotConfig';
 import { getMuniScene } from '../../logic/mascot/muniLooks';
 import { scaleFontSize } from '../../styles/theme';
@@ -12,16 +13,19 @@ export const GREETING_TOP = '#09070F';
 const footerInset = 18;
 
 type Props = {
-  hasExpense?: boolean;
+  message: string;
   children: ReactNode;
   overlayFooter?: boolean;
   footerContentStyle?: StyleProp<ViewStyle>;
   headerAction?: ReactNode;
+  sceneHeader?: ReactNode;
+  mascotImage?: ImageSourcePropType;
   onCustomize?: () => void;
 };
 
 export function FinanceGreeting({
-  hasExpense, children, headerAction, onCustomize, overlayFooter, footerContentStyle,
+  message, children, headerAction, onCustomize, overlayFooter, footerContentStyle, sceneHeader,
+  mascotImage,
 }: Props) {
   const { preferences } = usePreferences();
   const [sceneHeight, setSceneHeight] = useState(0);
@@ -29,9 +33,9 @@ export function FinanceGreeting({
     preferences.muniLook, preferences.muniBackground, preferences.themeMode,
   );
   const font = (value: number) => scaleFontSize(value, preferences.largeText);
+  const topShade = sceneHeader ? '#27123D' : GREETING_TOP;
   const now = new Date();
-  const hour = now.getHours();
-  const period = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
+  const period = muniDayPeriod(now);
   const date = now.toLocaleDateString('en-US', {
     weekday: 'long', month: 'long', day: 'numeric',
   });
@@ -55,7 +59,7 @@ export function FinanceGreeting({
     </View>
   );
   const mascot = (
-    <Image source={look.image} style={[styles.image, onCustomize && styles.homeImage]}
+    <Image source={mascotImage ?? look.image} style={[styles.image, onCustomize && styles.homeImage]}
       resizeMode="contain" resizeMethod="resize" />
   );
 
@@ -63,7 +67,7 @@ export function FinanceGreeting({
     <View style={styles.card}>
       <ImageBackground
         source={background.image}
-        style={styles.scene}
+        style={sceneHeader ? undefined : styles.scene}
         resizeMode="cover"
         onLayout={overlayFooter ? event => setSceneHeight(event.nativeEvent.layout.height) : undefined}
       >
@@ -71,8 +75,8 @@ export function FinanceGreeting({
           <Svg width="100%" height="100%">
             <Defs>
               <LinearGradient id="muniShade" x1="0%" x2="0%" y1="0%" y2="100%">
-                <Stop offset="0%" stopColor={GREETING_TOP} />
-                <Stop offset="12%" stopColor={GREETING_TOP} stopOpacity={0.96} />
+                <Stop offset="0%" stopColor={topShade} stopOpacity={sceneHeader ? 0.7 : 1} />
+                <Stop offset="12%" stopColor={topShade} stopOpacity={sceneHeader ? 0.7 : 0.96} />
                 <Stop offset="27%" stopColor={GREETING_TOP} stopOpacity={0.77} />
                 <Stop offset="42%" stopColor="#170E30" stopOpacity={0.46} />
                 <Stop offset="60%" stopColor="#22153D" stopOpacity={0} />
@@ -82,7 +86,8 @@ export function FinanceGreeting({
             <Rect width="100%" height="100%" fill="url(#muniShade)" />
           </Svg>
         </View>
-        <View style={styles.heading}>
+        {sceneHeader}
+        <View style={[styles.heading, sceneHeader ? styles.headingBelowHeader : undefined]}>
           {headerAction}
           <View style={{ flex: 1 }}>
             <Text style={[styles.date, { fontSize: font(11) }]}>{date.toUpperCase()}</Text>
@@ -98,7 +103,7 @@ export function FinanceGreeting({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Customize Muni"
-              accessibilityHint="Choose an outfit, pose or background"
+              accessibilityHint="Choose an outfit or background"
               onPress={onCustomize}
               style={({ pressed }) => [styles.mascot, styles.homeMascot, pressed && { opacity: 0.8 }]}
             >
@@ -108,18 +113,14 @@ export function FinanceGreeting({
           ) : (
             <View style={styles.mascot}>{mascot}</View>
           )}
-          {hasExpense !== undefined && (
-            <View style={styles.bubble}>
-              <Text style={{ color: '#D8BDFF', fontSize: font(13), fontWeight: '700' }}>
-                {MASCOT_CONFIG.name}
-              </Text>
-              <Text style={{ color: '#FFFFFF', fontSize: font(13), lineHeight: font(18) }}>
-                {hasExpense
-                  ? 'Naka-log na ang gastos mo today. May idadagdag ka pa ba?'
-                  : 'Wala pang naka-log na gastos today. May ihahabol ka pa ba, o wala talagang gastos ngayon?'}
-              </Text>
-            </View>
-          )}
+          <View style={styles.bubble}>
+            <Text style={{ color: '#D8BDFF', fontSize: font(13), fontWeight: '700' }}>
+              {MASCOT_CONFIG.name}
+            </Text>
+            <Text style={{ color: '#FFFFFF', fontSize: font(13), lineHeight: font(18) }}>
+              {message}
+            </Text>
+          </View>
         </View>
         {overlayFooter && footer}
       </ImageBackground>
@@ -133,6 +134,7 @@ const styles = StyleSheet.create({
   card: { marginHorizontal: -18, overflow: 'hidden', backgroundColor: '#22153D' },
   scene: { paddingTop: 32 },
   heading: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, gap: 12 },
+  headingBelowHeader: { marginTop: 12 },
   date: { letterSpacing: 1.2, color: '#F4EDFF', fontWeight: '600' },
   greeting: { marginTop: 4, color: '#FFF', textShadowColor: '#231336', textShadowRadius: 5 },
   name: { fontWeight: '800' },

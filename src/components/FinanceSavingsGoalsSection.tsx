@@ -37,22 +37,20 @@ export function FinanceSavingsGoalsSection({
             </Text>
           ) : null}
         </View>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/finance/goals')}
-          style={({ pressed }) => [
-            styles.manageBtn,
-            { backgroundColor: isDark ? '#2A1D42' : '#F2EAFF' },
-            pressed && styles.pressed,
-          ]}
-        >
-          <Text style={[styles.manageText, { color: palette.primary, fontSize: size(12) }]}>
-            {goals.length === 0 ? '+ Add goal' : 'Manage'}
-          </Text>
-          {goals.length > 0 ? (
+        {goals.length > 0 && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/finance/goals')}
+            style={({ pressed }) => [
+              styles.manageBtn, { backgroundColor: palette.primaryLight }, pressed && styles.pressed,
+            ]}
+          >
+            <Text style={[styles.manageText, { color: palette.primary, fontSize: size(12) }]}>
+              Manage
+            </Text>
             <AppIcon name="chevron-right" size={14} color={palette.primary} />
-          ) : null}
-        </Pressable>
+          </Pressable>
+        )}
       </View>
 
       {goals.length === 0 ? (
@@ -65,7 +63,7 @@ export function FinanceSavingsGoalsSection({
             pressed && styles.pressed,
           ]}
         >
-          <View style={[styles.iconBox, { backgroundColor: isDark ? '#2A1D42' : '#F2EAFF' }]}>
+          <View style={[styles.iconBox, { backgroundColor: palette.primaryLight }]}>
             <PiggyBank size={18} color={palette.primary} strokeWidth={2.1} />
           </View>
           <View style={styles.rowBody}>
@@ -93,9 +91,7 @@ export function FinanceSavingsGoalsSection({
               ? isDark
                 ? '#122B1E'
                 : '#E6F7ED'
-              : isDark
-                ? '#2A1D42'
-                : '#F2EAFF';
+              : palette.primaryLight;
 
             return (
               <View key={goal.id}>
@@ -151,13 +147,13 @@ const styles = StyleSheet.create({
   titleCluster: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   title: { fontWeight: '800', letterSpacing: -0.2 },
   count: { fontWeight: '700', fontVariant: ['tabular-nums'] },
-  manageBtn: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
+  manageBtn: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, paddingHorizontal: 12, borderRadius: 999 },
   manageText: { fontWeight: '700' },
   emptyCard: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
-    borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, padding: 14,
+    borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, padding: 14,
   },
-  groupCard: { borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  groupCard: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, marginLeft: 62 },
   goalRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 13 },
   iconBox: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },

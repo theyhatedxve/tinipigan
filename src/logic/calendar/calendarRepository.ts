@@ -43,6 +43,35 @@ export type SaveCalendarEventOutput = {
   reminderWarning?: string;
 };
 
+export type UpcomingCalendarEvent = {
+  title: string;
+  startAt: number;
+  endAt: number;
+  allDay: boolean;
+};
+
+export async function getNextCalendarEvent(
+  now: number,
+  through: number,
+): Promise<ActionResult<UpcomingCalendarEvent | null>> {
+  const db = getActiveDatabase();
+  if (!db) return fail('Database is locked.');
+  try {
+    const row = await db.getFirstAsync<Omit<UpcomingCalendarEvent, 'allDay'> & { allDay: number }>(
+      `SELECT title, start_at AS startAt, end_at AS endAt, all_day AS allDay
+       FROM calendar_events
+       WHERE deleted_at IS NULL AND start_at <= ?
+         AND (start_at >= ? OR (all_day = 1 AND end_at > ?))
+       ORDER BY CASE WHEN start_at < ? THEN 1 ELSE 0 END, start_at, id
+       LIMIT 1;`,
+      through, now, now, now,
+    );
+    return ok(row ? { ...row, allDay: row.allDay === 1 } : null);
+  } catch {
+    return fail('Could not load the next calendar event.');
+  }
+}
+
 export async function getCalendarEventDetail(
   id: string
 ): Promise<ActionResult<CalendarEventDetail | null>> {

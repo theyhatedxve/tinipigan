@@ -19,6 +19,7 @@ export function DashboardScreen() {
   const {
     counts,
     overview,
+    muniMessage,
     worldClocks,
     availableCities,
     showCityPicker,
@@ -61,7 +62,7 @@ export function DashboardScreen() {
         showsVerticalScrollIndicator={false}
       >
         <DashboardHero
-          hasExpense={overview.finance?.hasExpenseToday}
+          message={muniMessage}
           counts={counts}
           onOpenSidebar={() => setSidebarOpen(true)}
           onOpenVault={openVault}

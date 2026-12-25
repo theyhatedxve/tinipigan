@@ -17,6 +17,7 @@ export type DashboardCredentialPreview = {
 export type DashboardUpcomingTask = {
   id: string;
   title: string;
+  dueAt: number | null;
   dueDateLabel: string;
   urgency: 'overdue' | 'soon' | 'normal';
 };
@@ -189,6 +190,7 @@ export async function loadDashboardOverview(): Promise<DashboardOverviewData> {
       return {
         id: task.id,
         title: task.title,
+          dueAt: task.dueAt,
         dueDateLabel: task.dueAt !== null ? formatIsoDate(task.dueAt) : 'No date',
         urgency,
       };

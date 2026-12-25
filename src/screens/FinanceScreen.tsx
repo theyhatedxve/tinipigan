@@ -45,6 +45,8 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
   const styles = getFinanceStyles(palette, preferences.largeText, isDark);
   const finance = useFinance(page);
   const [refreshTick, setRefreshTick] = useState(0);
+  const showBudget = overview && (!finance.loading || finance.wallets.length > 0);
+  const headerOverScene = showBudget && !finance.loading && !finance.loadError;
 
   const wallet =
     page === 'walletEdit'
@@ -60,6 +62,41 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
       ? 'Review expense'
       : TITLE[page];
 
+  const header = (
+    <View style={styles.header}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Go back"
+        disabled={finance.busy}
+        onPress={
+          page === 'transaction' && finance.pendingOverspend
+            ? finance.clearOverspend
+            : finance.goBack
+        }
+        style={styles.backIconButton}
+      >
+        <AppIcon name="arrow-left" color={palette.primary} size={20} />
+      </Pressable>
+      <Text accessibilityRole="header" style={[styles.title, headerOverScene && { color: '#FFFFFF' }]}>
+        {headerTitle}
+      </Text>
+      {page === 'overview' ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open Finance Tools"
+          onPress={() => router.push('/finance/tools')}
+          style={({ pressed }) => [
+            styles.headerToolBtn,
+            pressed && styles.pressed,
+          ]}
+        >
+          <AppIcon name="layout-grid" color={palette.primary} size={16} />
+          <Text style={styles.headerToolBtnText}>Tools</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+
   return (
     <SafeAreaView
       style={[
@@ -68,38 +105,7 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
       ]}
     >
       {overview && focused && <StatusBar style={isDark ? 'light' : 'dark'} />}
-      <View style={styles.header}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          disabled={finance.busy}
-          onPress={
-            page === 'transaction' && finance.pendingOverspend
-              ? finance.clearOverspend
-              : finance.goBack
-          }
-          style={styles.backIconButton}
-        >
-          <AppIcon name="arrow-left" color={palette.primary} size={20} />
-        </Pressable>
-        <Text accessibilityRole="header" style={styles.title}>
-          {headerTitle}
-        </Text>
-        {page === 'overview' ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Open Finance Tools"
-            onPress={() => router.push('/finance/tools')}
-            style={({ pressed }) => [
-              styles.headerToolBtn,
-              pressed && styles.pressed,
-            ]}
-          >
-            <AppIcon name="layout-grid" color={palette.primary} size={16} />
-            <Text style={styles.headerToolBtnText}>Tools</Text>
-          </Pressable>
-        ) : null}
-      </View>
+      {!headerOverScene && header}
 
       <ScrollView
         contentContainerStyle={[styles.content, overview && { paddingTop: 0 }]}
@@ -135,17 +141,16 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
           </Text>
         ) : null}
 
-        {page === 'overview'
-          ? (!finance.loading || finance.wallets.length > 0) && (
-              <BudgetOverview
-                styles={styles}
-                finance={finance}
-                paletteMuted={palette.muted}
-                isDark={isDark}
-                refreshTick={refreshTick}
-              />
-            )
-          : null}
+        {showBudget ? (
+          <BudgetOverview
+            styles={styles}
+            finance={finance}
+            paletteMuted={palette.muted}
+            isDark={isDark}
+            refreshTick={refreshTick}
+            sceneHeader={headerOverScene ? header : undefined}
+          />
+        ) : null}
         {page === 'wallet' ? (
           <WalletForm styles={styles} finance={finance} />
         ) : null}

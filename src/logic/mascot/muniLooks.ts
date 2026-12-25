@@ -14,6 +14,19 @@ export const outfits: MuniOption[] = [
   { id: 'resort', label: 'Resort', image: require('../../../assets/Outfits/resort.png') },
 ];
 
+export const DEFAULT_DASHBOARD_MUNI_LOOK = 'purple-tee';
+
+export const dashboardOutfits: MuniOption[] = [
+  { id: 'purple-tee', label: 'Purple Tee', image: require('../../../assets/Mascot/dashboard-muni-outfits/purple-tee.png') },
+  { id: 'lavender-hoodie', label: 'Lavender Hoodie', image: require('../../../assets/Mascot/dashboard-muni-outfits/lavender-hoodie.png') },
+  { id: 'sage-cardigan', label: 'Sage Cardigan', image: require('../../../assets/Mascot/dashboard-muni-outfits/sage-cardigan.png') },
+  { id: 'varsity', label: 'Varsity', image: require('../../../assets/Mascot/dashboard-muni-outfits/varsity.png') },
+  { id: 'sundress', label: 'Sundress', image: require('../../../assets/Mascot/dashboard-muni-outfits/sundress.png') },
+  { id: 'pinafore', label: 'Pinafore', image: require('../../../assets/Mascot/dashboard-muni-outfits/pinafore.png') },
+  { id: 'raincoat', label: 'Raincoat', image: require('../../../assets/Mascot/dashboard-muni-outfits/raincoat.png') },
+  { id: 'resort', label: 'Resort', image: require('../../../assets/Mascot/dashboard-muni-outfits/resort.png') },
+];
+
 export const poses: MuniOption[] = [
   { id: 'photographer', label: 'Photographer', image: require('../../../assets/Mascot/pose-pack/photographer.png') },
   { id: 'rainy-walk', label: 'Rainy Walk', image: require('../../../assets/Mascot/pose-pack/rainy-walk.png') },
@@ -74,6 +87,14 @@ export function getMuniScene(lookId: string, backgroundId: string, themeMode: Th
   const scene = backgrounds.find(item => item.id === backgroundId) ?? backgrounds[0];
   return {
     look: outfits.find(item => item.id === lookId) ?? poses.find(item => item.id === lookId) ?? outfits[0],
+    background: { id: scene.id, label: scene.label, image: scene[themeMode] },
+  };
+}
+
+export function getDashboardMuniScene(lookId: string, backgroundId: string, themeMode: ThemeMode) {
+  const scene = backgrounds.find(item => item.id === backgroundId) ?? backgrounds[0];
+  return {
+    look: dashboardOutfits.find(item => item.id === lookId) ?? dashboardOutfits[0],
     background: { id: scene.id, label: scene.label, image: scene[themeMode] },
   };
 }

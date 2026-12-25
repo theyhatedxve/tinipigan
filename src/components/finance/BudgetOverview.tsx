@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { router, useIsFocused } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { AppIcon } from '../AppIcon';
 import { FinanceSavingsGoalsSection } from '../FinanceSavingsGoalsSection';
 import { loadLiteralEnvelopes, type EnvelopeOverviewSnapshot } from '../../logic/finance/cashflowRepository';
 import { listSavingsGoals, type SavingsGoalView } from '../../logic/finance/goalsRepository';
 import { DEFAULT_CURRENCY_CODE, formatMinorToMoney } from '../../logic/finance/moneyMath';
+import { buildMuniFinanceMessages } from '../../logic/finance/muniFinanceMessages';
 import { type Styles, type Finance } from './FinanceControls';
 import { FinanceGreeting } from './FinanceGreeting';
 import { BudgetWallets } from './BudgetWallets';
@@ -17,18 +18,21 @@ export function BudgetOverview({
   paletteMuted,
   isDark,
   refreshTick,
+  sceneHeader,
 }: {
   styles: Styles;
   finance: Finance;
   paletteMuted: string;
   isDark: boolean;
   refreshTick: number;
+  sceneHeader?: ReactNode;
 }) {
   const isFocused = useIsFocused();
   const [envelopeSnapshot, setEnvelopeSnapshot] =
     useState<EnvelopeOverviewSnapshot | null>(null);
   const [savingsGoals, setSavingsGoals] = useState<SavingsGoalView[]>([]);
   const [hideBalance, setHideBalance] = useState(false);
+  const [messageIndex, setMessageIndex] = useState(0);
   const primaryCurrency = finance.summary?.currencies[0];
   const currencyCode = primaryCurrency?.currencyCode ?? DEFAULT_CURRENCY_CODE;
 
@@ -49,6 +53,25 @@ export function BudgetOverview({
     return () => clearTimeout(t);
   }, [isFocused, refreshEnvelopes, refreshTick]);
 
+  useEffect(() => {
+    if (!isFocused) return;
+    let timer: ReturnType<typeof setInterval> | undefined;
+
+    function updateTimer(state: typeof AppState.currentState) {
+      clearInterval(timer);
+      if (state === 'active' || state == null) {
+        timer = setInterval(() => setMessageIndex(index => index + 1), 20_000);
+      }
+    }
+
+    updateTimer(AppState.currentState);
+    const subscription = AppState.addEventListener('change', updateTimer);
+    return () => {
+      clearInterval(timer);
+      subscription.remove();
+    };
+  }, [isFocused]);
+
   const literalEnvelopes = envelopeSnapshot?.envelopes ?? [];
   const envelopesTotalMinor = envelopeSnapshot?.totalBalanceMinor ?? 0;
   const activeWallets = finance.wallets.filter(
@@ -67,6 +90,14 @@ export function BudgetOverview({
 
   const incomeColor = isDark ? '#4ADE80' : '#15803D';
   const expenseColor = isDark ? '#FB7185' : '#BE123C';
+  const summary = finance.loadError ? null : finance.summary;
+  const messages = buildMuniFinanceMessages({
+    currency: summary?.currencies[0] ?? null,
+    envelopes: envelopeSnapshot?.currencyCode === currencyCode ? literalEnvelopes : [],
+    goals: savingsGoals.filter(goal => goal.currencyCode === currencyCode),
+    pendingBills: summary?.pendingBillsCount ?? 0,
+    hideAmounts: hideBalance,
+  });
 
   function displayMoney(minor: number, code: string): string {
     if (hideBalance) return '₱ ******';
@@ -76,9 +107,10 @@ export function BudgetOverview({
   return (
     <>
       <FinanceGreeting
+        sceneHeader={sceneHeader}
         overlayFooter
         footerContentStyle={overviewStyles.balancePanel}
-        hasExpense={finance.loadError ? undefined : finance.summary?.hasExpenseToday}
+        message={messages[messageIndex % messages.length]}
       >
         <View style={styles.heroTopRow}>
           <Text style={[styles.heroEyebrow, { flexShrink: 1 }]}>
@@ -134,26 +166,25 @@ export function BudgetOverview({
         </View>
       </FinanceGreeting>
 
-      {/* Income & Expense Quick Trackers */}
       <View style={styles.trackerRow}>
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push('/finance/income')}
           style={({ pressed }) => [
             styles.trackerCard,
-            styles.trackerIncomeAccent,
+            overviewStyles.trackerCard,
             pressed && styles.pressed,
           ]}
         >
           <View style={styles.trackerCardTop}>
-            <View style={[styles.trackerIconWrap, styles.trackerIncomeBg]}>
-              <AppIcon name="trending-up" size={20} color={incomeColor} />
+            <View style={[styles.trackerIconWrap, styles.trackerIncomeBg, overviewStyles.trackerIcon]}>
+              <AppIcon name="trending-up" size={18} color={incomeColor} />
             </View>
             <AppIcon name="chevron-right" size={16} color={paletteMuted} />
           </View>
           <View>
             <Text style={styles.trackerTitle}>Income</Text>
-            <Text style={styles.trackerSub}>Log & split earnings</Text>
+            <Text style={styles.trackerSub}>Log and split earnings</Text>
           </View>
         </Pressable>
 
@@ -162,28 +193,22 @@ export function BudgetOverview({
           onPress={() => router.push('/finance/expenses')}
           style={({ pressed }) => [
             styles.trackerCard,
-            styles.trackerExpenseAccent,
+            overviewStyles.trackerCard,
             pressed && styles.pressed,
           ]}
         >
           <View style={styles.trackerCardTop}>
-            <View style={[styles.trackerIconWrap, styles.trackerExpenseBg]}>
-              <AppIcon name="trending-down" size={20} color={expenseColor} />
+            <View style={[styles.trackerIconWrap, styles.trackerExpenseBg, overviewStyles.trackerIcon]}>
+              <AppIcon name="trending-down" size={18} color={expenseColor} />
             </View>
             <AppIcon name="chevron-right" size={16} color={paletteMuted} />
           </View>
           <View>
             <Text style={styles.trackerTitle}>Expenses</Text>
-            <Text style={styles.trackerSub}>Auto-deduct Extra Money</Text>
+            <Text style={styles.trackerSub}>Log and review spending</Text>
           </View>
         </Pressable>
       </View>
-
-      {/* Savings Goals Section */}
-      <FinanceSavingsGoalsSection
-        goals={savingsGoals}
-        displayMoney={displayMoney}
-      />
 
       {finance.summary && finance.summary.pendingBillsCount > 0 ? (
         <View style={styles.overspendBanner}>
@@ -198,6 +223,12 @@ export function BudgetOverview({
         </View>
       ) : null}
 
+      <BudgetWallets
+        styles={styles}
+        finance={finance}
+        currencyCode={currencyCode}
+        displayMoney={displayMoney}
+      />
       <BudgetEnvelopeSection
         styles={styles}
         paletteMuted={paletteMuted}
@@ -206,10 +237,8 @@ export function BudgetOverview({
         literalEnvelopes={literalEnvelopes}
         refreshEnvelopes={refreshEnvelopes}
       />
-      <BudgetWallets
-        styles={styles}
-        finance={finance}
-        currencyCode={currencyCode}
+      <FinanceSavingsGoalsSection
+        goals={savingsGoals}
         displayMoney={displayMoney}
       />
     </>
@@ -223,4 +252,6 @@ const overviewStyles = StyleSheet.create({
     gap: 9,
     backgroundColor: 'rgba(22,14,39,0.76)',
   },
+  trackerCard: { minWidth: 0, padding: 12, gap: 8, borderRadius: 20 },
+  trackerIcon: { width: 32, height: 32, borderRadius: 11 },
 });

@@ -2,16 +2,20 @@ import { useState } from 'react';
 import {
   Image, ImageBackground, Modal, Pressable, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
-import { Check, ChevronLeft, ImageIcon, RotateCcw, Shirt, Smile } from 'lucide-react-native';
+import { Check, ChevronLeft, ImageIcon, RotateCcw, Shirt } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { usePreferences } from '../../context/PreferencesContext';
-import { getMuniBackgrounds, getMuniScene, outfits, poses } from '../../logic/mascot/muniLooks';
+import {
+  DEFAULT_DASHBOARD_MUNI_LOOK,
+  dashboardOutfits,
+  getDashboardMuniScene,
+  getMuniBackgrounds,
+} from '../../logic/mascot/muniLooks';
 import { DEFAULT_APP_PREFERENCES, saveAppPreferences } from '../../logic/settings/settingsRepository';
 
 const tabs = [
-  { label: 'Outfits', icon: Shirt, options: outfits },
-  { label: 'Poses', icon: Smile, options: poses },
+  { label: 'Outfits', icon: Shirt, options: dashboardOutfits },
   { label: 'Scenes', icon: ImageIcon, options: null },
 ];
 
@@ -19,15 +23,15 @@ export function MuniCustomizer({ onClose }: { onClose: () => void }) {
   const { preferences, palette, reloadPreferences } = usePreferences();
   const [lookId, setLookId] = useState(preferences.muniLook);
   const [backgroundId, setBackgroundId] = useState(preferences.muniBackground);
-  const [tab, setTab] = useState(poses.some(item => item.id === lookId) ? tabs[1] : tabs[0]);
+  const [tab, setTab] = useState(tabs[0]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const { look, background } = getMuniScene(lookId, backgroundId, preferences.themeMode);
+  const { look, background } = getDashboardMuniScene(lookId, backgroundId, preferences.themeMode);
   const choosingScene = tab.options === null;
   const options = tab.options ?? getMuniBackgrounds(preferences.themeMode);
 
   function reset() {
-    setLookId(DEFAULT_APP_PREFERENCES.muniLook);
+    setLookId(DEFAULT_DASHBOARD_MUNI_LOOK);
     setBackgroundId(DEFAULT_APP_PREFERENCES.muniBackground);
     setTab(tabs[0]);
     setError('');

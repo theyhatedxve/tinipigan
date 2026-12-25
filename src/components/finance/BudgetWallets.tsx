@@ -1,57 +1,15 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { AppIcon } from '../AppIcon';
 import { NewWalletSheet } from '../NewWalletSheet';
+import { WalletBrandIcon } from '../walletBrandIcons';
+import { usePreferences } from '../../context/PreferencesContext';
+import { scaleFontSize } from '../../styles/theme';
 import { createAccount } from '../../logic/finance/financeCatalog';
 import { type AccountType } from '../../logic/finance/financeTypes';
 import { DEFAULT_CURRENCY_CODE, parseMoneyInputToMinor } from '../../logic/finance/moneyMath';
 import { type Styles, type Finance, WALLET_TYPES, Action } from './FinanceControls';
-
-function walletBrandTheme(
-  name: string,
-  type: AccountType
-): { bg: string; badgeText: string; monogram: string } {
-  const n = name.trim().toLowerCase();
-  let bg =
-    type === 'cash'
-      ? '#15803D'
-      : type === 'bank'
-        ? '#1E40AF'
-        : type === 'ewallet'
-          ? '#7525D8'
-          : '#475569';
-  let badgeText = '#FFFFFF';
-
-  if (n.includes('gcash')) bg = '#007DFE';
-  else if (n.includes('maya')) bg = '#00B25A';
-  else if (n.includes('maribank') || n.includes('seabank')) bg = '#F95E1B';
-  else if (n.includes('atome')) {
-    bg = '#1F242D';
-    badgeText = '#E2F632';
-  } else if (n.includes('landbank')) bg = '#007A3D';
-  else if (n.includes('bdo')) bg = '#0033A0';
-  else if (n.includes('bpi')) bg = '#B11116';
-  else if (n.includes('unionbank') || n === 'ub') bg = '#F37021';
-  else if (n.includes('metrobank')) bg = '#1E3A8A';
-  else if (n.includes('gotyme')) bg = '#00A8B5';
-  else if (n.includes('rcbc')) bg = '#0C4A6E';
-  else if (n.includes('pnb')) bg = '#1D4ED8';
-  else if (n.includes('chinabank')) bg = '#991B1B';
-  else if (n.includes('security')) bg = '#0F3D75';
-  else if (n.includes('shopee')) bg = '#EE4D2D';
-  else if (n.includes('grab')) bg = '#00B14F';
-  else if (n.includes('coins')) bg = '#0B5ED7';
-  else if (n.includes('paypal')) bg = '#003087';
-
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  const monogram =
-    words.length >= 2
-      ? `${words[0][0]}${words[1][0]}`.toUpperCase()
-      : (words[0]?.slice(0, 2) ?? 'WL').toUpperCase();
-
-  return { bg, badgeText, monogram };
-}
 
 export function BudgetWallets({
   styles,
@@ -64,7 +22,10 @@ export function BudgetWallets({
   currencyCode: string;
   displayMoney: (minor: number, code: string) => string;
 }) {
-  // New Wallet Pop-Up Modal State
+  const { palette, preferences } = usePreferences();
+  const { width, fontScale } = useWindowDimensions();
+  const stackAmounts = width < 350 || fontScale > 1.25 || preferences.largeText;
+  const size = (value: number) => scaleFontSize(value, preferences.largeText);
   const [newWalletOpen, setNewWalletOpen] = useState(false);
   const [wName, setWName] = useState('');
   const [wType, setWType] = useState<AccountType>('cash');
@@ -115,13 +76,9 @@ export function BudgetWallets({
 
   return (
     <>
-      {/* Wallets Section */}
       <View style={styles.section}>
         <View style={styles.sectionHeaderRow}>
           <View style={styles.sectionTitleCluster}>
-            <View style={styles.sectionIconTile}>
-              <AppIcon name="budget" size={15} color="#7525D8" />
-            </View>
             <Text accessibilityRole="header" style={styles.sectionEyebrow}>
               Wallets
             </Text>
@@ -136,10 +93,11 @@ export function BudgetWallets({
             onPress={openNewWalletModal}
             style={({ pressed }) => [
               styles.sectionPillBtn,
+              walletStyles.addButton,
               pressed && styles.pressed,
             ]}
           >
-            <AppIcon name="plus" size={14} color="#7525D8" />
+            <AppIcon name="plus" size={14} color={palette.primary} />
             <Text style={styles.sectionPillBtnText}>Add wallet</Text>
           </Pressable>
         </View>
@@ -162,16 +120,17 @@ export function BudgetWallets({
             />
           </View>
         ) : (
-          <View style={styles.walletGrid}>
-            {finance.wallets.map((wallet) => {
-              const brand = walletBrandTheme(wallet.name, wallet.accountType);
-              const typeLabel =
-                WALLET_TYPES.find((t) => t.id === wallet.accountType)?.name ??
-                wallet.accountType;
+          <View style={[walletStyles.list, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+            {finance.wallets.map((wallet, index) => {
+              const typeLabel = WALLET_TYPES.find(item => item.id === wallet.accountType)?.name ?? wallet.accountType;
+              const details = [typeLabel, wallet.currencyCode, wallet.isArchived && 'Archived'].filter(Boolean).join(' · ');
+              const balance = displayMoney(wallet.balanceMinor, wallet.currencyCode);
+              const balanceStyle = [walletStyles.amount, { fontSize: size(15), color: palette.text }];
               return (
                 <Pressable
                   key={wallet.id}
                   accessibilityRole="button"
+                  accessibilityLabel={`${wallet.name}, ${details}, ${balance}`}
                   accessibilityHint="Edit wallet"
                   onPress={() =>
                     router.push({
@@ -180,41 +139,25 @@ export function BudgetWallets({
                     })
                   }
                   style={({ pressed }) => [
-                    styles.walletSquareCard,
-                    { backgroundColor: brand.bg },
+                    walletStyles.row,
+                    index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.border },
                     pressed && styles.pressed,
                   ]}
                 >
-                  <View style={styles.walletCardGlow} />
-
-                  <View style={styles.walletSquareTop}>
-                    <View style={styles.walletMonogramBox}>
-                      <Text
-                        style={[
-                          styles.walletMonogramText,
-                          { color: brand.badgeText },
-                        ]}
-                      >
-                        {brand.monogram}
-                      </Text>
-                    </View>
-                    <View style={styles.walletTypeBadge}>
-                      <Text style={styles.walletTypeText}>{typeLabel}</Text>
-                    </View>
-                  </View>
-
-                  <View style={styles.walletSquareBody}>
-                    <Text style={styles.walletName} numberOfLines={1}>
+                  <WalletBrandIcon name={wallet.name} type={wallet.accountType} size={38} />
+                  <View style={walletStyles.details}>
+                    <Text style={[walletStyles.name, { fontSize: size(15), color: palette.text }]}>
                       {wallet.name}
                     </Text>
-                    <Text style={styles.walletSubText} numberOfLines={1}>
-                      {wallet.currencyCode}
-                      {wallet.isArchived ? ' · Archived' : ' · Active'}
-                    </Text>
-                    <Text style={styles.walletBalance} numberOfLines={1}>
-                      {displayMoney(wallet.balanceMinor, wallet.currencyCode)}
-                    </Text>
+                    <Text style={{ fontSize: size(12), color: palette.muted }}>{details}</Text>
+                    {stackAmounts && <Text style={balanceStyle}>{balance}</Text>}
                   </View>
+                  {!stackAmounts && (
+                    <Text adjustsFontSizeToFit numberOfLines={1} style={[balanceStyle, walletStyles.inlineAmount]}>
+                      {balance}
+                    </Text>
+                  )}
+                  <AppIcon name="chevron-right" size={14} color={palette.muted} />
                 </Pressable>
               );
             })}
@@ -240,3 +183,13 @@ export function BudgetWallets({
     </>
   );
 }
+
+const walletStyles = StyleSheet.create({
+  list: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  row: { minHeight: 66, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 },
+  details: { flex: 1, minWidth: 0, gap: 3 },
+  name: { fontWeight: '700' },
+  amount: { fontWeight: '700', fontVariant: ['tabular-nums'] },
+  inlineAmount: { maxWidth: '40%', flexShrink: 1, textAlign: 'right' },
+  addButton: { height: 'auto', minHeight: 44 },
+});

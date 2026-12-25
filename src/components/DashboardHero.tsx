@@ -6,10 +6,11 @@ import { FinanceGreeting } from './finance/FinanceGreeting';
 import { MuniCustomizer } from './finance/MuniCustomizer';
 import { usePreferences } from '../context/PreferencesContext';
 import type { DashboardCounts } from '../logic/dashboard/dashboardCounts';
+import { getDashboardMuniScene } from '../logic/mascot/muniLooks';
 import { scaleFontSize } from '../styles/theme';
 
 export type DashboardHeroProps = {
-  hasExpense?: boolean;
+  message: string;
   counts: DashboardCounts;
   onOpenSidebar: () => void;
   onOpenVault: () => void;
@@ -18,7 +19,7 @@ export type DashboardHeroProps = {
 };
 
 export function DashboardHero({
-  hasExpense,
+  message,
   counts,
   onOpenSidebar,
   onOpenNotes,
@@ -27,6 +28,9 @@ export function DashboardHero({
 }: DashboardHeroProps) {
   const [customizing, setCustomizing] = useState(false);
   const { preferences, isDark } = usePreferences();
+  const { look } = getDashboardMuniScene(
+    preferences.muniLook, preferences.muniBackground, preferences.themeMode,
+  );
   // These two day scenes also have a dark foreground behind the shortcuts.
   const darkScene = isDark || ['hong-kong', 'taiwan'].includes(preferences.muniBackground);
   const ink = darkScene ? '#FFFFFF' : '#10091F';
@@ -44,7 +48,8 @@ export function DashboardHero({
   return (
     <FinanceGreeting
       overlayFooter
-      hasExpense={hasExpense}
+      message={message}
+      mascotImage={look.image}
       onCustomize={() => setCustomizing(true)}
       headerAction={
         <Pressable

@@ -14,6 +14,7 @@ import {
   loadDashboardOverview,
   type DashboardOverviewData,
 } from './dashboardOverview';
+import { useMuniHomeMessage } from './useMuniHomeMessage';
 import {
   DEFAULT_WORLD_CLOCKS,
   EXTRA_WORLD_CLOCKS,
@@ -30,6 +31,7 @@ export function useDashboard() {
     EMPTY_DASHBOARD_OVERVIEW
   );
   const [now, setNow] = useState<Date>(() => new Date());
+  const muniMessage = useMuniHomeMessage(isFocused, overview, preferences.displayName, now);
   const localDay = now.toDateString();
   const [clockCities, setClockCities] = useState<WorldClockCity[]>(
     DEFAULT_WORLD_CLOCKS
@@ -142,6 +144,7 @@ export function useDashboard() {
   return {
     counts,
     overview,
+    muniMessage,
     worldClocks,
     availableCities,
     showCityPicker,
