@@ -3,6 +3,9 @@ import { useEffect, useState } from 'react';
 import { Alert, Share } from 'react-native';
 
 import { usePreferences } from '../../context/PreferencesContext';
+import { verifyMasterPasswordForReauth } from '../auth/authService';
+import { triggerHaptic } from '../utils/haptics';
+import { pickEncryptedJsonFile, saveEncryptedJsonFile } from './backupFileIO';
 import { MIN_BACKUP_PASSPHRASE_LENGTH } from './backupFormat';
 import {
   applyVerifiedRestore,
@@ -34,6 +37,7 @@ export function useBackupRestore() {
   const [isExporting, setIsExporting] = useState(false);
 
   const [importJson, setImportJson] = useState('');
+  const [importFileName, setImportFileName] = useState('');
   const [importPassphrase, setImportPassphrase] = useState('');
   const [validatedSession, setValidatedSession] =
     useState<ValidatedRestoreSession | null>(null);
@@ -41,9 +45,7 @@ export function useBackupRestore() {
   const [isRestoring, setIsRestoring] = useState(false);
 
   const [backupHistory, setBackupHistory] = useState<BackupHistoryEntry[]>([]);
-  const [restoreHistory, setRestoreHistory] = useState<RestoreHistoryEntry[]>(
-    []
-  );
+  const [restoreHistory, setRestoreHistory] = useState<RestoreHistoryEntry[]>([]);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -57,9 +59,7 @@ export function useBackupRestore() {
 
   useEffect(() => {
     if (!isFocused) return;
-    const t = setTimeout(() => {
-      void refreshHistory();
-    }, 0);
+    const t = setTimeout(() => { void refreshHistory(); }, 0);
     return () => clearTimeout(t);
   }, [isFocused]);
 
@@ -70,17 +70,26 @@ export function useBackupRestore() {
 
     if (exportPassphrase.length < MIN_BACKUP_PASSPHRASE_LENGTH) {
       setErrorMessage(
-        `Backup passphrase must be at least ${MIN_BACKUP_PASSPHRASE_LENGTH} characters.`
+        `Export password must be at least ${MIN_BACKUP_PASSPHRASE_LENGTH} characters.`
       );
       return;
     }
 
     if (exportPassphrase !== exportConfirm) {
-      setErrorMessage('Backup passphrases do not match.');
+      setErrorMessage('Export passwords do not match.');
       return;
     }
 
     setIsExporting(true);
+    const sameAsMaster = await verifyMasterPasswordForReauth(exportPassphrase);
+    if (sameAsMaster.ok) {
+      setIsExporting(false);
+      setErrorMessage(
+        'Create a separate export password — do not reuse your master password.'
+      );
+      return;
+    }
+
     const result = await exportEncryptedBackupArchive(exportPassphrase);
     setIsExporting(false);
 
@@ -94,29 +103,56 @@ export function useBackupRestore() {
     setExportedName(result.data.displayName);
     setExportPassphrase('');
     setExportConfirm('');
+    triggerHaptic('success');
     setStatusMessage(
-      `Encrypted backup "${result.data.displayName}" is ready to share or save.`
+      `Encrypted "${result.data.displayName}" is ready. Tap Save .json File to store it.`
     );
     await refreshHistory();
+  }
+
+  async function handleSaveExportFile() {
+    if (!exportedJson) return;
+    setErrorMessage(null);
+    const saved = await saveEncryptedJsonFile(exportedName, exportedJson);
+    if (!saved.ok) {
+      setErrorMessage(saved.error);
+      return;
+    }
+    triggerHaptic('success');
+    setStatusMessage(`Saved encrypted backup "${saved.data.fileName}".`);
   }
 
   async function handleShareExport() {
     if (!exportedJson) return;
     try {
       await Share.share({
-        title: exportedName || 'Tinipigan Encrypted Backup',
+        title: exportedName || 'tinipigan-backup.json',
         message: exportedJson,
       });
     } catch {
-      setErrorMessage('Could not open the Android share sheet.');
+      setErrorMessage('Could not open the share sheet.');
     }
   }
 
-  function handleUseExportInRestore() {
-    if (!exportedJson) return;
-    setImportJson(exportedJson);
+  async function handlePickImportFile() {
+    setErrorMessage(null);
+    setStatusMessage(null);
     setValidatedSession(null);
-    setStatusMessage('Copied encrypted archive into the Restore box below.');
+
+    const picked = await pickEncryptedJsonFile();
+    if (!picked.ok) {
+      if (picked.error !== 'File selection cancelled.') {
+        setErrorMessage(picked.error);
+      }
+      return;
+    }
+
+    setImportFileName(picked.data.fileName);
+    setImportJson(picked.data.content);
+    triggerHaptic('selection');
+    setStatusMessage(
+      `Loaded "${picked.data.fileName}". Enter the export password to decrypt and preview.`
+    );
   }
 
   async function handlePreviewImport() {
@@ -125,11 +161,18 @@ export function useBackupRestore() {
     setStatusMessage(null);
     setValidatedSession(null);
 
+    if (!importJson.trim()) {
+      setErrorMessage('Select an encrypted .json backup file first.');
+      return;
+    }
+
+    if (!importPassphrase) {
+      setErrorMessage('Enter the export password created when exporting this file.');
+      return;
+    }
+
     setIsPreviewing(true);
-    const result = await validateAndPreviewArchiveJson(
-      importJson,
-      importPassphrase
-    );
+    const result = await validateAndPreviewArchiveJson(importJson, importPassphrase);
     setIsPreviewing(false);
 
     if (!result.ok) {
@@ -140,6 +183,7 @@ export function useBackupRestore() {
 
     setValidatedSession(result.data);
     setImportPassphrase('');
+    triggerHaptic('success');
     await refreshHistory();
   }
 
@@ -156,7 +200,7 @@ export function useBackupRestore() {
 
     Alert.alert(
       'Replace local data?',
-      'Restoring this encrypted backup will replace your current notes, tasks, calendar events, folders, and preferences on this device.',
+      'Restoring this encrypted backup will replace your current vault, finance, medicine, notes, tasks, calendar, and preferences on this device.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -177,11 +221,11 @@ export function useBackupRestore() {
 
             setValidatedSession(null);
             setImportJson('');
+            setImportFileName('');
             await reloadPreferences();
             await refreshHistory();
-            setStatusMessage(
-              'Backup restored and database integrity verified.'
-            );
+            triggerHaptic('success');
+            setStatusMessage('Encrypted backup restored and verified.');
           },
         },
       ]
@@ -200,6 +244,7 @@ export function useBackupRestore() {
     isExporting,
     importJson,
     setImportJson,
+    importFileName,
     importPassphrase,
     setImportPassphrase,
     validatedSession,
@@ -210,8 +255,9 @@ export function useBackupRestore() {
     statusMessage,
     errorMessage,
     handleExportBackup,
+    handleSaveExportFile,
     handleShareExport,
-    handleUseExportInRestore,
+    handlePickImportFile,
     handlePreviewImport,
     handleCancelPreview,
     handleConfirmRestore,
