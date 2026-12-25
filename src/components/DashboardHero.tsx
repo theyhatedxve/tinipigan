@@ -7,6 +7,7 @@ import { MuniCustomizer } from './finance/MuniCustomizer';
 import { usePreferences } from '../context/PreferencesContext';
 import type { DashboardCounts } from '../logic/dashboard/dashboardCounts';
 import { getDashboardMuniScene } from '../logic/mascot/muniLooks';
+import { useLocalWeather } from '../logic/weather/useLocalWeather';
 import { triggerHaptic } from '../logic/utils/haptics';
 import { scaleFontSize } from '../styles/theme';
 
@@ -14,6 +15,7 @@ export type DashboardHeroProps = {
   message: string;
   counts: DashboardCounts;
   sidebarOpen?: boolean;
+  hideMascot?: boolean;
   onOpenSidebar: () => void;
   onOpenVault: () => void;
   onOpenNotes: () => void;
@@ -24,22 +26,25 @@ export function DashboardHero({
   message,
   counts,
   sidebarOpen = false,
+  hideMascot = false,
   onOpenSidebar,
   onOpenNotes,
   onOpenTasks,
   onOpenVault,
 }: DashboardHeroProps) {
   const [customizing, setCustomizing] = useState(false);
-  const { preferences, isDark } = usePreferences();
+  const { preferences } = usePreferences();
+  const { atmosphere } = useLocalWeather();
   const { look } = getDashboardMuniScene(
-    preferences.muniLook, preferences.muniBackground, preferences.themeMode,
+    preferences.muniLook, preferences.muniBackground, atmosphere,
   );
-  // These two day scenes also have a dark foreground behind the shortcuts.
-  const darkScene = isDark || ['hong-kong', 'taiwan'].includes(preferences.muniBackground);
+  // Night/rainy scenes (and dark-foreground day scenes) need light ink on the shortcuts bar.
+  const isNightLike = atmosphere === 'night' || atmosphere === 'rainy';
+  const darkScene = isNightLike || ['hong-kong', 'taiwan'].includes(preferences.muniBackground);
   const ink = darkScene ? '#FFFFFF' : '#10091F';
   const nightTint = 'rgba(10,5,22,0.65)';
   const dayTint = darkScene ? 'rgba(10,5,22,0.2)' : 'rgba(255,255,255,0.2)';
-  const tint = isDark ? nightTint : dayTint;
+  const tint = isNightLike ? nightTint : dayTint;
   const textColor = { color: ink, textShadowColor: darkScene ? '#10091F' : '#FFFFFF' };
   const size = (v: number) => scaleFontSize(v, preferences.largeText);
   const metrics = [
@@ -53,6 +58,7 @@ export function DashboardHero({
       overlayFooter
       message={message}
       mascotImage={look.image}
+      hideMascot={hideMascot}
       onCustomize={() => { triggerHaptic('light'); setCustomizing(true); }}
       headerAction={
         <AnimatedBurgerButton open={sidebarOpen} onPress={onOpenSidebar} />

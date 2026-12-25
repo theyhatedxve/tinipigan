@@ -9,6 +9,7 @@ import { GREETING_TOP } from '../components/finance/FinanceGreeting';
 import { DashboardClocksCard } from '../components/DashboardClocksCard';
 import { DashboardHero } from '../components/DashboardHero';
 import { DashboardProtectionCard } from '../components/DashboardProtectionCard';
+import { DashboardWeatherCard } from '../components/DashboardWeatherCard';
 import { DashboardFinanceCards } from '../components/DashboardFinanceCards';
 import { SkeletonDashboard } from '../components/LoadingSkeleton';
 import { MuniWelcomeTour } from '../components/MuniWelcomeTour';
@@ -54,6 +55,7 @@ export function DashboardScreen() {
           message={muniMessage}
           counts={counts}
           sidebarOpen={sidebarOpen}
+          hideMascot={showMuniTour}
           onOpenSidebar={() => setSidebarOpen(true)}
           onOpenVault={openVault}
           onOpenNotes={openNotes}
@@ -232,6 +234,8 @@ export function DashboardScreen() {
             </View>
           )}
         </View>
+
+        <DashboardWeatherCard />
 
         <DashboardClocksCard
           worldClocks={worldClocks}
