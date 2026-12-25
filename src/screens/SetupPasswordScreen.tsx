@@ -1,19 +1,21 @@
 import { useMemo } from 'react';
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Camera, Check, ImagePlus, Trash2 } from 'lucide-react-native';
+import { Camera, Check, ImagePlus, Moon, Sun, Trash2 } from 'lucide-react-native';
 
 import { AppIcon } from '../components/AppIcon';
 import { OnboardingShell } from '../components/OnboardingShell';
 import { SetupPasswordFields } from '../components/SetupPasswordFields';
 import { usePreferences } from '../context/PreferencesContext';
 import { computeProfileInitials, useSetupPasswordForm } from '../logic/auth/useAuthForms';
+import { triggerHaptic } from '../logic/utils/haptics';
 import { getOnboardingStyles } from '../styles/onboarding.styles';
+import { ACCENT_PRESETS } from '../styles/theme';
 import { SecurityQuestionScreen } from './SecurityQuestionScreen';
 
 const AVATAR_SWATCHES = ['#7525D8', '#2563EB', '#0891B2', '#16A34A', '#D97706', '#DB2777'] as const;
 
 export function SetupPasswordScreen() {
-  const { palette, isDark, preferences } = usePreferences();
+  const { palette, isDark, preferences, setThemeMode, updatePreferences } = usePreferences();
   const styles = useMemo(
     () => getOnboardingStyles(palette, isDark, preferences.largeText),
     [palette, isDark, preferences.largeText],
@@ -163,6 +165,87 @@ export function SetupPasswordScreen() {
             </View>
           </View>
 
+          <View style={styles.fieldBlock}>
+            <View style={local.labelRow}>
+              <Text style={styles.label}>App theme</Text>
+              <Text style={[local.optionalHint, { color: palette.muted }]}>Live preview</Text>
+            </View>
+
+            <View
+              style={[
+                local.themeTrack,
+                { backgroundColor: isDark ? '#140E21' : '#F4F0FA', borderColor: palette.border },
+              ]}
+            >
+              {(['light', 'dark'] as const).map((mode) => {
+                const active = preferences.themeMode === mode;
+                const Icon = mode === 'light' ? Sun : Moon;
+                return (
+                  <Pressable
+                    key={mode}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${mode === 'light' ? 'Light' : 'Dark'} theme`}
+                    accessibilityState={{ selected: active }}
+                    onPress={() => {
+                      triggerHaptic('selection');
+                      void setThemeMode(mode);
+                    }}
+                    style={[
+                      local.themeBtn,
+                      active && { backgroundColor: palette.primary },
+                    ]}
+                  >
+                    <Icon size={15} color={active ? palette.primaryText : palette.muted} strokeWidth={2.2} />
+                    <Text
+                      style={[
+                        local.themeBtnText,
+                        { color: active ? palette.primaryText : palette.text },
+                      ]}
+                    >
+                      {mode === 'light' ? 'Light' : 'Dark'}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <View style={local.accentRow}>
+              {ACCENT_PRESETS.map((preset) => {
+                const active = preferences.accentColor === preset.id;
+                const hex = isDark ? preset.darkPrimary : preset.lightPrimary;
+                return (
+                  <Pressable
+                    key={preset.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${preset.label} accent color`}
+                    accessibilityState={{ selected: active }}
+                    onPress={() => {
+                      triggerHaptic('selection');
+                      void updatePreferences({ accentColor: preset.id });
+                    }}
+                    style={local.accentItem}
+                  >
+                    <View style={[local.accentRing, { borderColor: active ? hex : 'transparent' }]}>
+                      <View style={[local.accentDot, { backgroundColor: hex }]}>
+                        {active ? <Check size={13} color="#FFFFFF" strokeWidth={2.8} /> : null}
+                      </View>
+                    </View>
+                    <Text
+                      style={[
+                        local.accentLabel,
+                        { color: active ? palette.text : palette.muted },
+                        active && local.accentLabelActive,
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {preset.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
           <Pressable
             accessibilityRole="button"
             onPress={form.handleContinueToPassword}
@@ -192,4 +275,19 @@ const local = StyleSheet.create({
   swatchRing: { padding: 3, borderRadius: 22, borderWidth: 2 },
   swatch: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   photoRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
+  themeTrack: {
+    flexDirection: 'row', borderRadius: 13, padding: 4, gap: 4,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  themeBtn: {
+    flex: 1, minHeight: 40, borderRadius: 10,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7,
+  },
+  themeBtnText: { fontSize: 13, fontWeight: '700' },
+  accentRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
+  accentItem: { flex: 1, alignItems: 'center', gap: 4 },
+  accentRing: { padding: 2.5, borderRadius: 18, borderWidth: 2 },
+  accentDot: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  accentLabel: { fontSize: 10, fontWeight: '600' },
+  accentLabelActive: { fontWeight: '800' },
 });

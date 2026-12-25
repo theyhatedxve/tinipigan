@@ -58,6 +58,10 @@ export function AuthGate() {
         ],
       };
 
+  const rootFade = preferences.reduceMotion ? 'none' : 'fade';
+  const pushSlide = preferences.reduceMotion ? 'none' : 'slide_from_right';
+  const sheetSlide = preferences.reduceMotion ? 'none' : 'slide_from_bottom';
+
   return (
     <>
       <StatusBar style={showSplash || isDark ? 'light' : 'dark'} />
@@ -65,11 +69,24 @@ export function AuthGate() {
         <Stack
           screenOptions={{
             headerShown: false,
-            animation: preferences.reduceMotion ? 'none' : 'fade_from_bottom',
-            animationDuration: 280,
+            animation: pushSlide,
+            animationDuration: 260,
+            gestureEnabled: true,
             contentStyle: { backgroundColor: palette.background },
           }}
-        />
+        >
+          <Stack.Screen name="(tabs)" options={{ animation: rootFade, animationDuration: 220 }} />
+          <Stack.Screen name="(auth)" options={{ animation: rootFade, animationDuration: 240 }} />
+          <Stack.Screen name="desktop/index" options={{ animation: rootFade, animationDuration: 220 }} />
+          <Stack.Screen name="notes/[noteId]" options={{ animation: sheetSlide }} />
+          <Stack.Screen name="tasks/[taskId]" options={{ animation: sheetSlide }} />
+          <Stack.Screen name="calendar/[eventId]" options={{ animation: sheetSlide }} />
+          <Stack.Screen name="finance/transactions/new" options={{ animation: sheetSlide }} />
+          <Stack.Screen name="finance/accounts/new" options={{ animation: sheetSlide }} />
+          <Stack.Screen name="finance/accounts/[accountId]" options={{ animation: sheetSlide }} />
+          <Stack.Screen name="finance/categories/new" options={{ animation: sheetSlide }} />
+          <Stack.Screen name="finance/categories/[categoryId]" options={{ animation: sheetSlide }} />
+        </Stack>
       </Animated.View>
       {status === 'unlocked' && !isPrivacyMasked && !showSplash ? <MascotOverlay /> : null}
       {showSplash ? (

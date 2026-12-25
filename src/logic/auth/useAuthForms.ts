@@ -39,7 +39,7 @@ export function getPasswordStrength(password: string): {
 // Keep onboarding secrets in memory until the last step.
 export function useSetupPasswordForm() {
   const { biometricAvailable, setupPassword } = useAuth();
-  const { reloadPreferences } = usePreferences();
+  const { preferences, reloadPreferences } = usePreferences();
 
   const [step, setStep] = useState<SetupStep>('profile');
   const [displayName, setDisplayNameValue] = useState('');
@@ -147,6 +147,8 @@ export function useSetupPasswordForm() {
     if (isLoading) return;
     setErrorMessage(null);
     setIsLoading(true);
+    const chosenThemeMode = preferences.themeMode;
+    const chosenAccentColor = preferences.accentColor;
     const result = await setupPassword(password, enableBio, questions).catch(() => ({
       ok: false as const, error: 'Could not finish setup. Please try again.',
     }));
@@ -160,6 +162,8 @@ export function useSetupPasswordForm() {
     const cleanName = displayName.trim() || DEFAULT_APP_PREFERENCES.displayName;
     await saveAppPreferences({
       ...DEFAULT_APP_PREFERENCES,
+      themeMode: chosenThemeMode,
+      accentColor: chosenAccentColor,
       displayName: cleanName,
       avatarColor,
       avatarInitials: computeProfileInitials(cleanName),
