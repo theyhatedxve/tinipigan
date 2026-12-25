@@ -129,10 +129,7 @@ export function SecurityQuestionScreen({
         }
         setVerifiedSteps((prev) => prev.map((v, i) => (i === step ? true : v)));
         setStep((s) => s + 1);
-      } finally {
-        submitting.current = false;
-        setSaving(false);
-      }
+      } finally { submitting.current = false; setSaving(false); }
       return;
     }
 
@@ -151,9 +148,7 @@ export function SecurityQuestionScreen({
     if (!setup && !password) return setError('Enter your master password.');
     if (resetting) {
       if (input.some((item) => !item.answer.trim())) return setError('Answer every question.');
-      if (password.length < MIN_PASSWORD_LENGTH) {
-        return setError(`Use at least ${MIN_PASSWORD_LENGTH} characters for your password.`);
-      }
+      if (password.length < MIN_PASSWORD_LENGTH) return setError(`Use at least ${MIN_PASSWORD_LENGTH} characters for your password.`);
       if (password !== confirm) return setError('Passwords do not match.');
     } else if (!skip) {
       const issue = validateQuestions(input);
@@ -185,12 +180,8 @@ export function SecurityQuestionScreen({
           ? 'Password reset. Unlock with your new master password.'
           : 'Security questions saved. Unlock with your master password.'
       );
-    } catch {
-      setError('Could not save changes. Please try again.');
-    } finally {
-      submitting.current = false;
-      setSaving(false);
-    }
+    } catch { setError('Could not save changes. Please try again.'); }
+    finally { submitting.current = false; setSaving(false); }
   }
 
   const stageTitle =
@@ -204,14 +195,26 @@ export function SecurityQuestionScreen({
   return (
     <OnboardingShell
       step={setup ? 3 : undefined}
-      stepText={setup ? '3 / 3' : 'Recovery'}
+      stepText={setup ? '3 of 3' : 'Recovery'}
       title={stageTitle}
       subtitle={stageSubtitle}
+      topRight={
+        setup && !resetting && saved !== undefined ? (
+          <Pressable accessibilityRole="button" disabled={disabled} onPress={() => void submit(true)}
+            style={({ pressed }) => [styles.skipPill, pressed && { opacity: 0.72 }]}>
+            <Text style={styles.skipPillText}>Skip</Text>
+          </Pressable>
+        ) : undefined
+      }
       stageRight={
         <View style={styles.stageIconBadge}>
           <AppIcon name="shield-check" size={26} color="#FFFFFF" />
         </View>
       }
+      tip={resetting ? undefined : {
+        title: 'Offline recovery tip',
+        body: 'Pick answers only you know and will remember later. Everything is checked locally on this device—you can update these anytime in Settings.',
+      }}
       onBack={() => onBack()}
       backLabel={setup ? 'Back to password setup' : 'Back to unlock'}
       backDisabled={disabled}
@@ -260,11 +263,7 @@ export function SecurityQuestionScreen({
         </>
       ) : (
         <>
-          {setup ? (
-            <Pressable accessibilityRole="button" disabled={disabled} onPress={() => void submit(true)} style={styles.chipBtn}>
-              <Text style={styles.chipText}>Skip for now</Text>
-            </Pressable>
-          ) : (
+          {!setup ? (
             <SecretField
               label="Current master password"
               value={password}
@@ -275,7 +274,7 @@ export function SecurityQuestionScreen({
                 if (verifiedKeyRef.current?.password !== val) verifiedKeyRef.current = null;
               }}
             />
-          )}
+          ) : null}
 
       <SecurityQuestionStepFlow
         step={step} selected={selected} answers={answers} checks={checks}

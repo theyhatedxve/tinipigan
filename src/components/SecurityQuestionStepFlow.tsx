@@ -76,7 +76,7 @@ export function SecurityQuestionStepFlow({
               <View
                 style={[
                   local.stepDot,
-                  { backgroundColor: isDone ? okFg : isCurrent ? '#2B0D4F' : softBg },
+                  { backgroundColor: isDone ? okFg : isCurrent ? palette.primary : softBg },
                 ]}
               >
                 {isDone ? (
@@ -97,17 +97,14 @@ export function SecurityQuestionStepFlow({
 
       {/* Step Heading & Running Character Progress */}
       <View style={local.metaRow}>
-        <Text style={[local.eyebrow, { color: palette.muted, fontSize: size(11) }]}>
-          QUESTION {step + 1} OF {MIN_QUESTIONS}
+        <Text style={[local.stepTitle, { color: palette.text, fontSize: size(13) }]}>
+          Question {step + 1} of {MIN_QUESTIONS}
         </Text>
-        <Text
-          style={[
-            local.charMeta,
-            { color: totalChars >= 12 ? okFg : palette.muted, fontSize: size(11) },
-          ]}
-        >
-          {totalChars} / 12 chars
-        </Text>
+        <View style={[local.charPill, { backgroundColor: totalChars >= 12 ? okBg : softBg }]}>
+          <Text style={[local.charMeta, { color: totalChars >= 12 ? okFg : palette.muted, fontSize: size(11) }]}>
+            {totalChars} / 12 chars
+          </Text>
+        </View>
       </View>
 
       {/* Single Question Dropdown */}
@@ -243,7 +240,8 @@ const local = StyleSheet.create({
   stepNum: { fontWeight: '800', fontVariant: ['tabular-nums'] },
   stepLine: { flex: 1, height: 2, marginHorizontal: 6, borderRadius: 1 },
   metaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2 },
-  eyebrow: { fontWeight: '700', letterSpacing: 0.7 },
+  stepTitle: { fontWeight: '800', letterSpacing: -0.1 },
+  charPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
   charMeta: { fontWeight: '700', fontVariant: ['tabular-nums'] },
   fieldBlock: { gap: 8 },
   pickerTrigger: {

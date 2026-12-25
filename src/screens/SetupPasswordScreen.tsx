@@ -1,32 +1,22 @@
 import { useMemo } from 'react';
-import { Image, Pressable, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Camera, Check, ImagePlus, Trash2 } from 'lucide-react-native';
 
 import { AppIcon } from '../components/AppIcon';
 import { OnboardingShell } from '../components/OnboardingShell';
 import { SetupPasswordFields } from '../components/SetupPasswordFields';
 import { usePreferences } from '../context/PreferencesContext';
-import {
-  computeProfileInitials,
-  useSetupPasswordForm,
-} from '../logic/auth/useAuthForms';
+import { computeProfileInitials, useSetupPasswordForm } from '../logic/auth/useAuthForms';
 import { getOnboardingStyles } from '../styles/onboarding.styles';
-
 import { SecurityQuestionScreen } from './SecurityQuestionScreen';
 
-const AVATAR_SWATCHES = [
-  '#7525D8',
-  '#2563EB',
-  '#0891B2',
-  '#16A34A',
-  '#D97706',
-  '#DB2777',
-] as const;
+const AVATAR_SWATCHES = ['#7525D8', '#2563EB', '#0891B2', '#16A34A', '#D97706', '#DB2777'] as const;
 
 export function SetupPasswordScreen() {
   const { palette, isDark, preferences } = usePreferences();
   const styles = useMemo(
     () => getOnboardingStyles(palette, isDark, preferences.largeText),
-    [palette, isDark, preferences.largeText]
+    [palette, isDark, preferences.largeText],
   );
   const form = useSetupPasswordForm();
 
@@ -46,17 +36,23 @@ export function SetupPasswordScreen() {
   const initials = computeProfileInitials(form.displayName);
 
   const stageRight = isProfileStep ? (
-    <View style={[styles.avatarRing, { backgroundColor: form.avatarColor }]}>
-      {form.avatarUri ? (
-        <Image
-          source={{ uri: form.avatarUri }}
-          style={styles.avatarImage}
-          resizeMode="cover"
-        />
-      ) : (
-        <Text style={styles.avatarInitials}>{initials}</Text>
-      )}
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Choose profile photo"
+      onPress={() => void form.handlePickPhoto()}
+      style={({ pressed }) => [local.avatarTrigger, pressed && { opacity: 0.8 }]}
+    >
+      <View style={[styles.avatarRing, { backgroundColor: form.avatarColor }]}>
+        {form.avatarUri ? (
+          <Image source={{ uri: form.avatarUri }} style={styles.avatarImage} resizeMode="cover" />
+        ) : (
+          <Text style={styles.avatarInitials}>{initials}</Text>
+        )}
+      </View>
+      <View style={local.cameraBadge}>
+        <Camera size={13} color="#170B28" strokeWidth={2.4} />
+      </View>
+    </Pressable>
   ) : (
     <View style={styles.stageIconBadge}>
       <AppIcon name="lock" size={26} color="#FFFFFF" />
@@ -66,19 +62,24 @@ export function SetupPasswordScreen() {
   return (
     <OnboardingShell
       step={isProfileStep ? 1 : 2}
-      title={
-        isProfileStep
-          ? trimmedName
-            ? `Hi, ${trimmedName}`
-            : 'Welcome to Tinipigan'
-          : 'Encrypt your device'
-      }
+      title={isProfileStep ? (trimmedName ? `Hi, ${trimmedName}` : 'Set up your profile') : 'Secure your vault'}
       subtitle={
         isProfileStep
-          ? 'Create your local profile. Everything stays on this phone.'
-          : 'Set a master password to lock your vault, notes, tasks, and budget.'
+          ? 'Personalize your local identity. Everything stays private on this device.'
+          : 'Create a master password to encrypt your vault, notes, tasks, and budget.'
       }
       stageRight={stageRight}
+      tip={
+        isProfileStep
+          ? {
+              title: 'Quick tip',
+              body: 'Use your first name or nickname—it stays private on this device and you can change your photo or color anytime in Settings.',
+            }
+          : {
+              title: 'Strong & memorable tip',
+              body: 'Try combining 3 random words with a number (like "mango-river-42"). Easy to remember, hard to guess, and never leaves your phone.',
+            }
+      }
       errorMessage={form.errorMessage}
       onBack={isProfileStep ? undefined : () => form.setStep('profile')}
       backLabel="Back to profile setup"
@@ -92,7 +93,10 @@ export function SetupPasswordScreen() {
       {isProfileStep ? (
         <>
           <View style={styles.fieldBlock}>
-            <Text style={styles.label}>Display name</Text>
+            <View style={local.labelRow}>
+              <Text style={styles.label}>Display name</Text>
+              <Text style={[local.charCount, { color: palette.muted }]}>{form.displayName.length}/40</Text>
+            </View>
             <TextInput
               accessibilityLabel="Display name"
               autoCapitalize="words"
@@ -106,19 +110,19 @@ export function SetupPasswordScreen() {
               value={form.displayName}
             />
             {form.nameError ? (
-              <Text accessibilityRole="alert" style={styles.fieldError}>
-                {form.nameError}
-              </Text>
+              <Text accessibilityRole="alert" style={styles.fieldError}>{form.nameError}</Text>
             ) : (
-              <Text style={styles.helperText}>
-                Shown in your dashboard greeting and navigation menu.
-              </Text>
+              <Text style={styles.helperText}>Shown in your dashboard greeting and sidebar.</Text>
             )}
           </View>
 
           <View style={styles.fieldBlock}>
-            <Text style={styles.label}>Avatar (optional)</Text>
-            <View style={styles.swatchRow}>
+            <View style={local.labelRow}>
+              <Text style={styles.label}>Avatar style</Text>
+              <Text style={[local.optionalHint, { color: palette.muted }]}>Optional</Text>
+            </View>
+
+            <View style={local.swatchRow}>
               {AVATAR_SWATCHES.map((hex) => {
                 const selected = !form.avatarUri && form.avatarColor === hex;
                 return (
@@ -128,47 +132,31 @@ export function SetupPasswordScreen() {
                     accessibilityLabel={`Select avatar color ${hex}`}
                     accessibilityState={{ selected }}
                     hitSlop={4}
-                    onPress={() => {
-                      form.clearAvatarUri();
-                      form.setAvatarColor(hex);
-                    }}
-                    style={[
-                      styles.swatch,
-                      { backgroundColor: hex },
-                      selected && styles.swatchActive,
-                    ]}
+                    onPress={() => { form.clearAvatarUri(); form.setAvatarColor(hex); }}
+                    style={[local.swatchRing, { borderColor: selected ? hex : 'transparent' }]}
                   >
-                    {selected ? (
-                      <AppIcon name="check" size={16} color="#FFFFFF" />
-                    ) : null}
+                    <View style={[local.swatch, { backgroundColor: hex }]}>
+                      {selected ? <Check size={15} color="#FFFFFF" strokeWidth={2.8} /> : null}
+                    </View>
                   </Pressable>
                 );
               })}
             </View>
 
-            <View style={[styles.actionRow, { marginTop: 8 }]}>
+            <View style={local.photoRow}>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => void form.handlePickPhoto()}
-                style={({ pressed }) => [
-                  styles.chipBtn,
-                  pressed && styles.primaryBtnPressed,
-                ]}
+                style={({ pressed }) => [styles.chipBtn, pressed && styles.primaryBtnPressed]}
               >
-                <AppIcon name="pencil" size={14} color={palette.primary} />
-                <Text style={styles.chipText}>Choose photo</Text>
+                <ImagePlus size={14} color={palette.primary} strokeWidth={2.2} />
+                <Text style={styles.chipText}>{form.avatarUri ? 'Change photo' : 'Upload photo'}</Text>
               </Pressable>
 
               {form.avatarUri ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={form.clearAvatarUri}
-                  style={styles.chipBtn}
-                >
-                  <AppIcon name="trash" size={14} color={palette.danger} />
-                  <Text style={[styles.chipText, { color: palette.danger }]}>
-                    Remove
-                  </Text>
+                <Pressable accessibilityRole="button" onPress={form.clearAvatarUri} style={styles.chipBtn}>
+                  <Trash2 size={14} color={palette.danger} strokeWidth={2.2} />
+                  <Text style={[styles.chipText, { color: palette.danger }]}>Remove</Text>
                 </Pressable>
               ) : null}
             </View>
@@ -177,12 +165,9 @@ export function SetupPasswordScreen() {
           <Pressable
             accessibilityRole="button"
             onPress={form.handleContinueToPassword}
-            style={({ pressed }) => [
-              styles.primaryBtn,
-              pressed && styles.primaryBtnPressed,
-            ]}
+            style={({ pressed }) => [styles.primaryBtn, pressed && styles.primaryBtnPressed]}
           >
-            <Text style={styles.primaryBtnText}>Continue</Text>
+            <Text style={styles.primaryBtnText}>Continue to password</Text>
             <AppIcon name="chevron-right" size={18} color="#FFFFFF" />
           </Pressable>
         </>
@@ -192,3 +177,18 @@ export function SetupPasswordScreen() {
     </OnboardingShell>
   );
 }
+
+const local = StyleSheet.create({
+  avatarTrigger: { position: 'relative' },
+  cameraBadge: {
+    position: 'absolute', right: -2, bottom: -2, width: 26, height: 26, borderRadius: 13,
+    backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center',
+  },
+  labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  charCount: { fontSize: 11, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  optionalHint: { fontSize: 11, fontWeight: '600' },
+  swatchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  swatchRing: { padding: 3, borderRadius: 22, borderWidth: 2 },
+  swatch: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  photoRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
+});
