@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { usePreferences } from '../context/PreferencesContext';
 import { getTabIcon, TAB_SCREENS } from '../logic/navigation/tabItems';
+import { triggerHaptic } from '../logic/utils/haptics';
 import { getTabsStyles } from '../styles/tabs.styles';
 import { AppIcon } from './AppIcon';
 
@@ -40,6 +41,7 @@ export function FloatingTabBar({
           const isHome = route.name === 'index';
 
           function onPress() {
+            triggerHaptic(isHome ? 'medium' : 'selection');
             const event = emitter.emit({
               type: 'tabPress',
               target: route.key,

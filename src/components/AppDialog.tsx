@@ -15,6 +15,7 @@ import { X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { usePreferences } from '../context/PreferencesContext';
+import { triggerHaptic } from '../logic/utils/haptics';
 import { scaleFontSize } from '../styles/theme';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
@@ -62,6 +63,7 @@ export function AppDialog({
 
   const animateClose = useCallback(
     (fromDrag = false) => {
+      if (fromDrag) triggerHaptic('light');
       if (preferences.reduceMotion) {
         onClose();
         return;

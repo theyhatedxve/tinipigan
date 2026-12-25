@@ -7,6 +7,7 @@ import { MuniCustomizer } from './finance/MuniCustomizer';
 import { usePreferences } from '../context/PreferencesContext';
 import type { DashboardCounts } from '../logic/dashboard/dashboardCounts';
 import { getDashboardMuniScene } from '../logic/mascot/muniLooks';
+import { triggerHaptic } from '../logic/utils/haptics';
 import { scaleFontSize } from '../styles/theme';
 
 export type DashboardHeroProps = {
@@ -50,13 +51,13 @@ export function DashboardHero({
       overlayFooter
       message={message}
       mascotImage={look.image}
-      onCustomize={() => setCustomizing(true)}
+      onCustomize={() => { triggerHaptic('light'); setCustomizing(true); }}
       headerAction={
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Open sidebar menu"
           hitSlop={4}
-          onPress={onOpenSidebar}
+          onPress={() => { triggerHaptic('light'); onOpenSidebar(); }}
           style={({ pressed }) => [
             styles.menuBtn,
             pressed && styles.pressed,
@@ -72,7 +73,7 @@ export function DashboardHero({
             key={metric.label}
             accessibilityRole="button"
             accessibilityLabel={`${metric.value} ${metric.label}`}
-            onPress={metric.onPress}
+            onPress={() => { triggerHaptic('light'); metric.onPress(); }}
             style={({ pressed }) => [
               styles.metricCell,
               idx > 0 && { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: ink + '40' },

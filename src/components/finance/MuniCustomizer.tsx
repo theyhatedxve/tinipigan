@@ -9,6 +9,7 @@ import {
   DEFAULT_DASHBOARD_MUNI_LOOK, dashboardOutfits, getDashboardMuniScene, getMuniBackgrounds,
 } from '../../logic/mascot/muniLooks';
 import { DEFAULT_APP_PREFERENCES, saveAppPreferences } from '../../logic/settings/settingsRepository';
+import { triggerHaptic } from '../../logic/utils/haptics';
 import { radius, scaleFontSize, spacing, type ThemeMode } from '../../styles/theme';
 
 type TabKey = 'outfits' | 'scenes';
@@ -41,6 +42,7 @@ export function MuniCustomizer({ onClose }: { onClose: () => void }) {
   const specBg = isDark ? 'rgba(19,14,29,0.78)' : 'rgba(255,255,255,0.88)';
 
   function reset() {
+    triggerHaptic('warning');
     setLookId(DEFAULT_DASHBOARD_MUNI_LOOK);
     setBackgroundId(DEFAULT_APP_PREFERENCES.muniBackground);
     setPreviewMode(preferences.themeMode);
@@ -55,6 +57,7 @@ export function MuniCustomizer({ onClose }: { onClose: () => void }) {
     const result = await saveAppPreferences({ ...preferences, muniLook: look.id, muniBackground: background.id });
     if (!result.ok) { setError(result.error); setSaving(false); return; }
     await reloadPreferences();
+    triggerHaptic('success');
     onClose();
   }
 
@@ -86,7 +89,7 @@ export function MuniCustomizer({ onClose }: { onClose: () => void }) {
                   <Pressable key={mode} accessibilityRole="button"
                     accessibilityLabel={mode === 'light' ? 'Preview daytime background' : 'Preview nighttime background'}
                     accessibilityState={{ selected: active }}
-                    onPress={() => setPreviewMode(mode)}
+                    onPress={() => { triggerHaptic('selection'); setPreviewMode(mode); }}
                     style={[styles.modeBtn, active && { backgroundColor: activePillBg }]}>
                     <Icon size={17} color={active ? palette.primary : palette.muted} strokeWidth={2.1} />
                   </Pressable>
@@ -156,7 +159,7 @@ export function MuniCustomizer({ onClose }: { onClose: () => void }) {
               const label = key === 'outfits' ? 'Outfits' : 'Backgrounds';
               return (
                 <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: active }}
-                  accessibilityLabel={label} onPress={() => setTab(key)}
+                  accessibilityLabel={label} onPress={() => { triggerHaptic('selection'); setTab(key); }}
                   style={[styles.dockTab, active && { backgroundColor: activePillBg }]}>
                   <Icon size={18} color={active ? palette.primary : palette.muted} strokeWidth={2.1} />
                   <Text style={[
@@ -180,7 +183,7 @@ export function MuniCustomizer({ onClose }: { onClose: () => void }) {
               return (
                 <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={item.label}
                   accessibilityState={{ selected }} disabled={saving}
-                  onPress={() => (choosingScene ? setBackgroundId(item.id) : setLookId(item.id))}
+                  onPress={() => { triggerHaptic('selection'); if (choosingScene) setBackgroundId(item.id); else setLookId(item.id); }}
                   style={({ pressed }) => [
                     styles.tile,
                     {

@@ -1,4 +1,5 @@
 import { Pressable, Text } from 'react-native';
+import { triggerHaptic } from '../logic/utils/haptics';
 import { buttonStyles as styles } from '../styles/components.styles';
 
 export type AppButtonProps = {
@@ -17,7 +18,10 @@ export function AppButton({
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       disabled={disabled}
-      onPress={onPress}
+      onPress={() => {
+        triggerHaptic('light');
+        onPress();
+      }}
       style={({ pressed }) => [
         styles.button,
         pressed && styles.pressed,

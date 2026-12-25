@@ -5,6 +5,7 @@ import { ChevronRight, TrendingDown, TrendingUp } from 'lucide-react-native';
 import { usePreferences } from '../context/PreferencesContext';
 import type { DashboardFinance } from '../logic/dashboard/dashboardOverview';
 import { formatMinorToMoney } from '../logic/finance/moneyMath';
+import { triggerHaptic } from '../logic/utils/haptics';
 import { scaleFontSize } from '../styles/theme';
 
 const periods = [
@@ -102,7 +103,7 @@ export function DashboardFinanceCards({ finance, onOpen }: Props) {
                 key={item.key}
                 accessibilityRole="tab"
                 accessibilityState={{ selected }}
-                onPress={() => setPeriod(item.key)}
+                onPress={() => { triggerHaptic('selection'); setPeriod(item.key); }}
                 style={({ pressed }) => [
                   styles.option,
                   selected && { backgroundColor: incomeColor },

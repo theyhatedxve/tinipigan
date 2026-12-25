@@ -1,8 +1,9 @@
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
-import { Check, Globe, Moon, Sun } from 'lucide-react-native';
+import { Check, Globe, Moon, Sun, Vibrate } from 'lucide-react-native';
 
 import { usePreferences } from '../context/PreferencesContext';
 import type { FontSizePreset } from '../logic/settings/settingsRepository';
+import { triggerHaptic } from '../logic/utils/haptics';
 import { ACCENT_PRESETS, scaleFontSize } from '../styles/theme';
 
 const FONT_SIZES: { id: FontSizePreset; label: string; sample: number }[] = [
@@ -197,12 +198,35 @@ export function SettingsAppearanceSection({
         </View>
       </View>
 
-      {/* Privacy Toggle */}
+      {/* Feedback & Privacy */}
       <View style={styles.section}>
         <Text style={[styles.eyebrow, { color: palette.muted, fontSize: size(11) }]}>
-          PRIVACY
+          EXPERIENCE &amp; PRIVACY
         </Text>
         <View style={[styles.groupCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+          <View style={styles.switchRow}>
+            <View style={[styles.iconBox, { backgroundColor: softBg }]}>
+              <Vibrate size={17} color={palette.primary} strokeWidth={2.1} />
+            </View>
+            <View style={styles.switchMeta}>
+              <Text style={[styles.switchTitle, { color: palette.text, fontSize: size(14) }]}>
+                Haptic feedback
+              </Text>
+              <Text style={[styles.switchSub, { color: palette.muted, fontSize: size(12) }]}>
+                Subtle vibration on taps, tabs, and actions
+              </Text>
+            </View>
+            <Switch
+              value={preferences.hapticsEnabled}
+              onValueChange={(v) => {
+                void updatePreferences({ hapticsEnabled: v });
+                if (v) triggerHaptic('selection');
+              }}
+              trackColor={{ false: trackBg, true: palette.primary }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+          <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border, marginLeft: 62 }} />
           <View style={styles.switchRow}>
             <View style={[styles.iconBox, { backgroundColor: softBg }]}>
               <Globe size={17} color={palette.primary} strokeWidth={2.1} />
@@ -217,7 +241,10 @@ export function SettingsAppearanceSection({
             </View>
             <Switch
               value={preferences.websiteIcons}
-              onValueChange={(v) => void updatePreferences({ websiteIcons: v })}
+              onValueChange={(v) => {
+                triggerHaptic('selection');
+                void updatePreferences({ websiteIcons: v });
+              }}
               trackColor={{ false: trackBg, true: palette.primary }}
               thumbColor="#FFFFFF"
             />

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SplashAmbientBackdrop } from '../components/SplashAmbientBackdrop';
 import { TinipiganSplashLogo } from '../components/TinipiganSplashLogo';
+import { triggerHaptic } from '../logic/utils/haptics';
 import { SPLASH_BACKGROUND } from '../styles/splash.styles';
 
 type SplashScreenProps = {
@@ -146,6 +147,7 @@ export function SplashScreen({
 
   function handleContinue() {
     if (!onContinue || leaving) return;
+    triggerHaptic('medium');
     if (reduceMotion) {
       onContinue();
       return;

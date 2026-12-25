@@ -10,6 +10,7 @@ export type AppPreferences = {
   themeMode: ThemeMode;
   largeText: boolean;
   reduceMotion: boolean;
+  hapticsEnabled: boolean;
   maskNotifications: boolean;
   muniLook: string;
   muniBackground: string;
@@ -28,7 +29,8 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   themeMode: 'light',
   largeText: false,
   reduceMotion: false,
-  maskNotifications: true,
+  hapticsEnabled: true,
+  maskNotifications: false,
   muniLook: 'welcome',
   muniBackground: 'city-park',
   displayName: 'Tinipigan User',
@@ -82,10 +84,14 @@ export async function loadAppPreferences(): Promise<AppPreferences> {
       themeMode: parsed.themeMode === 'dark' ? 'dark' : 'light',
       largeText: fontSize === 'large' || Boolean(parsed.largeText),
       reduceMotion: Boolean(parsed.reduceMotion),
+      hapticsEnabled:
+        typeof parsed.hapticsEnabled === 'boolean'
+          ? parsed.hapticsEnabled
+          : true,
       maskNotifications:
         typeof parsed.maskNotifications === 'boolean'
           ? parsed.maskNotifications
-          : true,
+          : false,
       muniLook: typeof parsed.muniLook === 'string' ? parsed.muniLook : DEFAULT_APP_PREFERENCES.muniLook,
       muniBackground: typeof parsed.muniBackground === 'string'
         ? parsed.muniBackground : DEFAULT_APP_PREFERENCES.muniBackground,

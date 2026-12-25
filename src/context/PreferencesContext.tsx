@@ -15,6 +15,7 @@ import {
   saveAppPreferences,
   type AppPreferences,
 } from '../logic/settings/settingsRepository';
+import { syncHapticsPreference } from '../logic/utils/haptics';
 import {
   getThemeColors,
   type ThemeColors,
@@ -29,6 +30,7 @@ export type PreferencesContextValue = {
   setThemeMode: (mode: ThemeMode) => Promise<void>;
   setLargeText: (enabled: boolean) => Promise<void>;
   setReduceMotion: (enabled: boolean) => Promise<void>;
+  setHapticsEnabled: (enabled: boolean) => Promise<void>;
   setMaskNotifications: (enabled: boolean) => Promise<void>;
   updatePreferences: (partial: Partial<AppPreferences>) => Promise<void>;
   reloadPreferences: () => Promise<void>;
@@ -62,6 +64,10 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       isMounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    syncHapticsPreference(preferences.hapticsEnabled);
+  }, [preferences.hapticsEnabled]);
 
   // Load saved preferences from encrypted SQLite whenever the session unlocks.
   useEffect(() => {
@@ -116,6 +122,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
             fontSize: largeText ? 'large' : 'medium',
           }),
         setReduceMotion: (reduceMotion) => updatePreferences({ reduceMotion }),
+        setHapticsEnabled: (hapticsEnabled) => updatePreferences({ hapticsEnabled }),
         setMaskNotifications: (maskNotifications) =>
           updatePreferences({ maskNotifications }),
         updatePreferences,
