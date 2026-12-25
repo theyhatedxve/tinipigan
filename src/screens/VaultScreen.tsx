@@ -11,6 +11,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnimatedMascot } from '../components/AnimatedMascot';
 import { AppIcon } from '../components/AppIcon';
+import { SkeletonListCard } from '../components/LoadingSkeleton';
+import { ScreenTransition } from '../components/ScreenTransition';
 import { VaultCredentials } from '../components/VaultCredentials';
 import { VaultEditor } from '../components/VaultEditor';
 import { VaultMoveFolder } from '../components/VaultMoveFolder';
@@ -199,7 +201,7 @@ function UnlockedVaultScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {vault.busy ? (
+        {vault.busy && vault.items.length > 0 ? (
           <ActivityIndicator
             accessibilityLabel="Updating vault"
             color={palette.primary}
@@ -218,7 +220,13 @@ function UnlockedVaultScreen() {
           </View>
         ) : null}
 
-        <VaultCredentials {...props} />
+        {vault.busy && vault.items.length === 0 ? (
+          <SkeletonListCard rows={5} />
+        ) : (
+          <ScreenTransition>
+            <VaultCredentials {...props} />
+          </ScreenTransition>
+        )}
       </ScrollView>
 
       {vault.celebrating && !vault.editorOpen ? (

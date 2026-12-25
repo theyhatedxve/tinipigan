@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   Text,
@@ -14,6 +13,8 @@ import { CalendarDayModal } from '../components/CalendarDayModal';
 import { CalendarHero } from '../components/CalendarHero';
 import { CalendarSnapshots } from '../components/CalendarSnapshots';
 import { CalendarViews } from '../components/CalendarViews';
+import { SkeletonCalendar } from '../components/LoadingSkeleton';
+import { ScreenTransition } from '../components/ScreenTransition';
 import { TaskFormModal } from '../components/TaskFormModal';
 import { usePreferences } from '../context/PreferencesContext';
 import { useScheduleCalendar } from '../logic/calendar/useScheduleCalendar';
@@ -75,12 +76,13 @@ export function CalendarScreen() {
         </View>
 
         {cal.isLoading ? (
-          <View style={styles.centerState}>
-            <ActivityIndicator color={palette.primary} size="large" />
-          </View>
+          <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+            <SkeletonCalendar />
+          </ScrollView>
         ) : (
-          <ScrollView
-            contentContainerStyle={styles.scrollContent}
+          <ScreenTransition style={{ flex: 1 }}>
+            <ScrollView
+              contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
@@ -139,7 +141,8 @@ export function CalendarScreen() {
               snapshotTitle={snapshotTitle}
               styles={styles}
             />
-          </ScrollView>
+            </ScrollView>
+          </ScreenTransition>
         )}
       </View>
 

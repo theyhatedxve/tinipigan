@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   Text,
@@ -10,6 +9,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon } from '../components/AppIcon';
+import { SkeletonListCard } from '../components/LoadingSkeleton';
+import { ScreenTransition } from '../components/ScreenTransition';
 import { NoteActionModals } from '../components/NoteActionModals';
 import { NoteCard } from '../components/NoteCard';
 import { usePreferences } from '../context/PreferencesContext';
@@ -181,8 +182,8 @@ export function NotesScreen() {
         ) : null}
 
         {isLoading ? (
-          <View style={styles.centerState}>
-            <ActivityIndicator color={palette.primary} size="large" />
+          <View style={styles.listContent}>
+            <SkeletonListCard rows={5} />
           </View>
         ) : notes.length === 0 ? (
           <View style={styles.emptyCard}>
@@ -211,8 +212,9 @@ export function NotesScreen() {
             </Pressable>
           </View>
         ) : (
-          <ScrollView
-            contentContainerStyle={styles.listContent}
+          <ScreenTransition style={{ flex: 1 }}>
+            <ScrollView
+              contentContainerStyle={styles.listContent}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
@@ -230,7 +232,8 @@ export function NotesScreen() {
             <Text style={styles.footerHint}>
               Encrypted locally · Markdown supported
             </Text>
-          </ScrollView>
+            </ScrollView>
+          </ScreenTransition>
         )}
       </View>
 

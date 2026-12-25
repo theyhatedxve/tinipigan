@@ -10,6 +10,9 @@ import { DashboardClocksCard } from '../components/DashboardClocksCard';
 import { DashboardHero } from '../components/DashboardHero';
 import { DashboardProtectionCard } from '../components/DashboardProtectionCard';
 import { DashboardFinanceCards } from '../components/DashboardFinanceCards';
+import { SkeletonDashboard } from '../components/LoadingSkeleton';
+import { MuniWelcomeTour } from '../components/MuniWelcomeTour';
+import { ScreenTransition } from '../components/ScreenTransition';
 import { SidebarDrawer } from '../components/SidebarDrawer';
 import { usePreferences } from '../context/PreferencesContext';
 import { useDashboard } from '../logic/dashboard/useDashboard';
@@ -17,25 +20,10 @@ import { scaleFontSize } from '../styles/theme';
 
 export function DashboardScreen() {
   const {
-    counts,
-    overview,
-    muniMessage,
-    worldClocks,
-    availableCities,
-    showCityPicker,
-    setShowCityPicker,
-    addClockCity,
-    removeClockCity,
-    protectionChecks,
-    readyCheckCount,
-    openTasks,
-    openNotes,
-    openVault,
-    openFinance,
-    openBackup,
-    openSettings,
-    openTaskById,
-    lockNow,
+    isLoading, showMuniTour, finishMuniTour, counts, overview, muniMessage, worldClocks, availableCities,
+    showCityPicker, setShowCityPicker, addClockCity, removeClockCity,
+    protectionChecks, readyCheckCount,
+    openTasks, openNotes, openVault, openFinance, openBackup, openSettings, openTaskById, lockNow,
   } = useDashboard();
   const { palette, isDark, preferences } = usePreferences();
   const focused = useIsFocused();
@@ -56,6 +44,7 @@ export function DashboardScreen() {
         onOpenSettings={openSettings}
         onLockNow={lockNow}
       />
+      <MuniWelcomeTour visible={showMuniTour} onFinish={finishMuniTour} />
 
       <ScrollView
         contentContainerStyle={styles.content}
@@ -64,13 +53,18 @@ export function DashboardScreen() {
         <DashboardHero
           message={muniMessage}
           counts={counts}
+          sidebarOpen={sidebarOpen}
           onOpenSidebar={() => setSidebarOpen(true)}
           onOpenVault={openVault}
           onOpenNotes={openNotes}
           onOpenTasks={openTasks}
         />
 
-        <DashboardFinanceCards finance={overview.finance} onOpen={openFinance} />
+        {isLoading ? (
+          <SkeletonDashboard />
+        ) : (
+          <ScreenTransition style={{ gap: 18 }}>
+            <DashboardFinanceCards finance={overview.finance} onOpen={openFinance} />
 
         {overview.overdueTaskCount > 0 ? (
           <Pressable
@@ -253,6 +247,8 @@ export function DashboardScreen() {
           readyCount={readyCheckCount}
           onOpenBackup={openBackup}
         />
+          </ScreenTransition>
+        )}
       </ScrollView>
     </SafeAreaView>
   );

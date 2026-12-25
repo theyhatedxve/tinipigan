@@ -5,6 +5,7 @@ import { AppIcon } from '../components/AppIcon';
 import { FolderCollection } from '../components/FolderCollection';
 import { FolderModals } from '../components/FolderModals';
 import { SkeletonGrid, SkeletonListCard } from '../components/LoadingSkeleton';
+import { ScreenTransition } from '../components/ScreenTransition';
 import { usePreferences } from '../context/PreferencesContext';
 import { useFolders } from '../logic/folders/useFolders';
 import { getFoldersStyles } from '../styles/folders.styles';
@@ -172,11 +173,13 @@ export function FoldersScreen() {
             </Pressable>
           </View>
         ) : (
-          <FolderCollection
-            vm={vm}
-            styles={styles}
-            mutedColor={palette.muted}
-          />
+          <ScreenTransition style={{ flex: 1 }}>
+            <FolderCollection
+              vm={vm}
+              styles={styles}
+              mutedColor={palette.muted}
+            />
+          </ScreenTransition>
         )}
       </View>
 

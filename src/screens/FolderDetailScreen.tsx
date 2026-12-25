@@ -1,5 +1,4 @@
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -12,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppButton } from '../components/AppButton';
 import { AppIcon } from '../components/AppIcon';
+import { SkeletonListCard } from '../components/LoadingSkeleton';
 import { usePreferences } from '../context/PreferencesContext';
 import {
   getRecordTypeLabel,
@@ -66,8 +66,8 @@ export function FolderDetailScreen({ folderId }: FolderDetailScreenProps) {
   if (isLoading) {
     return (
       <SafeAreaView style={styles.safeArea}>
-        <View style={styles.centerState}>
-          <ActivityIndicator color={palette.primary} size="large" />
+        <View style={{ padding: 18 }}>
+          <SkeletonListCard rows={4} />
         </View>
       </SafeAreaView>
     );

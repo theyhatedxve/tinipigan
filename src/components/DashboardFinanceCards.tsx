@@ -24,9 +24,9 @@ export function DashboardFinanceCards({ finance, onOpen }: Props) {
   const { width, fontScale } = useWindowDimensions();
   const [period, setPeriod] = useState<(typeof periods)[number]['key']>('day');
   const size = (value: number) => scaleFontSize(value, preferences.largeText);
-  const incomeColor = isDark ? '#74E6B0' : '#146B49';
-  const expenseColor = isDark ? '#FF98AD' : '#AF2B4D';
-  const selectedTextColor = isDark ? '#130E1D' : '#FFFFFF';
+  const incomeColor = palette.success;
+  const expenseColor = palette.danger;
+  const periodTrackBg = isDark ? palette.background : palette.primaryLight;
   const cardColors = { backgroundColor: palette.surface, borderColor: palette.border };
   const incomeTotal = finance ? formatMinorToMoney(finance.income.week, finance.currency) : '—';
   const expenseTotal = finance ? formatMinorToMoney(finance.expense[period], finance.currency) : '—';
@@ -53,7 +53,7 @@ export function DashboardFinanceCards({ finance, onOpen }: Props) {
         <View style={styles.labelRow}>
           <TrendingUp size={16} color={incomeColor} />
           <Text style={[styles.label, { color: incomeColor, fontSize: size(14) }]}>Income</Text>
-          <ChevronRight size={15} color={palette.muted} />
+          <ChevronRight size={15} color={palette.primary} />
         </View>
         <Text adjustsFontSizeToFit numberOfLines={1}
           style={[styles.amount, { color: palette.text, fontSize: size(22) }]}>
@@ -64,7 +64,7 @@ export function DashboardFinanceCards({ finance, onOpen }: Props) {
             const amount = income[index];
             const height = amount && range ? Math.max(2, Math.abs(amount) / range * plotHeight) : 3;
             const top = amount < 0 ? Math.min(baseline, plotHeight - height) : Math.max(0, baseline - height);
-            const barColor = amount ? (amount > 0 ? incomeColor : expenseColor) : palette.muted;
+            const barColor = amount ? (amount > 0 ? incomeColor : expenseColor) : palette.border;
             return (
               <View key={day} style={styles.day}>
                 <View style={styles.plot}>
@@ -88,14 +88,14 @@ export function DashboardFinanceCards({ finance, onOpen }: Props) {
           <View style={styles.labelRow}>
             <TrendingDown size={16} color={expenseColor} />
             <Text style={[styles.label, { color: expenseColor, fontSize: size(14) }]}>Expenses</Text>
-            <ChevronRight size={15} color={palette.muted} />
+            <ChevronRight size={15} color={palette.primary} />
           </View>
           <Text adjustsFontSizeToFit numberOfLines={1}
             style={[styles.amount, { color: palette.text, fontSize: size(22) }]}>
             {expenseTotal}
           </Text>
         </Pressable>
-        <View style={[styles.periods, { backgroundColor: palette.background }]}>
+        <View style={[styles.periods, { backgroundColor: periodTrackBg, borderColor: palette.border }]}>
           {periods.map(item => {
             const selected = item.key === period;
             return (
@@ -106,12 +106,12 @@ export function DashboardFinanceCards({ finance, onOpen }: Props) {
                 onPress={() => { triggerHaptic('selection'); setPeriod(item.key); }}
                 style={({ pressed }) => [
                   styles.option,
-                  selected && { backgroundColor: incomeColor },
+                  selected && { backgroundColor: palette.primary },
                   pressed && styles.pressed,
                 ]}
               >
                 <Text style={[styles.optionText, {
-                  color: selected ? selectedTextColor : palette.muted,
+                  color: selected ? palette.primaryText : (isDark ? palette.muted : palette.text),
                   fontSize: size(11),
                 }]}>
                   {item.label}
@@ -139,7 +139,10 @@ const styles = StyleSheet.create({
   day: { flex: 1, minWidth: 0, alignItems: 'center', gap: 4 },
   plot: { height: plotHeight, width: '100%', alignItems: 'center' },
   bar: { position: 'absolute', width: '74%', maxWidth: 18, borderRadius: 4 },
-  periods: { flexDirection: 'row', marginTop: 'auto', padding: 2, borderRadius: 14 },
+  periods: {
+    flexDirection: 'row', marginTop: 'auto', padding: 2, borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
   option: { flex: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center', borderRadius: 12 },
   optionText: { fontWeight: '600' },
 });

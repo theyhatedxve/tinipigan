@@ -15,6 +15,7 @@ import {
   type DashboardOverviewData,
 } from './dashboardOverview';
 import { useMuniHomeMessage } from './useMuniHomeMessage';
+import { hasSeenMuniTour, markMuniTourSeen } from '../mascot/muniTourStorage';
 import {
   DEFAULT_WORLD_CLOCKS,
   WORLD_CLOCK_CATALOG,
@@ -39,6 +40,8 @@ export function useDashboard() {
     DEFAULT_WORLD_CLOCKS
   );
   const [showCityPicker, setShowCityPicker] = useState(false);
+  const [showMuniTour, setShowMuniTour] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     if (!isFocused) return;
@@ -46,15 +49,21 @@ export function useDashboard() {
     let isMounted = true;
 
     async function refreshDashboard() {
-      const [latestCounts, latestOverview, savedClocks] = await Promise.all([
-        loadDashboardCounts(),
-        loadDashboardOverview(),
-        loadWorldClocks(),
-      ]);
-      if (isMounted) {
-        setCounts(latestCounts);
-        setOverview(latestOverview);
-        setClockCities(savedClocks);
+      try {
+        const [latestCounts, latestOverview, savedClocks, tourSeen] = await Promise.all([
+          loadDashboardCounts(),
+          loadDashboardOverview(),
+          loadWorldClocks(),
+          hasSeenMuniTour(),
+        ]);
+        if (isMounted) {
+          setCounts(latestCounts);
+          setOverview(latestOverview);
+          setClockCities(savedClocks);
+          if (!tourSeen) setShowMuniTour(true);
+        }
+      } finally {
+        if (isMounted) setIsLoading(false);
       }
     }
 
@@ -149,7 +158,15 @@ export function useDashboard() {
     };
   });
 
+  function finishMuniTour() {
+    setShowMuniTour(false);
+    void markMuniTourSeen();
+  }
+
   return {
+    isLoading,
+    showMuniTour,
+    finishMuniTour,
     counts,
     overview,
     muniMessage,

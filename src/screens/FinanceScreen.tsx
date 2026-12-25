@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '../components/AppIcon';
+import { SkeletonFinance } from '../components/LoadingSkeleton';
+import { ScreenTransition } from '../components/ScreenTransition';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { useFinance, type FinancePage } from '../logic/finance/useFinance';
@@ -113,11 +115,8 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
       >
-        {finance.loading ? (
-          <ActivityIndicator
-            accessibilityLabel="Loading finance"
-            color={palette.primary}
-          />
+        {finance.loading && !showBudget ? (
+          <SkeletonFinance />
         ) : null}
 
         {finance.loadError ? (
@@ -142,14 +141,16 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
         ) : null}
 
         {showBudget ? (
-          <BudgetOverview
-            styles={styles}
-            finance={finance}
-            paletteMuted={palette.muted}
-            isDark={isDark}
-            refreshTick={refreshTick}
-            sceneHeader={headerOverScene ? header : undefined}
-          />
+          <ScreenTransition>
+            <BudgetOverview
+              styles={styles}
+              finance={finance}
+              paletteMuted={palette.muted}
+              isDark={isDark}
+              refreshTick={refreshTick}
+              sceneHeader={headerOverScene ? header : undefined}
+            />
+          </ScreenTransition>
         ) : null}
         {page === 'wallet' ? (
           <WalletForm styles={styles} finance={finance} />

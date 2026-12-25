@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { SkeletonListCard } from '../components/LoadingSkeleton';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import {
@@ -147,7 +148,7 @@ function UnlockedMedicineInventoryScreen() {
           Stock decreases only when you confirm a dose as Taken or log a manual adjustment.
         </Text>
 
-        {inv.busy ? (
+        {inv.busy && inv.items.length > 0 ? (
           <ActivityIndicator
             accessibilityLabel="Updating inventory"
             color={palette.primary}
@@ -170,7 +171,9 @@ function UnlockedMedicineInventoryScreen() {
           <Text accessibilityRole="header" style={styles.sectionHeading}>
             Current stock
           </Text>
-          {inv.items.length === 0 ? (
+          {inv.busy && inv.items.length === 0 ? (
+            <SkeletonListCard rows={4} />
+          ) : inv.items.length === 0 ? (
             <Text style={styles.muted}>Add a medication first.</Text>
           ) : (
             <View style={styles.group}>

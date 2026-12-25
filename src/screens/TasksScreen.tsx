@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   Text,
@@ -10,6 +9,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon } from '../components/AppIcon';
+import { SkeletonCards } from '../components/LoadingSkeleton';
+import { ScreenTransition } from '../components/ScreenTransition';
 import { TaskFormModal } from '../components/TaskFormModal';
 import { TaskSectionCard, TasksHero } from '../components/TaskSectionCard';
 import { usePreferences } from '../context/PreferencesContext';
@@ -190,12 +191,13 @@ export function TasksScreen() {
         ) : null}
 
         {isLoading ? (
-          <View style={styles.centerState}>
-            <ActivityIndicator color={palette.primary} size="large" />
+          <View style={styles.listContent}>
+            <SkeletonCards count={3} />
           </View>
         ) : (
-          <ScrollView
-            contentContainerStyle={styles.listContent}
+          <ScreenTransition style={{ flex: 1 }}>
+            <ScrollView
+              contentContainerStyle={styles.listContent}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
@@ -237,7 +239,8 @@ export function TasksScreen() {
               styles={styles}
               mutedColor={palette.muted}
             />
-          </ScrollView>
+            </ScrollView>
+          </ScreenTransition>
         )}
       </View>
 

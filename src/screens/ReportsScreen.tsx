@@ -1,6 +1,5 @@
 import { router } from 'expo-router';
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   Text,
@@ -10,6 +9,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon } from '../components/AppIcon';
+import { SkeletonFinance } from '../components/LoadingSkeleton';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import type { ReportKindFilter } from '../logic/finance/financeReports';
@@ -142,10 +142,7 @@ function UnlockedReportsScreen() {
         </View>
 
         {reports.loading ? (
-          <ActivityIndicator
-            accessibilityLabel="Loading finance report"
-            color={palette.primary}
-          />
+          <SkeletonFinance />
         ) : null}
 
         {reports.error ? (

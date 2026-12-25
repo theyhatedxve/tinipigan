@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon } from '../components/AppIcon';
+import { SkeletonCards } from '../components/LoadingSkeleton';
 import { MedicineHeroCard } from '../components/MedicineHeroCard';
 import {
   MedicineInventoryList,
@@ -216,11 +217,13 @@ function UnlockedMedicineScreen() {
           })}
         </View>
 
-        {med.busy ? <ActivityIndicator color={palette.primary} /> : null}
+        {med.busy && med.medications.length > 0 ? <ActivityIndicator color={palette.primary} /> : null}
         {med.error ? <View style={[styles.banner, { backgroundColor: isDark ? '#351420' : '#FEECEC' }]}><Text style={{ color: isDark ? '#FB7185' : '#BE123C', fontWeight: '600', fontSize: size(13) }}>{med.error}</Text></View> : null}
         {med.message ? <View style={[styles.banner, { backgroundColor: isDark ? '#122B1E' : '#E6F7ED' }]}><Text style={{ color: isDark ? '#4ADE80' : '#15803D', fontWeight: '600', fontSize: size(13) }}>{med.message}</Text></View> : null}
 
-        {tab === 'today' ? (
+        {med.busy && med.medications.length === 0 ? (
+          <SkeletonCards count={3} />
+        ) : tab === 'today' ? (
           <MedicineTodayList dueDoses={dueTodayDoses} takenDoses={takenTodayDoses} medications={med.medications} onAct={(id, s, m) => void med.actOnDose(id, s, m)} />
         ) : (
           <MedicineInventoryList medications={filteredMeds} lowStockMeds={lowStockMeds} searchQuery={searchQuery} onChangeSearch={setSearchQuery} onEdit={openEditModal} onOpenMenu={setMenuMed} />

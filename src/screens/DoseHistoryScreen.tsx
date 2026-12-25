@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { SkeletonListCard } from '../components/LoadingSkeleton';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import {
@@ -74,7 +75,7 @@ function UnlockedDoseHistoryScreen() {
           ))}
         </View>
 
-        {history.busy ? (
+        {history.busy && history.entries.length > 0 ? (
           <ActivityIndicator
             accessibilityLabel="Loading dose history"
             color={palette.primary}
@@ -93,7 +94,9 @@ function UnlockedDoseHistoryScreen() {
           </Text>
         ) : null}
 
-        {history.entries.length === 0 ? (
+        {history.busy && history.entries.length === 0 ? (
+          <SkeletonListCard rows={5} />
+        ) : history.entries.length === 0 ? (
           <Text style={styles.muted}>No dose history matches this filter.</Text>
         ) : (
           <View style={styles.group}>

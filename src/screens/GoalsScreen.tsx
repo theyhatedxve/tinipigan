@@ -13,6 +13,7 @@ import { PiggyBank } from 'lucide-react-native';
 
 import { AppIcon } from '../components/AppIcon';
 import { GoalCard } from '../components/GoalCard';
+import { SkeletonCards } from '../components/LoadingSkeleton';
 import { MoveGoalSheet } from '../components/GoalModals';
 import { NewGoalSheet } from '../components/NewGoalSheet';
 import { useAuth } from '../context/AuthContext';
@@ -149,7 +150,7 @@ function UnlockedGoalsScreen() {
           </View>
         </View>
 
-        {goalsState.busy ? (
+        {goalsState.busy && goalsState.goals.length > 0 ? (
           <ActivityIndicator accessibilityLabel="Updating savings goals" color={palette.primary} />
         ) : null}
         {goalsState.error ? (
@@ -171,7 +172,9 @@ function UnlockedGoalsScreen() {
           ACTIVE GOALS
         </Text>
 
-        {goalsState.goals.length === 0 ? (
+        {goalsState.busy && goalsState.goals.length === 0 ? (
+          <SkeletonCards count={3} />
+        ) : goalsState.goals.length === 0 ? (
           <View style={[styles.empty, { backgroundColor: palette.surface, borderColor: palette.border }]}>
             <View style={[styles.emptyIcon, { backgroundColor: isDark ? '#2A1D42' : '#F2EAFF' }]}>
               <PiggyBank size={26} color={palette.primary} strokeWidth={2} />

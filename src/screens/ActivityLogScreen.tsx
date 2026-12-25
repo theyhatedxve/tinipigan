@@ -1,5 +1,4 @@
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   Text,
@@ -8,6 +7,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon } from '../components/AppIcon';
+import { SkeletonListCard } from '../components/LoadingSkeleton';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import type {
@@ -151,11 +151,7 @@ function UnlockedActivityLogScreen() {
         showsVerticalScrollIndicator={false}
       >
         {vm.isLoading ? (
-          <ActivityIndicator
-            color={palette.primary}
-            size="large"
-            style={{ marginTop: 32 }}
-          />
+          <SkeletonListCard rows={6} />
         ) : vm.entries.length === 0 ? (
           <View style={styles.emptyCard}>
             <View style={styles.emptyIcon}>
