@@ -1,0 +1,23 @@
+# Muni dashboard wardrobe
+
+Built-in ImageGen outfit edits used the dashboard reminder sprite as the pose reference.
+
+## layered-purple-dress
+
+Image 1 is the exact Tinipigan Muni dashboard reminder sprite to edit. Create one outfit variant. Replace only the hoodie with the specified outfit. Preserve closed-mouth toothless smile, eye brows and iris positions, head size and tilt, cheek tufts, white Persian fur, tail on the viewer's left, standing feet, exact scale framing and proportions, pink right palm turned upward toward the viewer's right and left bent arm near the hip. Maintain original clean dark plum outlines and crisp flat cel shading. Keep the entire figure and palm within the same canvas margins, one compact full-body character with true transparent alpha. No props, ground shadows, text, scenery, headwear, sticker border or background. Outfit: Layered Purple Dress. Rich violet bodice, small puff sleeves, pale lilac waistband, and three clearly visible overlapping fabric skirt layers in plum, violet, and lavender. Delicate scalloped hems. Keep skirt inside the existing compact leg and tail space, feet fully visible. No flowers or yellow sash.
+
+## denim-jacket
+
+Image 1 is the exact Tinipigan Muni dashboard reminder sprite to edit. Create one outfit variant. Replace only the hoodie with the specified outfit. Preserve closed-mouth toothless smile, eye brows and iris positions, head size and tilt, cheek tufts, white Persian fur, tail on the viewer's left, standing feet, exact scale framing and proportions, pink right palm turned upward toward the viewer's right and left bent arm near the hip. Maintain original clean dark plum outlines and crisp flat cel shading. Keep the entire figure and palm within the same canvas margins, one compact full-body character with true transparent alpha. No props, ground shadows, text, scenery, headwear, sticker border or background. Outfit: Washed light-blue cropped denim trucker jacket over ivory tee, cuffed sleeves, topstitching, two flap pockets and silver buttons.
+
+## cable-knit-sweater
+
+Image 1 is the exact Tinipigan Muni dashboard reminder sprite to edit. Create one outfit variant. Replace only the hoodie with the specified outfit. Preserve closed-mouth toothless smile, eye brows and iris positions, head size and tilt, cheek tufts, white Persian fur, tail on the viewer's left, standing feet, exact scale framing and proportions, pink right palm turned upward toward the viewer's right and left bent arm near the hip. Maintain original clean dark plum outlines and crisp flat cel shading. Keep the entire figure and palm within the same canvas margins, one compact full-body character with true transparent alpha. No props, ground shadows, text, scenery, headwear, sticker border or background. Outfit: Warm cream cable-knit sweater with peach ribbing and three bold raised braided panels, cozy fit.
+
+## plum-blazer
+
+Image 1 is the exact Tinipigan Muni dashboard reminder sprite to edit. Create one outfit variant. Replace only the hoodie with the specified outfit. Preserve closed-mouth toothless smile, eye brows and iris positions, head size and tilt, cheek tufts, white Persian fur, tail on the viewer's left, standing feet, exact scale framing and proportions, pink right palm turned upward toward the viewer's right and left bent arm near the hip. Maintain original clean dark plum outlines and crisp flat cel shading. Keep the entire figure and palm within the same canvas margins, one compact full-body character with true transparent alpha. No props, ground shadows, text, scenery, headwear, sticker border or background. Outfit: Deep plum tailored blazer, single brass button and neat lapels, over a muted lavender shirt with a small lavender printed ribbon-and-bars insignia.
+
+## teal-fleece
+
+Image 1 is the exact Tinipigan Muni dashboard reminder sprite to edit. Create one outfit variant. Replace only the hoodie with the specified outfit. Preserve closed-mouth toothless smile, eye brows and iris positions, head size and tilt, cheek tufts, white Persian fur, tail on the viewer's left, standing feet, exact scale framing and proportions, pink right palm turned upward toward the viewer's right and left bent arm near the hip. Maintain original clean dark plum outlines and crisp flat cel shading. Keep the entire figure and palm within the same canvas margins, one compact full-body character with true transparent alpha. No props, ground shadows, text, scenery, headwear, sticker border or background. Outfit: Muted teal quarter-zip fleece pullover with high stand collar, cream chest color block, clean visible zipper and soft cuffs.
