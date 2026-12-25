@@ -17,8 +17,10 @@ import {
 import { useMuniHomeMessage } from './useMuniHomeMessage';
 import {
   DEFAULT_WORLD_CLOCKS,
-  EXTRA_WORLD_CLOCKS,
+  WORLD_CLOCK_CATALOG,
   formatWorldClockReading,
+  loadWorldClocks,
+  saveWorldClocks,
   type WorldClockCity,
 } from './worldClocks';
 
@@ -44,13 +46,15 @@ export function useDashboard() {
     let isMounted = true;
 
     async function refreshDashboard() {
-      const [latestCounts, latestOverview] = await Promise.all([
+      const [latestCounts, latestOverview, savedClocks] = await Promise.all([
         loadDashboardCounts(),
         loadDashboardOverview(),
+        loadWorldClocks(),
       ]);
       if (isMounted) {
         setCounts(latestCounts);
         setOverview(latestOverview);
+        setClockCities(savedClocks);
       }
     }
 
@@ -73,18 +77,22 @@ export function useDashboard() {
   function addClockCity(city: WorldClockCity) {
     setClockCities((prev) => {
       if (prev.some((c) => c.id === city.id)) return prev;
-      return [...prev, city];
+      const next = [...prev, city];
+      void saveWorldClocks(next);
+      return next;
     });
-    setShowCityPicker(false);
   }
 
   function removeClockCity(cityId: string) {
-    setClockCities((prev) =>
-      prev.filter((c) => c.id !== cityId || c.isLocal)
-    );
+    setClockCities((prev) => {
+      if (prev.length <= 1) return prev;
+      const next = prev.filter((c) => c.id !== cityId);
+      void saveWorldClocks(next);
+      return next;
+    });
   }
 
-  const availableCities = EXTRA_WORLD_CLOCKS.filter(
+  const availableCities = WORLD_CLOCK_CATALOG.filter(
     (extra) => !clockCities.some((c) => c.id === extra.id)
   );
 
