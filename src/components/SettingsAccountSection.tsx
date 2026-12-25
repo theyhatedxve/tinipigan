@@ -1,7 +1,9 @@
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Camera, Check, ShieldCheck, Trash2 } from 'lucide-react-native';
+import { Camera, Check, ImagePlus, ShieldCheck, Trash2 } from 'lucide-react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { usePreferences } from '../context/PreferencesContext';
+import { getMuniScene } from '../logic/mascot/muniLooks';
 import { scaleFontSize } from '../styles/theme';
 
 const AVATAR_COLORS = [
@@ -37,15 +39,37 @@ export function SettingsAccountSection({
   onSaveName,
 }: SettingsAccountSectionProps) {
   const { palette, isDark, preferences, updatePreferences } = usePreferences();
+  const { background } = getMuniScene(
+    preferences.muniLook, preferences.muniBackground, preferences.themeMode,
+  );
   const softBg = isDark ? '#1A1328' : '#F4F0FA';
   const size = (v: number) => scaleFontSize(v, preferences.largeText);
   const liveName = nameDraft.trim() || preferences.displayName;
   const liveInitials = computeInitials(liveName);
+  const nameChanged = (nameDraft.trim() || 'Tinipigan User') !== preferences.displayName;
 
   return (
     <View style={styles.wrap}>
-      {/* Live Profile Hero */}
       <View style={styles.hero}>
+        <Image
+          accessible={false}
+          source={background.image}
+          resizeMode="cover"
+          resizeMethod="resize"
+          style={styles.heroBg}
+        />
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Svg width="100%" height="100%">
+            <Defs>
+              <LinearGradient id="accountHeroFade" x1="0%" x2="0%" y1="0%" y2="100%">
+                <Stop offset="0%" stopColor="#120822" stopOpacity={0.32} />
+                <Stop offset="100%" stopColor="#120822" stopOpacity={0.82} />
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill="url(#accountHeroFade)" />
+          </Svg>
+        </View>
+
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Change profile picture"
@@ -56,88 +80,124 @@ export function SettingsAccountSection({
             {preferences.avatarUri ? (
               <Image source={{ uri: preferences.avatarUri }} style={styles.avatarImg} resizeMode="cover" />
             ) : (
-              <Text style={[styles.initials, { fontSize: size(28) }]}>{liveInitials}</Text>
+              <Text style={[styles.initials, { fontSize: size(30) }]}>{liveInitials}</Text>
             )}
           </View>
           <View style={[styles.cameraBadge, { backgroundColor: '#FFFFFF' }]}>
-            <Camera size={14} color="#2B0D4F" strokeWidth={2.3} />
+            <Camera size={15} color="#170B28" strokeWidth={2.3} />
           </View>
         </Pressable>
 
-        <Text style={[styles.heroName, { fontSize: size(20) }]} numberOfLines={1}>
+        <Text style={[styles.heroName, { fontSize: size(22) }]} numberOfLines={1}>
           {liveName}
         </Text>
 
         <View style={styles.localRow}>
-          <ShieldCheck size={12} color="rgba(255,255,255,0.72)" strokeWidth={2.2} />
+          <ShieldCheck size={13} color="#D8BDFF" strokeWidth={2.2} />
           <Text style={[styles.localText, { fontSize: size(12) }]}>
             Stored only on this device
           </Text>
         </View>
 
-        {preferences.avatarUri ? (
+        <View style={styles.photoActions}>
           <Pressable
             accessibilityRole="button"
-            onPress={onRemovePhoto}
-            style={({ pressed }) => [styles.removeBtn, pressed && styles.pressed]}
+            onPress={onPickPhoto}
+            style={({ pressed }) => [styles.photoBtn, pressed && styles.pressed]}
           >
-            <Trash2 size={12} color="#FDA4AF" strokeWidth={2.2} />
-            <Text style={[styles.removeText, { fontSize: size(12) }]}>Remove photo</Text>
+            <ImagePlus size={13} color="#FFFFFF" strokeWidth={2.2} />
+            <Text style={[styles.photoBtnText, { fontSize: size(12) }]}>
+              {preferences.avatarUri ? 'Change photo' : 'Add photo'}
+            </Text>
           </Pressable>
-        ) : null}
-      </View>
 
-      {/* Avatar Color Swatches */}
-      <View style={styles.section}>
-        <Text style={[styles.eyebrow, { color: palette.muted, fontSize: size(11) }]}>
-          AVATAR COLOR
-        </Text>
-        <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-          <View style={styles.swatchRow}>
-            {AVATAR_COLORS.map((hex) => {
-              const selected = !preferences.avatarUri && preferences.avatarColor === hex;
-              return (
-                <Pressable
-                  key={hex}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Select avatar color ${hex}`}
-                  accessibilityState={{ selected }}
-                  onPress={() => void updatePreferences({ avatarColor: hex, avatarUri: null })}
-                  style={[
-                    styles.swatch,
-                    { backgroundColor: hex },
-                    selected && { borderWidth: 3, borderColor: palette.text },
-                  ]}
-                >
-                  {selected ? <Check size={15} color="#FFFFFF" strokeWidth={2.8} /> : null}
-                </Pressable>
-              );
-            })}
-          </View>
+          {preferences.avatarUri ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={onRemovePhoto}
+              style={({ pressed }) => [styles.removeBtn, pressed && styles.pressed]}
+            >
+              <Trash2 size={13} color="#FDA4AF" strokeWidth={2.2} />
+              <Text style={[styles.removeText, { fontSize: size(12) }]}>Remove</Text>
+            </Pressable>
+          ) : null}
         </View>
       </View>
 
-      {/* Display Name */}
-      <View style={styles.section}>
-        <Text style={[styles.eyebrow, { color: palette.muted, fontSize: size(11) }]}>
-          DISPLAY NAME
-        </Text>
-        <View style={[styles.nameCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-          <TextInput
-            value={nameDraft}
-            onChangeText={onChangeNameDraft}
-            placeholder="Your name"
-            placeholderTextColor={palette.muted}
-            style={[styles.input, { backgroundColor: softBg, color: palette.text, fontSize: size(15) }]}
-            maxLength={40}
-          />
-          <Pressable
-            accessibilityRole="button"
-            onPress={onSaveName}
-            style={({ pressed }) => [styles.saveBtn, { backgroundColor: palette.primary }, pressed && styles.pressed]}
+      <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+        <View style={styles.cardHeader}>
+          <Text style={[styles.cardTitle, { color: palette.text, fontSize: size(15) }]}>
+            Display name
+          </Text>
+          <Text style={[styles.charCount, { color: palette.muted, fontSize: size(11) }]}>
+            {nameDraft.length}/40
+          </Text>
+        </View>
+
+        <TextInput
+          value={nameDraft}
+          onChangeText={onChangeNameDraft}
+          placeholder="Your name"
+          placeholderTextColor={palette.muted}
+          style={[
+            styles.input,
+            { backgroundColor: softBg, borderColor: palette.border, color: palette.text, fontSize: size(15) },
+          ]}
+          maxLength={40}
+        />
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={onSaveName}
+          style={({ pressed }) => [
+            styles.saveBtn,
+            { backgroundColor: nameChanged ? palette.primary : palette.primaryLight },
+            pressed && styles.pressed,
+          ]}
+        >
+          <Text
+            style={[
+              styles.saveText,
+              { color: nameChanged ? palette.primaryText : palette.primary, fontSize: size(14) },
+            ]}
           >
-            <Text style={[styles.saveText, { fontSize: size(14) }]}>Save profile</Text>
-          </Pressable>
+            {nameChanged ? 'Save profile' : 'Saved'}
+          </Text>
+        </Pressable>
+      </View>
+
+      <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+        <View style={styles.colorHeader}>
+          <Text style={[styles.cardTitle, { color: palette.text, fontSize: size(15) }]}>
+            Avatar color
+          </Text>
+          <Text style={[styles.cardHint, { color: palette.muted, fontSize: size(12) }]}>
+            Shown when no profile photo is set
+          </Text>
+        </View>
+
+        <View style={styles.swatchRow}>
+          {AVATAR_COLORS.map((hex) => {
+            const selected = !preferences.avatarUri && preferences.avatarColor === hex;
+            return (
+              <Pressable
+                key={hex}
+                accessibilityRole="button"
+                accessibilityLabel={`Select avatar color ${hex}`}
+                accessibilityState={{ selected }}
+                onPress={() => void updatePreferences({ avatarColor: hex, avatarUri: null })}
+                style={({ pressed }) => [
+                  styles.swatchRing,
+                  { borderColor: selected ? hex : 'transparent' },
+                  pressed && styles.pressed,
+                ]}
+              >
+                <View style={[styles.swatch, { backgroundColor: hex }]}>
+                  {selected ? <Check size={15} color="#FFFFFF" strokeWidth={2.8} /> : null}
+                </View>
+              </Pressable>
+            );
+          })}
         </View>
       </View>
     </View>
@@ -145,45 +205,51 @@ export function SettingsAccountSection({
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 18 },
+  wrap: { gap: 16 },
   hero: {
-    backgroundColor: '#2B0D4F',
-    borderRadius: 22,
-    paddingHorizontal: 20,
-    paddingVertical: 24,
-    alignItems: 'center',
-    gap: 8,
+    backgroundColor: '#170B28', borderRadius: 24, paddingHorizontal: 20,
+    paddingVertical: 24, alignItems: 'center', gap: 7, overflow: 'hidden',
   },
+  heroBg: { ...StyleSheet.absoluteFill, width: undefined, height: undefined, opacity: 0.48 },
   avatarWrap: { marginBottom: 4 },
   avatar: {
-    width: 80, height: 80, borderRadius: 40,
-    alignItems: 'center', justifyContent: 'center',
-    overflow: 'hidden', borderWidth: 3, borderColor: 'rgba(255,255,255,0.2)',
+    width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center',
+    overflow: 'hidden', borderWidth: 3, borderColor: 'rgba(255,255,255,0.28)',
   },
   avatarImg: { width: '100%', height: '100%' },
   initials: { color: '#FFFFFF', fontWeight: '800' },
   cameraBadge: {
-    position: 'absolute', right: -2, bottom: -2,
-    width: 28, height: 28, borderRadius: 14,
+    position: 'absolute', right: -2, bottom: -2, width: 30, height: 30, borderRadius: 15,
     alignItems: 'center', justifyContent: 'center',
   },
   heroName: { color: '#FFFFFF', fontWeight: '800', letterSpacing: -0.3 },
   localRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  localText: { color: 'rgba(255,255,255,0.72)', fontWeight: '500' },
+  localText: { color: '#F4EDFF', fontWeight: '500' },
+  photoActions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  photoBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 13, paddingVertical: 7,
+    borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.18)',
+  },
+  photoBtnText: { color: '#FFFFFF', fontWeight: '700' },
   removeBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 5,
-    marginTop: 4, paddingHorizontal: 12, paddingVertical: 5,
-    borderRadius: 999, backgroundColor: 'rgba(244,63,94,0.18)',
+    flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 7,
+    borderRadius: 999, backgroundColor: 'rgba(244,63,94,0.22)',
   },
   removeText: { color: '#FDA4AF', fontWeight: '700' },
-  section: { gap: 8 },
-  eyebrow: { fontWeight: '700', letterSpacing: 0.7, paddingHorizontal: 2 },
-  card: { borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, padding: 14 },
-  swatchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  swatch: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  nameCard: { borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, padding: 14, gap: 12 },
-  input: { borderRadius: 12, paddingHorizontal: 14, minHeight: 48, fontWeight: '600' },
+  card: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, padding: 16, gap: 12 },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  colorHeader: { gap: 2 },
+  cardTitle: { fontWeight: '800', letterSpacing: -0.2 },
+  cardHint: { fontWeight: '500' },
+  charCount: { fontWeight: '600', fontVariant: ['tabular-nums'] },
+  input: {
+    borderRadius: 14, borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 14, minHeight: 50, fontWeight: '600',
+  },
   saveBtn: { minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  saveText: { color: '#FFFFFF', fontWeight: '800' },
+  saveText: { fontWeight: '800' },
+  swatchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 2 },
+  swatchRing: { padding: 3, borderRadius: 22, borderWidth: 2 },
+  swatch: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.76 },
 });
