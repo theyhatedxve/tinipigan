@@ -1,5 +1,5 @@
 import { ChevronRight, Moon, Sun, X } from 'lucide-react-native';
-import { Image, ImageBackground, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { usePreferences } from '../context/PreferencesContext';
 import { getMuniScene } from '../logic/mascot/muniLooks';
@@ -18,14 +18,14 @@ export function SidebarProfileCard({ onClose, onOpenSettings }: SidebarProfileCa
   const size = (value: number) => scaleFontSize(value, preferences.largeText);
 
   return (
-    <ImageBackground
-      accessible={false}
-      source={background.image}
-      resizeMode="cover"
-      resizeMethod="resize"
-      style={styles.card}
-      imageStyle={styles.background}
-    >
+    <View style={styles.card}>
+      <Image
+        accessible={false}
+        source={background.image}
+        resizeMode="cover"
+        resizeMethod="resize"
+        style={styles.background}
+      />
       <View style={styles.header}>
         <Text style={[styles.brand, { fontSize: size(12) }]}>TINIPIGAN</Text>
         <View style={styles.actions}>
@@ -71,7 +71,7 @@ export function SidebarProfileCard({ onClose, onOpenSettings }: SidebarProfileCa
         </View>
         <ChevronRight size={16} color="rgba(255,255,255,0.85)" />
       </Pressable>
-    </ImageBackground>
+    </View>
   );
 }
 
@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
     margin: 12, borderRadius: 20, padding: 14, gap: 14,
     backgroundColor: '#170B28', overflow: 'hidden',
   },
-  background: { opacity: 0.42 },
+  background: { ...StyleSheet.absoluteFill, width: undefined, height: undefined, opacity: 0.42 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brand: { color: '#F4EDFF', fontWeight: '800', letterSpacing: 1.4 },
   actions: { flexDirection: 'row', gap: 6 },

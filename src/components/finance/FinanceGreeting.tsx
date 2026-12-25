@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Image, ImageBackground, Pressable, StyleSheet, Text, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 import { Shirt } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
@@ -65,12 +65,16 @@ export function FinanceGreeting({
 
   return (
     <View style={styles.card}>
-      <ImageBackground
-        source={background.image}
+      <View
         style={sceneHeader ? undefined : styles.scene}
-        resizeMode="cover"
         onLayout={overlayFooter ? event => setSceneHeight(event.nativeEvent.layout.height) : undefined}
       >
+        <Image
+          accessible={false}
+          source={background.image}
+          resizeMode="cover"
+          style={styles.sceneBg}
+        />
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
           <Svg width="100%" height="100%">
             <Defs>
@@ -123,7 +127,7 @@ export function FinanceGreeting({
           </View>
         </View>
         {overlayFooter && footer}
-      </ImageBackground>
+      </View>
       {!overlayFooter && footer}
     </View>
   );
@@ -133,6 +137,7 @@ const styles = StyleSheet.create({
   // Extend the scenery through the overview's gutters, keeping the controls inset.
   card: { marginHorizontal: -18, overflow: 'hidden', backgroundColor: '#22153D' },
   scene: { paddingTop: 32 },
+  sceneBg: { ...StyleSheet.absoluteFill, width: undefined, height: undefined },
   heading: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, gap: 12 },
   headingBelowHeader: { marginTop: 12 },
   date: { letterSpacing: 1.2, color: '#F4EDFF', fontWeight: '600' },
