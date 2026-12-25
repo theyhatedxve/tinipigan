@@ -1,19 +1,16 @@
 import { useEffect, useState } from 'react';
 import {
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
+  Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Fingerprint } from 'lucide-react-native';
 
 import { AppIcon } from '../components/AppIcon';
+import { PinKeypad } from '../components/PinKeypad';
 import { usePreferences } from '../context/PreferencesContext';
+import { PIN_LENGTH } from '../logic/auth/lockPolicy';
 import { readSecurityQuestions } from '../logic/auth/passwordRecovery';
+import { needsPinMigration } from '../logic/auth/pinMigration';
 import { useUnlockForm } from '../logic/auth/useAuthForms';
 import { getSetupAuthStyles } from '../styles/auth.styles';
 
@@ -27,31 +24,35 @@ export function UnlockScreen() {
   const [showPassword, setShowPassword] = useState(false);
 
   const {
-    biometricEnabled,
-    password,
-    setPassword,
-    isLoading,
-    errorMessage,
-    clearError,
-    handlePasswordUnlock,
-    handleBiometricUnlock,
+    biometricEnabled, password, setPassword, isLoading, errorMessage,
+    clearError, handlePasswordUnlock, handleBiometricUnlock,
   } = useUnlockForm();
 
   type Step = 'checking' | 'setup' | 'resume' | 'unlock' | 'recovery' | 'retry';
   const [step, setStep] = useState<Step>('checking');
+  const [isLegacyPassword, setIsLegacyPassword] = useState(false);
   const [notice, setNotice] = useState('');
   useEffect(() => {
     if (step !== 'checking') return;
     let active = true;
-    readSecurityQuestions()
-      .then(questions => {
-        if (active) setStep(questions.length === 0 ? 'setup' : 'unlock');
+    Promise.all([readSecurityQuestions(), needsPinMigration()])
+      .then(([questions, legacy]) => {
+        if (!active) return;
+        setIsLegacyPassword(legacy);
+        setStep(questions.length === 0 ? 'setup' : 'unlock');
       })
       .catch(() => {
         if (active) setStep('retry');
       });
     return () => { active = false; };
   }, [step]);
+
+  function handlePinInput(next: string) {
+    setPassword(next);
+    if (next.length === PIN_LENGTH) {
+      void handlePasswordUnlock(next);
+    }
+  }
 
   if (step === 'setup' || step === 'recovery') {
     return (
@@ -107,7 +108,9 @@ export function UnlockScreen() {
                     ? 'Could not read your recovery settings.'
                     : step === 'checking'
                       ? 'Checking recovery settings...'
-                      : 'Enter your master password to unlock your private Life OS.'}
+                      : isLegacyPassword
+                        ? 'Unlock once with your current password — next you’ll set a new 6-digit PIN without losing any data.'
+                        : 'Enter your 6-digit PIN to unlock your private Life OS.'}
               </Text>
             </SafeAreaView>
 
@@ -124,31 +127,16 @@ export function UnlockScreen() {
 
               <View style={styles.unlockFormCard}>
                 <View style={styles.unlockProfileBar}>
-                  <View
-                    style={[
-                      styles.unlockAvatar,
-                      { backgroundColor: preferences.avatarColor },
-                    ]}
-                  >
+                  <View style={[styles.unlockAvatar, { backgroundColor: preferences.avatarColor }]}>
                     {preferences.avatarUri ? (
-                      <Image
-                        source={{ uri: preferences.avatarUri }}
-                        style={styles.heroIconImage}
-                        resizeMode="cover"
-                      />
+                      <Image source={{ uri: preferences.avatarUri }} style={styles.heroIconImage} resizeMode="cover" />
                     ) : (
-                      <Text style={styles.unlockAvatarInitials}>
-                        {preferences.avatarInitials}
-                      </Text>
+                      <Text style={styles.unlockAvatarInitials}>{preferences.avatarInitials}</Text>
                     )}
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.unlockProfileName} numberOfLines={1}>
-                      {preferences.displayName}
-                    </Text>
-                    <Text style={styles.unlockProfileHint}>
-                      Encrypted on this device
-                    </Text>
+                    <Text style={styles.unlockProfileName} numberOfLines={1}>{preferences.displayName}</Text>
+                    <Text style={styles.unlockProfileHint}>Encrypted on this device</Text>
                   </View>
                 </View>
 
@@ -163,17 +151,13 @@ export function UnlockScreen() {
                       {step === 'resume' ? 'Resume security setup' : step === 'retry' ? 'Try again' : 'Checking...'}
                     </Text>
                   </Pressable>
-                ) : (
+                ) : isLegacyPassword ? (
                   <>
                     <View>
-                      <Text style={styles.label}>Master password</Text>
+                      <Text style={styles.label}>Current master password</Text>
                       <View style={styles.passwordInputWrap}>
                         <View style={styles.unlockInputLeading}>
-                          <AppIcon
-                            name="key-round"
-                            size={17}
-                            color={palette.muted}
-                          />
+                          <AppIcon name="key-round" size={17} color={palette.muted} />
                         </View>
                         <TextInput
                           accessibilityLabel="Master password"
@@ -191,17 +175,11 @@ export function UnlockScreen() {
                         />
                         <Pressable
                           accessibilityRole="button"
-                          accessibilityLabel={
-                            showPassword ? 'Hide password' : 'Show password'
-                          }
+                          accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
                           onPress={() => setShowPassword((prev) => !prev)}
                           style={styles.eyeToggleBtn}
                         >
-                          <AppIcon
-                            name={showPassword ? 'eye-off' : 'eye'}
-                            size={18}
-                            color={palette.muted}
-                          />
+                          <AppIcon name={showPassword ? 'eye-off' : 'eye'} size={18} color={palette.muted} />
                         </Pressable>
                       </View>
                     </View>
@@ -218,7 +196,7 @@ export function UnlockScreen() {
                       ]}
                     >
                       <Text style={styles.primaryButtonLabel}>
-                        {isLoading ? 'Unlocking…' : 'Unlock'}
+                        {isLoading ? 'Unlocking…' : 'Unlock & Upgrade to PIN'}
                       </Text>
                     </Pressable>
 
@@ -233,7 +211,7 @@ export function UnlockScreen() {
                         setStep('recovery');
                       }}
                     >
-                      <Text style={styles.secondaryChipText}>Forgot master password?</Text>
+                      <Text style={styles.secondaryChipText}>Forgot password?</Text>
                     </Pressable>
 
                     {biometricEnabled ? (
@@ -248,21 +226,47 @@ export function UnlockScreen() {
                           pressed && styles.primaryButtonPressed,
                         ]}
                       >
-                        <AppIcon
-                          name="shield-check"
-                          size={16}
-                          color={palette.primary}
-                        />
-                        <Text
-                          style={[
-                            styles.secondaryChipText,
-                            { color: palette.primary },
-                          ]}
-                        >
+                        <Fingerprint size={17} color={palette.primary} strokeWidth={2.1} />
+                        <Text style={[styles.secondaryChipText, { color: palette.primary }]}>
                           Unlock with Biometrics
                         </Text>
                       </Pressable>
                     ) : null}
+                  </>
+                ) : (
+                  <>
+                    <PinKeypad
+                      value={password}
+                      onChange={handlePinInput}
+                      disabled={isLoading}
+                      hasError={Boolean(errorMessage)}
+                      leftAction={
+                        biometricEnabled ? (
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel="Unlock with Biometrics"
+                            disabled={isLoading}
+                            onPress={() => void handleBiometricUnlock()}
+                            style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
+                          >
+                            <Fingerprint size={24} color={palette.primary} strokeWidth={2.1} />
+                          </Pressable>
+                        ) : undefined
+                      }
+                    />
+
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={isLoading}
+                      style={[styles.secondaryChipBtn, { justifyContent: 'center', minHeight: 44 }]}
+                      onPress={() => {
+                        setPassword('');
+                        clearError();
+                        setStep('recovery');
+                      }}
+                    >
+                      <Text style={styles.secondaryChipText}>Forgot PIN?</Text>
+                    </Pressable>
                   </>
                 )}
               </View>

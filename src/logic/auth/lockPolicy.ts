@@ -1,5 +1,10 @@
-export const MIN_PASSWORD_LENGTH = 8;
+export const PIN_LENGTH = 6;
+export const MIN_PASSWORD_LENGTH = 6;
 export const BACKGROUND_LOCK_TIMEOUT_MS = 60_000;
+
+export function isValidPin(value: string): boolean {
+  return /^\d{6}$/.test(value);
+}
 
 export function shouldLockAfterBackground(
   backgroundedAtMs: number | null,

@@ -65,11 +65,11 @@ export function SetupPasswordScreen() {
   return (
     <OnboardingShell
       step={isProfileStep ? 1 : 2}
-      title={isProfileStep ? (trimmedName ? `Hi, ${trimmedName}` : 'Set up your profile') : 'Secure your vault'}
+      title={isProfileStep ? (trimmedName ? `Hi, ${trimmedName}` : 'Set up your profile') : 'Create your 6-digit PIN'}
       subtitle={
         isProfileStep
           ? 'Personalize your local identity. Everything stays private on this device.'
-          : 'Create a master password to encrypt your vault, notes, tasks, and budget.'
+          : 'Use a 6-digit PIN code to encrypt and quickly unlock your local vault.'
       }
       stageRight={stageRight}
       tip={
@@ -79,8 +79,8 @@ export function SetupPasswordScreen() {
               body: 'Use your first name or nickname—it stays private on this device and you can change your photo or color anytime in Settings.',
             }
           : {
-              title: 'Strong & memorable tip',
-              body: 'Try combining 3 random words with a number (like "mango-river-42"). Easy to remember, hard to guess, and never leaves your phone.',
+              title: 'PIN safety tip',
+              body: 'Avoid easy patterns like 123456 or your birthday. Your 6-digit PIN encrypts everything locally and never leaves your phone.',
             }
       }
       errorMessage={form.errorMessage}
@@ -90,7 +90,7 @@ export function SetupPasswordScreen() {
       footerText={
         isProfileStep
           ? 'Stored locally on this device. No account or cloud sync.'
-          : 'Save your password safely. There is no cloud reset.'
+          : 'Remember your PIN safely. There is no cloud reset.'
       }
     >
       {isProfileStep ? (
@@ -251,7 +251,7 @@ export function SetupPasswordScreen() {
             onPress={form.handleContinueToPassword}
             style={({ pressed }) => [styles.primaryBtn, pressed && styles.primaryBtnPressed]}
           >
-            <Text style={styles.primaryBtnText}>Continue to password</Text>
+            <Text style={styles.primaryBtnText}>Continue to PIN</Text>
             <AppIcon name="chevron-right" size={18} color="#FFFFFF" />
           </Pressable>
         </>

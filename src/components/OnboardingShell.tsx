@@ -22,7 +22,7 @@ import { AppIcon } from './AppIcon';
 
 const STEP_NAMES: Record<1 | 2 | 3, string> = {
   1: 'Profile',
-  2: 'Password',
+  2: 'PIN Code',
   3: 'Recovery',
 };
 

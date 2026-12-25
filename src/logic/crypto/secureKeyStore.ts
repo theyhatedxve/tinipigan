@@ -7,6 +7,7 @@ export type StoredRecovery = (
 ) & { wrappedKey: WrappedKeyEnvelope; answerSalts?: string[] };
 
 export type PasswordEnvelope = WrappedKeyEnvelope & {
+  authKind?: 'pin6';
   recovery?: StoredRecovery;
 };
 

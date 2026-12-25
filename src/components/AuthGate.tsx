@@ -6,11 +6,12 @@ import { StatusBar } from 'expo-status-bar';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { useAuthRedirect } from '../logic/auth/useAuthRedirect';
+import { PinMigrationScreen } from '../screens/PinMigrationScreen';
 import { SplashScreen } from '../screens/SplashScreen';
 import { MascotOverlay } from './MascotOverlay';
 
 export function AuthGate() {
-  const { status, isPrivacyMasked } = useAuth();
+  const { status, isPrivacyMasked, needsPinUpgrade } = useAuth();
   const { isDark, palette, preferences } = usePreferences();
   const [onboardingReady, setOnboardingReady] = useState(false);
   const [onboardingEntering, setOnboardingEntering] = useState(false);
@@ -88,7 +89,8 @@ export function AuthGate() {
           <Stack.Screen name="finance/categories/[categoryId]" options={{ animation: sheetSlide }} />
         </Stack>
       </Animated.View>
-      {status === 'unlocked' && !isPrivacyMasked && !showSplash ? <MascotOverlay /> : null}
+      {status === 'unlocked' && !needsPinUpgrade && !isPrivacyMasked && !showSplash ? <MascotOverlay /> : null}
+      {status === 'unlocked' && needsPinUpgrade && !showSplash ? <PinMigrationScreen /> : null}
       {showSplash ? (
         <SplashScreen
           reduceMotion={preferences.reduceMotion}

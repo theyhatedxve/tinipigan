@@ -40,9 +40,8 @@ let setupPending = false;
 
 export { isBiometricUnlockEnabled };
 
-export function isSessionUnlocked(): boolean {
-  return sessionDbKeyHex !== null;
-}
+export function isSessionUnlocked(): boolean { return sessionDbKeyHex !== null; }
+export function getSessionDbKeyHex(): string | null { return sessionDbKeyHex; }
 
 export async function hasCompletedAuthSetup(): Promise<boolean> {
   const envelope = await loadPasswordEnvelope();
@@ -85,7 +84,7 @@ export async function setupMasterPassword(
       if (envelope.status === 'rejected') throw envelope.reason;
       if (recovery.status === 'rejected') throw recovery.reason;
       if (!recovery.value.ok) return recovery.value;
-      await savePasswordEnvelope({ ...envelope.value, recovery: recovery.value.data });
+      await savePasswordEnvelope({ ...envelope.value, authKind: 'pin6', recovery: recovery.value.data });
       activateEncryptedDatabase(db);
       sessionDbKeyHex = dbKeyHex;
       return ok();
@@ -117,7 +116,7 @@ export async function unlockWithPassword(
     sessionDbKeyHex = dbKeyHex;
     return ok();
   } catch {
-    return fail('Incorrect password.');
+    return fail('Incorrect PIN or password.');
   }
 }
 

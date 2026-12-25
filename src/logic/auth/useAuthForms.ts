@@ -7,6 +7,7 @@ import {
   DEFAULT_APP_PREFERENCES,
   saveAppPreferences,
 } from '../settings/settingsRepository';
+import { isValidPin, PIN_LENGTH } from './lockPolicy';
 import type { SecurityQuestion } from './passwordRecovery';
 import { MIN_PASSWORD_LENGTH } from './authService';
 
@@ -129,13 +130,13 @@ export function useSetupPasswordForm() {
     setConfirmError(null);
     setErrorMessage(null);
 
-    if (password.length < MIN_PASSWORD_LENGTH) {
-      setPasswordError(`Enter at least ${MIN_PASSWORD_LENGTH} characters.`);
+    if (!isValidPin(password)) {
+      setPasswordError(`Enter a ${PIN_LENGTH}-digit PIN code.`);
       return;
     }
 
     if (password !== confirmPassword) {
-      setConfirmError('Passwords don’t match. Re-enter your password.');
+      setConfirmError('PINs don’t match. Re-enter your 6-digit PIN.');
       return;
     }
 
@@ -213,21 +214,23 @@ export function useUnlockForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  async function handlePasswordUnlock() {
+  async function handlePasswordUnlock(overrideValue?: string) {
     if (isLoading) return;
+    const candidate = overrideValue ?? password;
 
-    if (!password) {
-      setErrorMessage('Enter your password to unlock.');
+    if (!candidate) {
+      setErrorMessage('Enter your PIN or password to unlock.');
       return;
     }
 
     setErrorMessage(null);
     setIsLoading(true);
-    const result = await unlockPassword(password);
+    const result = await unlockPassword(candidate);
     setIsLoading(false);
 
     if (!result.ok) {
       setErrorMessage(result.error);
+      setPassword('');
       return;
     }
 
