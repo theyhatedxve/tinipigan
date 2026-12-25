@@ -1,13 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { SidebarProfileCard } from './SidebarProfileCard';
 import { SpacesSearch } from './SpacesSearch';
 import { router, type Href } from 'expo-router';
 import {
+  Animated,
+  Easing,
   Modal,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -47,11 +50,56 @@ export function SidebarDrawer({
   onLockNow,
 }: SidebarDrawerProps) {
   const { palette, isDark, preferences } = usePreferences();
+  const { width } = useWindowDimensions();
+  const drawerWidth = Math.min(Math.round(width * 0.82), 320);
   const softBg = isDark ? '#1A1328' : '#F4F0FA';
   const activeBg = isDark ? '#2A1D42' : '#EFE7FC';
   const size = (v: number) => scaleFontSize(v, preferences.largeText);
 
   const [query, setQuery] = useState<string | null>(null);
+  const [rendered, setRendered] = useState(visible);
+  const [progress] = useState(() => new Animated.Value(visible ? 1 : 0));
+
+  if (visible && !rendered) {
+    setRendered(true);
+  }
+
+  function handleModalShow() {
+    setQuery(null);
+    if (preferences.reduceMotion) {
+      progress.setValue(1);
+      return;
+    }
+    progress.setValue(0);
+    requestAnimationFrame(() => {
+      Animated.spring(progress, {
+        toValue: 1,
+        damping: 26,
+        stiffness: 270,
+        mass: 0.85,
+        useNativeDriver: true,
+      }).start();
+    });
+  }
+
+  useEffect(() => {
+    if (visible || !rendered) return;
+    Animated.timing(progress, {
+      toValue: 0,
+      duration: preferences.reduceMotion ? 0 : 210,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start(({ finished }) => {
+      if (finished) setRendered(false);
+    });
+  }, [preferences.reduceMotion, progress, rendered, visible]);
+
+  const drawerSlide = {
+    width: drawerWidth,
+    transform: [
+      { translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [-drawerWidth, 0] }) },
+    ],
+  };
   const spaceItems: SidebarItem[] = [
     { key: 'dashboard', label: 'Dashboard', icon: 'layout-grid', route: '/(tabs)', active: true },
     { key: 'vault', label: 'Vault', icon: 'key-round', route: '/vault', count: counts.vaultItems },
@@ -127,15 +175,29 @@ export function SidebarDrawer({
   }
 
   return (
-    <Modal onShow={() => setQuery(null)} visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal
+      onShow={handleModalShow}
+      visible={rendered}
+      transparent
+      hardwareAccelerated
+      statusBarTranslucent
+      animationType="none"
+      onRequestClose={onClose}
+    >
       <View style={styles.overlay}>
-        <SafeAreaView
-          style={[
-            styles.drawer,
-            { backgroundColor: palette.surface, borderRightColor: palette.border },
-          ]}
-          edges={['top', 'bottom', 'left']}
+        <Animated.View style={[styles.backdropDim, { opacity: progress }]} pointerEvents="none" />
+        <Animated.View
+          renderToHardwareTextureAndroid
+          shouldRasterizeIOS
+          style={[styles.drawerWrap, drawerSlide]}
         >
+          <SafeAreaView
+            style={[
+              styles.drawer,
+              { backgroundColor: palette.surface, borderRightColor: palette.border },
+            ]}
+            edges={['top', 'bottom', 'left']}
+          >
           <SidebarProfileCard
             onClose={onClose}
             onOpenSettings={() => { onClose(); onOpenSettings(); }}
@@ -190,7 +252,8 @@ export function SidebarDrawer({
               </Text>
             </Pressable>
           </View>
-        </SafeAreaView>
+          </SafeAreaView>
+        </Animated.View>
 
         <Pressable
           accessibilityRole="button"
@@ -204,8 +267,10 @@ export function SidebarDrawer({
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, flexDirection: 'row', backgroundColor: 'rgba(19, 10, 34, 0.45)' },
-  drawer: { width: '82%', maxWidth: 320, borderRightWidth: StyleSheet.hairlineWidth },
+  overlay: { flex: 1, flexDirection: 'row' },
+  backdropDim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(19, 10, 34, 0.48)' },
+  drawerWrap: { height: '100%' },
+  drawer: { flex: 1, borderRightWidth: StyleSheet.hairlineWidth },
   backdrop: { flex: 1 },
   scrollBody: { paddingHorizontal: 12, paddingTop: 4, paddingBottom: 16, gap: 12 },
   section: { gap: 2 },

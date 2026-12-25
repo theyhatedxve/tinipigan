@@ -1,12 +1,12 @@
-import type { ComponentProps } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { Tabs } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
 import { usePreferences } from '../context/PreferencesContext';
-import { getTabIcon, TAB_SCREENS } from '../logic/navigation/tabItems';
+import { TAB_SCREENS } from '../logic/navigation/tabItems';
 import { triggerHaptic } from '../logic/utils/haptics';
 import { getTabsStyles } from '../styles/tabs.styles';
-import { AppIcon } from './AppIcon';
+import { AnimatedNavIcon, type NavIconRoute } from './AnimatedNavIcon';
 
 type TabBarProps = Parameters<
   NonNullable<ComponentProps<typeof Tabs>['tabBar']>
@@ -20,6 +20,7 @@ export function FloatingTabBar({
   insets,
 }: TabBarProps) {
   const { palette, isDark, preferences } = usePreferences();
+  const [tapCounts, setTapCounts] = useState<Record<string, number>>({});
   const styles = getTabsStyles(
     palette,
     preferences.largeText,
@@ -42,6 +43,10 @@ export function FloatingTabBar({
 
           function onPress() {
             triggerHaptic(isHome ? 'medium' : 'selection');
+            setTapCounts((prev) => ({
+              ...prev,
+              [route.name]: (prev[route.name] ?? 0) + 1,
+            }));
             const event = emitter.emit({
               type: 'tabPress',
               target: route.key,
@@ -82,13 +87,15 @@ export function FloatingTabBar({
                             styles.homeCirclePressed,
                         ]}
                       >
-                        <AppIcon
-                          name={getTabIcon(route.name)}
+                        <AnimatedNavIcon
+                          route="index"
                           color={
                             isFocused ? palette.primaryText : palette.primary
                           }
                           size={preferences.largeText ? 26 : 24}
                           strokeWidth={isFocused ? 2.3 : 2}
+                          trigger={tapCounts[route.name] ?? 0}
+                          reduceMotion={preferences.reduceMotion}
                         />
                       </View>
                     </View>
@@ -119,11 +126,13 @@ export function FloatingTabBar({
               ]}
             >
               {isFocused ? <View style={styles.activeDot} /> : null}
-              <AppIcon
-                name={getTabIcon(route.name)}
+              <AnimatedNavIcon
+                route={route.name as NavIconRoute}
                 color={isFocused ? palette.primary : palette.muted}
                 size={preferences.largeText ? 22 : 20}
                 strokeWidth={isFocused ? 2.2 : 1.75}
+                trigger={tapCounts[route.name] ?? 0}
+                reduceMotion={preferences.reduceMotion}
               />
               <Text
                 style={[styles.label, isFocused && styles.labelFocused]}

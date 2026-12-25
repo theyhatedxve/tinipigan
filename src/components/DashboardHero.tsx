@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Menu } from 'lucide-react-native';
 
+import { AnimatedBurgerButton } from './AnimatedBurgerButton';
 import { FinanceGreeting } from './finance/FinanceGreeting';
 import { MuniCustomizer } from './finance/MuniCustomizer';
 import { usePreferences } from '../context/PreferencesContext';
@@ -13,6 +13,7 @@ import { scaleFontSize } from '../styles/theme';
 export type DashboardHeroProps = {
   message: string;
   counts: DashboardCounts;
+  sidebarOpen?: boolean;
   onOpenSidebar: () => void;
   onOpenVault: () => void;
   onOpenNotes: () => void;
@@ -22,6 +23,7 @@ export type DashboardHeroProps = {
 export function DashboardHero({
   message,
   counts,
+  sidebarOpen = false,
   onOpenSidebar,
   onOpenNotes,
   onOpenTasks,
@@ -53,18 +55,7 @@ export function DashboardHero({
       mascotImage={look.image}
       onCustomize={() => { triggerHaptic('light'); setCustomizing(true); }}
       headerAction={
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Open sidebar menu"
-          hitSlop={4}
-          onPress={() => { triggerHaptic('light'); onOpenSidebar(); }}
-          style={({ pressed }) => [
-            styles.menuBtn,
-            pressed && styles.pressed,
-          ]}
-        >
-          <Menu size={20} color="#FFFFFF" strokeWidth={2.1} />
-        </Pressable>
+        <AnimatedBurgerButton open={sidebarOpen} onPress={onOpenSidebar} />
       }
     >
       <View style={[styles.metricsBar, { backgroundColor: tint, borderColor: ink + '40' }]}>
@@ -98,10 +89,6 @@ export function DashboardHero({
 }
 
 const styles = StyleSheet.create({
-  menuBtn: {
-    width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.18)',
-    alignItems: 'center', justifyContent: 'center',
-  },
   metricsBar: { flexDirection: 'row', borderRadius: 16, borderWidth: StyleSheet.hairlineWidth },
   metricCell: { flex: 1, alignItems: 'center', paddingVertical: 12, gap: 2 },
   metricText: {
