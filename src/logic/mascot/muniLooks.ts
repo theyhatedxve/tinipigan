@@ -40,11 +40,11 @@ export const dashboardOutfits: MuniOption[] = [
   { id: 'pinafore', label: 'Pinafore', image: require('../../../assets/Mascot/dashboard-muni-outfits/pinafore.png') },
   { id: 'raincoat', label: 'Raincoat', image: require('../../../assets/Mascot/dashboard-muni-outfits/raincoat.png') },
   { id: 'resort', label: 'Resort', image: require('../../../assets/Mascot/dashboard-muni-outfits/resort.png') },
-  { id: 'cable-knit-sweater', label: 'Cable Knit', image: require('../../../assets/Mascot/outfits-pack2/cable-knit-sweater.png') },
-  { id: 'denim-jacket', label: 'Denim Jacket', image: require('../../../assets/Mascot/outfits-pack2/denim-jacket.png') },
-  { id: 'layered-purple-dress', label: 'Purple Dress', image: require('../../../assets/Mascot/outfits-pack2/layered-purple-dress.png') },
-  { id: 'plum-blazer', label: 'Plum Blazer', image: require('../../../assets/Mascot/outfits-pack2/plum-blazer.png') },
-  { id: 'teal-fleece', label: 'Teal Fleece', image: require('../../../assets/Mascot/outfits-pack2/teal-fleece.png') },
+  { id: 'cable-knit-sweater', label: 'Cable Knit', image: require('../../../assets/Mascot/dashboard-muni-outfits/cable-knit-sweater.png') },
+  { id: 'denim-jacket', label: 'Denim Jacket', image: require('../../../assets/Mascot/dashboard-muni-outfits/denim-jacket.png') },
+  { id: 'layered-purple-dress', label: 'Purple Dress', image: require('../../../assets/Mascot/dashboard-muni-outfits/layered-purple-dress.png') },
+  { id: 'plum-blazer', label: 'Plum Blazer', image: require('../../../assets/Mascot/dashboard-muni-outfits/plum-blazer.png') },
+  { id: 'teal-fleece', label: 'Teal Fleece', image: require('../../../assets/Mascot/dashboard-muni-outfits/teal-fleece.png') },
 ];
 
 export const poses: MuniOption[] = [
