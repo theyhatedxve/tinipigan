@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
@@ -11,8 +12,18 @@ import { MascotOverlay } from './MascotOverlay';
 export function AuthGate() {
   const { status, isPrivacyMasked } = useAuth();
   const { isDark, palette, preferences } = usePreferences();
+  const [onboardingReady, setOnboardingReady] = useState(false);
   const showSplash = useSplashVisibility(status, preferences.reduceMotion);
   useAuthRedirect(status);
+
+  if (status === 'needs_setup' && !onboardingReady) {
+    return (
+      <SplashScreen
+        reduceMotion={preferences.reduceMotion}
+        onContinue={() => setOnboardingReady(true)}
+      />
+    );
+  }
 
   if (showSplash) {
     return <SplashScreen reduceMotion={preferences.reduceMotion} />;
