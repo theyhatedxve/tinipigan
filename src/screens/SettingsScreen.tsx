@@ -6,14 +6,11 @@ import {
   Alert,
   Pressable,
   ScrollView,
-  Share,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppDialog } from '../components/AppDialog';
 import { AppIcon, type AppIconName } from '../components/AppIcon';
 import { SettingsAboutSection } from '../components/SettingsAboutSection';
 import { SettingsAccountSection } from '../components/SettingsAccountSection';
@@ -31,11 +28,6 @@ import {
   GITHUB_REPO_NAME,
   GITHUB_REPO_OWNER,
 } from '../logic/updates/githubUpdater';
-import {
-  exportVaultToCsv,
-  importVaultFromCsv,
-  VAULT_CSV_TEMPLATE,
-} from '../logic/vault/vaultCsv';
 import { getSettingsStyles } from '../styles/settings.styles';
 
 export type SettingsSection =
@@ -66,7 +58,7 @@ const SECTION_META: Record<
   },
   data: {
     title: 'Data',
-    subtitle: 'Encrypted backup, CSV tools, updates, and vault reset.',
+    subtitle: 'Encrypted JSON export, import, and vault reset.',
     icon: 'download',
   },
   about: {
@@ -118,11 +110,6 @@ export function SettingsScreen({ section }: { section?: SettingsSection } = {}) 
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [securityBusy, setSecurityBusy] = useState(false);
-
-  // CSV Import Modal
-  const [csvModalOpen, setCsvModalOpen] = useState(false);
-  const [csvText, setCsvText] = useState('');
-  const [csvBusy, setCsvBusy] = useState(false);
 
   const appVersion = Constants.expoConfig?.version ?? '1.0.0';
   const repoUrl = `https://github.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}`;
@@ -241,41 +228,6 @@ export function SettingsScreen({ section }: { section?: SettingsSection } = {}) 
     setNewPassword('');
     setConfirmPassword('');
     showOk('Master password updated successfully.');
-  }
-
-  async function handleExportCsv() {
-    const res = await exportVaultToCsv();
-    if (!res.ok) {
-      showErr(res.error);
-      return;
-    }
-    await Share.share({
-      title: 'Tinipigan Vault CSV Export',
-      message: res.data,
-    });
-  }
-
-  async function handleShareTemplate() {
-    await Share.share({
-      title: 'Tinipigan CSV Template',
-      message: VAULT_CSV_TEMPLATE,
-    });
-  }
-
-  async function handleImportCsv() {
-    if (csvBusy) return;
-    setCsvBusy(true);
-    const res = await importVaultFromCsv(csvText);
-    setCsvBusy(false);
-    if (!res.ok) {
-      showErr(res.error);
-      return;
-    }
-    setCsvModalOpen(false);
-    setCsvText('');
-    showOk(
-      `Imported ${res.data} ${res.data === 1 ? 'credential' : 'credentials'} into Vault.`
-    );
   }
 
   function confirmResetVault() {
@@ -402,9 +354,6 @@ export function SettingsScreen({ section }: { section?: SettingsSection } = {}) 
         {activeTab === 'data' ? (
           <SettingsDataSection
             onOpenBackupRestore={openBackupRestore}
-            onExportCsv={() => void handleExportCsv()}
-            onShareTemplate={() => void handleShareTemplate()}
-            onOpenImportCsv={() => setCsvModalOpen(true)}
             onResetVault={confirmResetVault}
           />
         ) : null}
@@ -414,36 +363,6 @@ export function SettingsScreen({ section }: { section?: SettingsSection } = {}) 
           <SettingsAboutSection appVersion={appVersion} repoUrl={repoUrl} />
         ) : null}
       </ScrollView>
-
-      {/* CSV Import Pop-Up Sheet */}
-      <AppDialog
-        visible={csvModalOpen}
-        onClose={() => setCsvModalOpen(false)}
-        variant="sheet"
-        title="Import CSV credentials"
-        subtitle="Format: title,username,password,url,notes,tags"
-        footer={
-          <>
-            <Pressable onPress={() => setCsvModalOpen(false)} style={[styles.secondaryBtn, { flex: 1 }]}>
-              <Text style={styles.secondaryBtnText}>Cancel</Text>
-            </Pressable>
-            <Pressable disabled={csvBusy} onPress={() => void handleImportCsv()} style={[styles.primaryBtn, { flex: 1 }]}>
-              <Text style={styles.primaryBtnText}>{csvBusy ? 'Importing...' : 'Import'}</Text>
-            </Pressable>
-          </>
-        }
-      >
-        <View style={{ paddingHorizontal: 18, paddingBottom: 14 }}>
-          <TextInput
-            value={csvText}
-            onChangeText={setCsvText}
-            placeholder={VAULT_CSV_TEMPLATE}
-            placeholderTextColor={palette.muted}
-            multiline
-            style={styles.multilineInput}
-          />
-        </View>
-      </AppDialog>
     </SafeAreaView>
   );
 }

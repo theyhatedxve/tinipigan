@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   ChevronRight,
   Download,
-  FileSpreadsheet,
+  Lock,
   ShieldCheck,
   Trash2,
   Upload,
@@ -13,42 +13,37 @@ import { scaleFontSize } from '../styles/theme';
 
 export type SettingsDataSectionProps = {
   onOpenBackupRestore: () => void;
-  onExportCsv: () => void;
-  onShareTemplate: () => void;
-  onOpenImportCsv: () => void;
   onResetVault: () => void;
 };
 
 export function SettingsDataSection({
   onOpenBackupRestore,
-  onExportCsv,
-  onShareTemplate,
-  onOpenImportCsv,
   onResetVault,
 }: SettingsDataSectionProps) {
   const { palette, isDark, preferences } = usePreferences();
   const softBg = isDark ? '#1A1328' : '#F4F0FA';
-  const warnBg = isDark ? '#3B2D12' : '#FEF3C7';
-  const warnFg = isDark ? '#FBBF24' : '#B45309';
   const errBg = isDark ? '#351420' : '#FEECEC';
   const errFg = isDark ? '#FB7185' : '#BE123C';
   const size = (v: number) => scaleFontSize(v, preferences.largeText);
 
-  const csvRows = [
-    { key: 'export', title: 'Export CSV', sub: 'Readable plain-text export', onPress: onExportCsv },
-    { key: 'import', title: 'Import CSV', sub: 'Add credentials from a file', onPress: onOpenImportCsv },
-    { key: 'template', title: 'Share template', sub: 'Sample columns for import', onPress: onShareTemplate },
+  const jsonRows = [
+    {
+      key: 'export',
+      title: 'Export Encrypted JSON',
+      sub: 'Save a .json file with a separate export password',
+      Icon: Download,
+    },
+    {
+      key: 'import',
+      title: 'Import Encrypted JSON',
+      sub: 'Decrypt & restore a .json file with its export password',
+      Icon: Upload,
+    },
   ];
-
-  function renderCsvIcon(key: string) {
-    if (key === 'export') return <Download size={17} color={palette.primary} strokeWidth={2.1} />;
-    if (key === 'import') return <Upload size={17} color={palette.primary} strokeWidth={2.1} />;
-    return <FileSpreadsheet size={17} color={palette.primary} strokeWidth={2.1} />;
-  }
 
   return (
     <View style={styles.wrap}>
-      {/* Primary Focal Point: Encrypted Backup */}
+      {/* Primary Focal Point: Encrypted JSON Backup */}
       <View style={styles.backupHero}>
         <View style={styles.heroTop}>
           <View style={styles.heroIcon}>
@@ -56,10 +51,10 @@ export function SettingsDataSection({
           </View>
           <View style={styles.heroCopy}>
             <Text style={[styles.heroTitle, { fontSize: size(16) }]}>
-              Encrypted backup
+              Encrypted JSON backup
             </Text>
             <Text style={[styles.heroSub, { fontSize: size(12) }]}>
-              One protected file for moving or restoring your vault
+              AES-256-GCM protected .json file for moving or restoring your vault
             </Text>
           </View>
         </View>
@@ -68,36 +63,36 @@ export function SettingsDataSection({
           onPress={onOpenBackupRestore}
           style={({ pressed }) => [styles.heroBtn, pressed && styles.pressed]}
         >
-          <Download size={16} color="#2B0D4F" strokeWidth={2.3} />
+          <Lock size={16} color="#2B0D4F" strokeWidth={2.3} />
           <Text style={[styles.heroBtnText, { fontSize: size(14) }]}>
-            Export / Import backup
+            Open Encrypted Export / Import
           </Text>
         </Pressable>
       </View>
 
-      {/* CSV Tools */}
+      {/* Encrypted JSON Actions */}
       <View style={styles.section}>
         <Text style={[styles.eyebrow, { color: palette.muted, fontSize: size(11) }]}>
-          CSV FILES
+          ENCRYPTED JSON FILE
         </Text>
         <View style={[styles.group, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-          {csvRows.map((row, idx) => (
-            <View key={row.key}>
+          {jsonRows.map(({ key, title, sub, Icon }, idx) => (
+            <View key={key}>
               {idx > 0 ? <View style={[styles.divider, { borderTopColor: palette.border }]} /> : null}
               <Pressable
                 accessibilityRole="button"
-                onPress={row.onPress}
+                onPress={onOpenBackupRestore}
                 style={({ pressed }) => [styles.row, pressed && styles.pressed]}
               >
                 <View style={[styles.iconBox, { backgroundColor: softBg }]}>
-                  {renderCsvIcon(row.key)}
+                  <Icon size={17} color={palette.primary} strokeWidth={2.1} />
                 </View>
                 <View style={styles.rowMeta}>
                   <Text style={[styles.rowTitle, { color: palette.text, fontSize: size(14) }]}>
-                    {row.title}
+                    {title}
                   </Text>
                   <Text style={[styles.rowSub, { color: palette.muted, fontSize: size(12) }]}>
-                    {row.sub}
+                    {sub}
                   </Text>
                 </View>
                 <ChevronRight size={16} color={palette.muted} />
@@ -105,9 +100,9 @@ export function SettingsDataSection({
             </View>
           ))}
         </View>
-        <View style={[styles.notice, { backgroundColor: warnBg }]}>
-          <Text style={[styles.noticeText, { color: warnFg, fontSize: size(12) }]}>
-            CSV files are unencrypted—anyone with the file can read saved passwords.
+        <View style={[styles.notice, { backgroundColor: palette.primaryLight }]}>
+          <Text style={[styles.noticeText, { color: palette.primary, fontSize: size(12) }]}>
+            Exports are always encrypted as .json with a password separate from your master password — nobody else can decode or import the file.
           </Text>
         </View>
       </View>

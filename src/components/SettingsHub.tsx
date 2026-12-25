@@ -55,7 +55,7 @@ export function SettingsHub({ appVersion, onLockNow }: SettingsHubProps) {
     {
       key: 'data',
       title: 'Data & backups',
-      sub: 'Encrypted backup & CSV tools',
+      sub: 'Encrypted JSON export & import',
       bg: isDark ? '#172554' : '#EFF6FF',
       color: isDark ? '#60A5FA' : '#2563EB',
       route: '/settings/data' as const,
