@@ -3,6 +3,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { usePreferences } from '../context/PreferencesContext';
 import { getMuniScene } from '../logic/mascot/muniLooks';
+import { useLocalWeather } from '../logic/weather/useLocalWeather';
 import { scaleFontSize } from '../styles/theme';
 
 type SidebarProfileCardProps = {
@@ -12,8 +13,9 @@ type SidebarProfileCardProps = {
 
 export function SidebarProfileCard({ onClose, onOpenSettings }: SidebarProfileCardProps) {
   const { isDark, preferences, setThemeMode } = usePreferences();
+  const { atmosphere } = useLocalWeather();
   const { background } = getMuniScene(
-    preferences.muniLook, preferences.muniBackground, preferences.themeMode,
+    preferences.muniLook, preferences.muniBackground, atmosphere,
   );
   const size = (value: number) => scaleFontSize(value, preferences.largeText);
 

@@ -4,6 +4,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { usePreferences } from '../context/PreferencesContext';
 import { getMuniScene } from '../logic/mascot/muniLooks';
+import { useLocalWeather } from '../logic/weather/useLocalWeather';
 import { scaleFontSize } from '../styles/theme';
 
 const AVATAR_COLORS = [
@@ -39,8 +40,9 @@ export function SettingsAccountSection({
   onSaveName,
 }: SettingsAccountSectionProps) {
   const { palette, isDark, preferences, updatePreferences } = usePreferences();
+  const { atmosphere } = useLocalWeather();
   const { background } = getMuniScene(
-    preferences.muniLook, preferences.muniBackground, preferences.themeMode,
+    preferences.muniLook, preferences.muniBackground, atmosphere,
   );
   const softBg = isDark ? '#1A1328' : '#F4F0FA';
   const size = (v: number) => scaleFontSize(v, preferences.largeText);

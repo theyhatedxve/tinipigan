@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { Image, Pressable, StyleSheet, Text, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Animated, Image, Pressable, StyleSheet, Text, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 import { Shirt } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
@@ -7,6 +7,7 @@ import { usePreferences } from '../../context/PreferencesContext';
 import { muniDayPeriod } from '../../logic/dashboard/muniHomeMessages';
 import { MASCOT_CONFIG } from '../../logic/mascot/mascotConfig';
 import { getMuniScene } from '../../logic/mascot/muniLooks';
+import { useLocalWeather } from '../../logic/weather/useLocalWeather';
 import { scaleFontSize } from '../../styles/theme';
 
 export const GREETING_TOP = '#09070F';
@@ -20,17 +21,38 @@ type Props = {
   headerAction?: ReactNode;
   sceneHeader?: ReactNode;
   mascotImage?: ImageSourcePropType;
+  hideMascot?: boolean;
   onCustomize?: () => void;
 };
 
 export function FinanceGreeting({
   message, children, headerAction, onCustomize, overlayFooter, footerContentStyle, sceneHeader,
-  mascotImage,
+  mascotImage, hideMascot = false,
 }: Props) {
   const { preferences } = usePreferences();
+  const { atmosphere } = useLocalWeather();
   const [sceneHeight, setSceneHeight] = useState(0);
+  const [mascotOpacity] = useState(() => new Animated.Value(hideMascot ? 0 : 1));
+  const [mascotScale] = useState(() => new Animated.Value(hideMascot ? 0.9 : 1));
+
+  useEffect(() => {
+    if (hideMascot) {
+      mascotOpacity.setValue(0);
+      mascotScale.setValue(0.9);
+      return;
+    }
+    if (preferences.reduceMotion) {
+      mascotOpacity.setValue(1);
+      mascotScale.setValue(1);
+      return;
+    }
+    Animated.parallel([
+      Animated.timing(mascotOpacity, { toValue: 1, duration: 220, useNativeDriver: true }),
+      Animated.spring(mascotScale, { toValue: 1, damping: 14, stiffness: 220, useNativeDriver: true }),
+    ]).start();
+  }, [hideMascot, mascotOpacity, mascotScale, preferences.reduceMotion]);
   const { look, background } = getMuniScene(
-    preferences.muniLook, preferences.muniBackground, preferences.themeMode,
+    preferences.muniLook, preferences.muniBackground, atmosphere,
   );
   const font = (value: number) => scaleFontSize(value, preferences.largeText);
   const topShade = sceneHeader ? '#27123D' : GREETING_TOP;
@@ -103,20 +125,29 @@ export function FinanceGreeting({
           </View>
         </View>
         <View style={styles.row}>
-          {onCustomize ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Customize Muni"
-              accessibilityHint="Choose an outfit or background"
-              onPress={onCustomize}
-              style={({ pressed }) => [styles.mascot, styles.homeMascot, pressed && { opacity: 0.8 }]}
-            >
-              {mascot}
-              <View style={styles.edit}><Shirt size={15} color="#301852" /></View>
-            </Pressable>
-          ) : (
-            <View style={styles.mascot}>{mascot}</View>
-          )}
+          <Animated.View
+            pointerEvents={hideMascot ? 'none' : 'auto'}
+            style={[
+              styles.mascot,
+              onCustomize && styles.homeMascot,
+              { opacity: mascotOpacity, transform: [{ scale: mascotScale }] },
+            ]}
+          >
+            {onCustomize ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Customize Muni"
+                accessibilityHint="Choose an outfit or background"
+                onPress={onCustomize}
+                style={({ pressed }) => [styles.mascotFill, pressed && { opacity: 0.8 }]}
+              >
+                {mascot}
+                <View style={styles.edit}><Shirt size={15} color="#301852" /></View>
+              </Pressable>
+            ) : (
+              mascot
+            )}
+          </Animated.View>
           <View style={styles.bubble}>
             <Text style={{ color: '#D8BDFF', fontSize: font(13), fontWeight: '700' }}>
               {MASCOT_CONFIG.name}
@@ -146,6 +177,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingRight: 18, marginTop: 14, gap: 6 },
   mascot: { width: '36%', maxWidth: 176, aspectRatio: 1, alignSelf: 'flex-end' },
   homeMascot: { width: '40%', maxWidth: 186, alignSelf: 'center' },
+  mascotFill: { width: '100%', height: '100%' },
   image: { width: '100%', height: '100%' },
   homeImage: { transform: [{ scale: 1.1 }] },
   edit: {

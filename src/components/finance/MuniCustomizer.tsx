@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { ChevronLeft, ImageIcon, Moon, RotateCcw, Shirt, Sun } from 'lucide-react-native';
+import { ChevronLeft, CloudRain, ImageIcon, Moon, RotateCcw, Shirt, Sun, Sunset } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
@@ -11,27 +11,34 @@ import {
 } from '../../logic/mascot/muniLooks';
 import { DEFAULT_APP_PREFERENCES, saveAppPreferences } from '../../logic/settings/settingsRepository';
 import { triggerHaptic } from '../../logic/utils/haptics';
-import { radius, scaleFontSize, spacing, type ThemeMode } from '../../styles/theme';
+import type { SceneAtmosphere } from '../../logic/weather/localWeather';
+import { useLocalWeather } from '../../logic/weather/useLocalWeather';
+import { radius, scaleFontSize, spacing } from '../../styles/theme';
 
 type TabKey = 'outfits' | 'scenes';
+const PREVIEW_MODES: { id: SceneAtmosphere; label: string; Icon: typeof Sun }[] = [
+  { id: 'day', label: 'Preview daytime', Icon: Sun },
+  { id: 'sunset', label: 'Preview sunset', Icon: Sunset },
+  { id: 'night', label: 'Preview nighttime', Icon: Moon },
+  { id: 'rainy', label: 'Preview rainy', Icon: CloudRain },
+];
 
 export function MuniCustomizer({ onClose }: { onClose: () => void }) {
   const insets = useSafeAreaInsets();
   const { preferences, palette, isDark, reloadPreferences } = usePreferences();
+  const { atmosphere } = useLocalWeather();
   const [lookId, setLookId] = useState(preferences.muniLook);
   const [backgroundId, setBackgroundId] = useState(preferences.muniBackground);
-  const [previewMode, setPreviewMode] = useState<ThemeMode>(preferences.themeMode);
+  const [previewMode, setPreviewMode] = useState<SceneAtmosphere>(atmosphere);
   const [tab, setTab] = useState<TabKey>('outfits');
   const [sceneCategory, setSceneCategory] = useState<'All' | BackgroundCategory>('All');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-
   const scenes = getMuniBackgrounds(previewMode);
   const { look, background } = getDashboardMuniScene(lookId, backgroundId, previewMode);
-  const saved = getDashboardMuniScene(preferences.muniLook, preferences.muniBackground, preferences.themeMode);
+  const saved = getDashboardMuniScene(preferences.muniLook, preferences.muniBackground, atmosphere);
   const dirty = look.id !== saved.look.id || background.id !== saved.background.id;
   const isDefault = look.id === DEFAULT_DASHBOARD_MUNI_LOOK && background.id === DEFAULT_APP_PREFERENCES.muniBackground;
-
   const choosingScene = tab === 'scenes';
   const filteredScenes = sceneCategory === 'All' ? scenes : scenes.filter((s) => s.category === sceneCategory);
   const options = choosingScene ? filteredScenes : dashboardOutfits;
@@ -45,7 +52,7 @@ export function MuniCustomizer({ onClose }: { onClose: () => void }) {
     triggerHaptic('warning');
     setLookId(DEFAULT_DASHBOARD_MUNI_LOOK);
     setBackgroundId(DEFAULT_APP_PREFERENCES.muniBackground);
-    setPreviewMode(preferences.themeMode);
+    setPreviewMode(atmosphere);
     setError('');
   }
 
@@ -62,12 +69,8 @@ export function MuniCustomizer({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Modal visible animationType={preferences.reduceMotion ? 'none' : 'slide'}
-      onRequestClose={() => { if (!saving) onClose(); }}>
-      <View style={[
-        styles.page,
-        { backgroundColor: palette.background, paddingTop: Math.max(insets.top, spacing.sm) },
-      ]}>
+    <Modal visible animationType={preferences.reduceMotion ? 'none' : 'slide'} onRequestClose={() => { if (!saving) onClose(); }}>
+      <View style={[styles.page, { backgroundColor: palette.background, paddingTop: Math.max(insets.top, spacing.sm) }]}>
         <View style={styles.container}>
           <View style={styles.header}>
             <Pressable accessibilityRole="button" accessibilityLabel="Cancel customization"
@@ -82,14 +85,13 @@ export function MuniCustomizer({ onClose }: { onClose: () => void }) {
 
           <View style={styles.controlsRow}>
             <View style={[styles.modePill, { backgroundColor: dockBg, borderColor: palette.border }]}>
-              {(['light', 'dark'] as const).map((mode) => {
-                const active = previewMode === mode;
-                const Icon = mode === 'light' ? Sun : Moon;
+              {PREVIEW_MODES.map(({ id, label, Icon }) => {
+                const active = previewMode === id;
                 return (
-                  <Pressable key={mode} accessibilityRole="button"
-                    accessibilityLabel={mode === 'light' ? 'Preview daytime background' : 'Preview nighttime background'}
+                  <Pressable key={id} accessibilityRole="button"
+                    accessibilityLabel={label}
                     accessibilityState={{ selected: active }}
-                    onPress={() => { triggerHaptic('selection'); setPreviewMode(mode); }}
+                    onPress={() => { triggerHaptic('selection'); setPreviewMode(id); }}
                     style={[styles.modeBtn, active && { backgroundColor: activePillBg }]}>
                     <Icon size={17} color={active ? palette.primary : palette.muted} strokeWidth={2.1} />
                   </Pressable>

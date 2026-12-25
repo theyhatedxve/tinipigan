@@ -13,6 +13,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { usePreferences } from '../context/PreferencesContext';
 import { getMuniScene } from '../logic/mascot/muniLooks';
+import { useLocalWeather } from '../logic/weather/useLocalWeather';
 import { scaleFontSize } from '../styles/theme';
 import { AppUpdateCard } from './AppUpdateCard';
 
@@ -23,8 +24,9 @@ export type SettingsHubProps = {
 
 export function SettingsHub({ appVersion, onLockNow }: SettingsHubProps) {
   const { palette, isDark, preferences } = usePreferences();
+  const { atmosphere } = useLocalWeather();
   const { background } = getMuniScene(
-    preferences.muniLook, preferences.muniBackground, preferences.themeMode,
+    preferences.muniLook, preferences.muniBackground, atmosphere,
   );
   const size = (v: number) => scaleFontSize(v, preferences.largeText);
 
