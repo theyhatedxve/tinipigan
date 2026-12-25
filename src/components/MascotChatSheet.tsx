@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import {
   Animated,
   Dimensions,
@@ -40,7 +40,8 @@ type MascotChatSheetProps = {
 };
 
 const screenHeight = Dimensions.get('window').height;
-const dismissDistance = screenHeight * 0.6;
+const dismissDistance = 110;
+const dismissVelocity = 0.65;
 
 export function MascotChatSheet({
   visible,
@@ -60,38 +61,54 @@ export function MascotChatSheet({
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [sheetOffset] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    if (visible) {
+      sheetOffset.setValue(0);
+    }
+  }, [sheetOffset, visible]);
+
+  const snapBack = useCallback(() => {
+    Animated.spring(sheetOffset, {
+      toValue: 0,
+      damping: 24,
+      stiffness: 280,
+      mass: 0.82,
+      useNativeDriver: true,
+      isInteraction: false,
+    }).start();
+  }, [sheetOffset]);
+
   const dragResponder = useMemo(
-    () => PanResponder.create({
-      onMoveShouldSetPanResponderCapture: (_, gesture) =>
-        gesture.dy > 8 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
-      onMoveShouldSetPanResponder: (_, gesture) => gesture.dy > 8 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
-      onPanResponderGrant: () => sheetOffset.stopAnimation(),
-      onPanResponderMove: (_, gesture) => sheetOffset.setValue(Math.max(0, gesture.dy)),
-      onPanResponderRelease: (_, gesture) => {
-        if (gesture.dy > dismissDistance) {
-          if (preferences.reduceMotion) {
-            onClose();
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => false,
+        onMoveShouldSetPanResponderCapture: (_, g) =>
+          Math.abs(g.dy) > 4 && Math.abs(g.dy) > Math.abs(g.dx),
+        onMoveShouldSetPanResponder: (_, g) =>
+          Math.abs(g.dy) > 4 && Math.abs(g.dy) > Math.abs(g.dx),
+        onPanResponderGrant: () => sheetOffset.stopAnimation(),
+        onPanResponderMove: (_, g) =>
+          sheetOffset.setValue(g.dy < 0 ? g.dy * 0.16 : g.dy),
+        onPanResponderRelease: (_, g) => {
+          if (g.dy > dismissDistance || g.vy > dismissVelocity) {
+            if (preferences.reduceMotion) {
+              onClose();
+              return;
+            }
+            Animated.timing(sheetOffset, {
+              toValue: screenHeight,
+              duration: 200,
+              useNativeDriver: true,
+              isInteraction: false,
+            }).start(onClose);
             return;
           }
-          Animated.timing(sheetOffset, {
-            toValue: screenHeight,
-            duration: 220,
-            useNativeDriver: true,
-            isInteraction: false,
-          }).start(onClose);
-          return;
-        }
-        Animated.spring(sheetOffset, {
-          toValue: 0,
-          damping: 22,
-          stiffness: 260,
-          mass: 0.8,
-          useNativeDriver: true,
-          isInteraction: false,
-        }).start();
-      },
-    }),
-    [onClose, preferences.reduceMotion, sheetOffset],
+          snapBack();
+        },
+        onPanResponderTerminate: snapBack,
+      }),
+    [onClose, preferences.reduceMotion, sheetOffset, snapBack],
   );
 
   const hasConversation = messages.some((m) => m.role === 'user');
@@ -126,46 +143,35 @@ export function MascotChatSheet({
       >
         <Pressable style={{ flex: 1 }} onPress={onClose} />
         <Animated.View
-          {...dragResponder.panHandlers}
           style={[styles.sheet, { transform: [{ translateY: sheetOffset }] }]}
         >
-          <Animated.View
-            accessibilityRole="adjustable"
-            accessibilityLabel="Chat sheet handle"
-            accessibilityHint="Drag down to close the Muni chat"
-            style={styles.handleWrap}
-          >
-            <View style={styles.handle} />
-          </Animated.View>
-
-          <View style={styles.header}>
-            <View style={styles.headerLeft}>
-              <Text style={styles.headerTitle}>{MASCOT_CONFIG.name}</Text>
-              <View style={styles.statusPill}>
-                <Text style={styles.statusPillText}>
-                  {MASCOT_CONFIG.statusLabel}
-                </Text>
-              </View>
+          <View collapsable={false} {...dragResponder.panHandlers}>
+            <View
+              accessibilityRole="adjustable"
+              accessibilityLabel="Chat sheet handle"
+              accessibilityHint="Drag down to close the Muni chat"
+              style={styles.handleWrap}
+            >
+              <View style={styles.handle} />
             </View>
-            <View style={styles.headerActions}>
-              {hasConversation ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Clear chat"
-                  onPress={onClear}
-                  style={styles.iconBtn}
-                >
-                  <AppIcon name="trash" size={16} color={palette.muted} />
+
+            <View style={styles.header}>
+              <View style={styles.headerLeft}>
+                <Text style={styles.headerTitle}>{MASCOT_CONFIG.name}</Text>
+                <View style={styles.statusPill}>
+                  <Text style={styles.statusPillText}>{MASCOT_CONFIG.statusLabel}</Text>
+                </View>
+              </View>
+              <View style={styles.headerActions}>
+                {hasConversation ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel="Clear chat" onPress={onClear} style={styles.iconBtn}>
+                    <AppIcon name="trash" size={16} color={palette.muted} />
+                  </Pressable>
+                ) : null}
+                <Pressable accessibilityRole="button" accessibilityLabel="Close assistant" onPress={onClose} style={styles.iconBtn}>
+                  <AppIcon name="x" size={18} color={palette.text} />
                 </Pressable>
-              ) : null}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Close assistant"
-                onPress={onClose}
-                style={styles.iconBtn}
-              >
-                <AppIcon name="x" size={18} color={palette.text} />
-              </Pressable>
+              </View>
             </View>
           </View>
 
