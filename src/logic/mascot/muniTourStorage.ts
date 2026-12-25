@@ -8,14 +8,22 @@ export type MuniTourStep = {
   body: string;
 };
 
-export function poseForSpeechChar(char: string, prevPose: number): number {
+/**
+ * Maps a character to one of the 12 talking-pose indices:
+ * 0: 01-closed, 1: 02-soft-open, 2: 03-ah, 3: 04-eh, 4: 05-ee, 5: 06-oh, 6: 07-oo,
+ * 7: closed-mouth, 8: ah, 9: ee, 10: oh, 11: oo.
+ */
+export function poseForSpeechChar(char: string, prevPose: number, charIndex = 0): number {
   const c = char.toLowerCase();
-  if (!c || /[\s.,!?—:;]/.test(c) || c === 'm' || c === 'b' || c === 'p') return 0;
-  if (c === 'a') return 1;
-  if (c === 'e' || c === 'i' || c === 'y') return 2;
-  if (c === 'o') return 3;
-  if (c === 'u' || c === 'w') return 4;
-  return prevPose === 0 ? 1 : prevPose;
+  const alt = Math.floor(charIndex / 14) % 2 === 1;
+  if (!c || /[.!?]/.test(c)) return 7;
+  if (/[\s,—:;]/.test(c) || c === 'm' || c === 'b' || c === 'p') return 0;
+  if (c === 'a') return alt ? 8 : 2;
+  if (c === 'e' || c === 'h') return 3;
+  if (c === 'i' || c === 'y') return alt ? 9 : 4;
+  if (c === 'o') return alt ? 10 : 5;
+  if (c === 'u' || c === 'w') return alt ? 11 : 6;
+  return prevPose === 0 || prevPose === 7 ? 1 : 1;
 }
 
 export function delayForSpeechChar(char: string): number {

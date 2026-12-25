@@ -1,21 +1,25 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Animated, Easing, Image, Modal, Pressable, StyleSheet, Text,
   useWindowDimensions, View, type ImageSourcePropType,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 
 import { usePreferences } from '../context/PreferencesContext';
-import {
-  delayForSpeechChar,
-  getMuniTourSteps,
-  poseForSpeechChar,
-} from '../logic/mascot/muniTourStorage';
+import { getMuniTourSteps } from '../logic/mascot/muniTourStorage';
+import { useMuniTalkingSpeech } from '../logic/mascot/useMuniTalkingSpeech';
 import { triggerHaptic } from '../logic/utils/haptics';
 import { scaleFontSize } from '../styles/theme';
 
 const TALKING_POSES: readonly ImageSourcePropType[] = [
+  require('../../assets/Mascot/talking-poses/01-closed.png'),
+  require('../../assets/Mascot/talking-poses/02-soft-open.png'),
+  require('../../assets/Mascot/talking-poses/03-ah.png'),
+  require('../../assets/Mascot/talking-poses/04-eh.png'),
+  require('../../assets/Mascot/talking-poses/05-ee.png'),
+  require('../../assets/Mascot/talking-poses/06-oh.png'),
+  require('../../assets/Mascot/talking-poses/07-oo.png'),
   require('../../assets/Mascot/talking-poses/closed-mouth.png'),
   require('../../assets/Mascot/talking-poses/ah.png'),
   require('../../assets/Mascot/talking-poses/ee.png'),
@@ -35,20 +39,20 @@ export function MuniWelcomeTour({ visible, onFinish }: Props) {
   const steps = useMemo(() => getMuniTourSteps(preferences.displayName), [preferences.displayName]);
 
   const [stepIndex, setStepIndex] = useState(0);
-  const [shownChars, setShownChars] = useState(0);
-  const [poseIdx, setPoseIdx] = useState(0);
   const [flyingBack, setFlyingBack] = useState(false);
-  const skipTypingRef = useRef(false);
-
   const [backdrop] = useState(() => new Animated.Value(0));
   const [cardAnim] = useState(() => new Animated.Value(0));
-  const [bob] = useState(() => new Animated.Value(0));
   const [fly] = useState(() => new Animated.Value(0));
-  const current = steps[stepIndex] ?? steps[0];
-  const isSpeaking = visible && !flyingBack && shownChars < current.body.length;
-  const size = (v: number) => scaleFontSize(v, preferences.largeText);
 
-  // Fade in stage when modal opens.
+  const current = steps[stepIndex] ?? steps[0];
+  const size = (v: number) => scaleFontSize(v, preferences.largeText);
+  const speech = useMuniTalkingSpeech({
+    body: current.body,
+    active: visible && !flyingBack,
+    stepKey: stepIndex,
+    reduceMotion: preferences.reduceMotion,
+  });
+
   useEffect(() => {
     if (!visible) return;
     backdrop.setValue(0);
@@ -65,71 +69,6 @@ export function MuniWelcomeTour({ visible, onFinish }: Props) {
     ]).start();
   }, [backdrop, cardAnim, fly, preferences.reduceMotion, visible]);
 
-  // Gentle floating bob while Muni is centered.
-  useEffect(() => {
-    if (!visible || flyingBack || preferences.reduceMotion) {
-      bob.setValue(0);
-      return;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(bob, { toValue: -6, duration: 1600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(bob, { toValue: 0, duration: 1600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [bob, flyingBack, preferences.reduceMotion, visible]);
-
-  // Natural-pace speech reveal with syllable/phoneme-synced mouth poses.
-  useEffect(() => {
-    if (!visible || flyingBack) return;
-    if (preferences.reduceMotion) {
-      const t = setTimeout(() => { setShownChars(current.body.length); setPoseIdx(0); }, 0);
-      return () => clearTimeout(t);
-    }
-
-    let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    let index = 0;
-    let lastPose = 0;
-    let lastPoseSwitch = 0;
-    skipTypingRef.current = false;
-
-    function tick() {
-      if (cancelled || skipTypingRef.current) return;
-      if (index >= current.body.length) {
-        setPoseIdx(0);
-        return;
-      }
-      const ch = current.body[index];
-      index += 1;
-      setShownChars(index);
-
-      const nextPose = poseForSpeechChar(ch, lastPose);
-      const now = Date.now();
-      const isPause = nextPose === 0 && /[\s.,!?—]/.test(ch);
-      if (nextPose !== lastPose && (isPause || now - lastPoseSwitch >= 150)) {
-        lastPose = nextPose;
-        lastPoseSwitch = now;
-        setPoseIdx(nextPose);
-      }
-
-      timer = setTimeout(tick, delayForSpeechChar(ch));
-    }
-
-    timer = setTimeout(() => {
-      setShownChars(0);
-      setPoseIdx(0);
-      tick();
-    }, 120);
-
-    return () => {
-      cancelled = true;
-      if (timer) clearTimeout(timer);
-    };
-  }, [current.body, flyingBack, preferences.reduceMotion, stepIndex, visible]);
-
   function finishWithFlyBack() {
     if (flyingBack) return;
     triggerHaptic('success');
@@ -138,7 +77,7 @@ export function MuniWelcomeTour({ visible, onFinish }: Props) {
       return;
     }
     setFlyingBack(true);
-    setPoseIdx(0);
+    speech.settleNeutral();
     Animated.parallel([
       Animated.timing(cardAnim, { toValue: 0, duration: 240, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
       Animated.timing(backdrop, { toValue: 0, duration: 540, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
@@ -149,15 +88,9 @@ export function MuniWelcomeTour({ visible, onFinish }: Props) {
     });
   }
 
-  function completeCurrentLine() {
-    skipTypingRef.current = true;
-    setShownChars(current.body.length);
-    setPoseIdx(0);
-  }
-
   function handleNext() {
-    if (isSpeaking) {
-      completeCurrentLine();
+    if (speech.isSpeaking) {
+      speech.completeLine();
       return;
     }
     if (stepIndex < steps.length - 1) {
@@ -174,16 +107,19 @@ export function MuniWelcomeTour({ visible, onFinish }: Props) {
     setStepIndex((idx) => idx - 1);
   }
 
-  // Approximate target offset from center of screen to the Muni hero spot at the top-left.
   const targetX = -(width * 0.29);
   const targetY = -(height * 0.5) + insets.top + 178;
 
   const muniTransform = {
-    opacity: fly.interpolate({ inputRange: [0, 0.82, 1], outputRange: [1, 1, 0] }),
+    opacity: fly.interpolate({ inputRange: [0, 0.86, 1], outputRange: [1, 1, 0] }),
     transform: [
       { translateX: fly.interpolate({ inputRange: [0, 1], outputRange: [0, targetX] }) },
-      { translateY: Animated.add(bob, fly.interpolate({ inputRange: [0, 1], outputRange: [0, targetY] })) },
-      { scale: fly.interpolate({ inputRange: [0, 1], outputRange: [1, 0.72] }) },
+      { translateY: Animated.add(speech.talkLift, fly.interpolate({ inputRange: [0, 1], outputRange: [0, targetY] })) },
+      { rotate: speech.talkTilt.interpolate({ inputRange: [-1, 1], outputRange: ['-2.5deg', '2.5deg'] }) },
+      { scale: Animated.multiply(
+        speech.talkPulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.02] }),
+        fly.interpolate({ inputRange: [0, 1], outputRange: [1, 0.58] }),
+      ) },
     ],
   };
 
@@ -201,7 +137,6 @@ export function MuniWelcomeTour({ visible, onFinish }: Props) {
 
         <View style={styles.centerStage}>
           <Animated.View style={[styles.mascotBox, muniTransform]}>
-            <View style={[styles.glow, { backgroundColor: palette.primary }]} />
             {TALKING_POSES.map((pose, idx) => (
               <Image
                 key={idx}
@@ -210,7 +145,7 @@ export function MuniWelcomeTour({ visible, onFinish }: Props) {
                 resizeMode="contain"
                 resizeMethod="resize"
                 fadeDuration={0}
-                style={[styles.poseFrame, idx !== poseIdx && styles.hidden]}
+                style={[styles.poseFrame, idx !== speech.poseIdx && styles.hidden]}
               />
             ))}
           </Animated.View>
@@ -218,7 +153,6 @@ export function MuniWelcomeTour({ visible, onFinish }: Props) {
           <Animated.View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }, cardStyle]}>
             <View style={styles.cardTop}>
               <View style={[styles.badge, { backgroundColor: palette.primaryLight }]}>
-                <Sparkles size={12} color={palette.primary} strokeWidth={2.3} />
                 <Text style={[styles.badgeText, { color: palette.primary, fontSize: size(10) }]}>{current.badge}</Text>
               </View>
               <Pressable accessibilityRole="button" onPress={finishWithFlyBack} hitSlop={8}>
@@ -226,10 +160,10 @@ export function MuniWelcomeTour({ visible, onFinish }: Props) {
               </Pressable>
             </View>
 
-            <Pressable onPress={() => isSpeaking && completeCurrentLine()}>
+            <Pressable onPress={() => speech.isSpeaking && speech.completeLine()}>
               <Text style={[styles.title, { color: palette.text, fontSize: size(18) }]}>{current.title}</Text>
               <Text style={[styles.body, { color: isDark ? '#D5CBE6' : '#4E4360', fontSize: size(14) }]}>
-                {current.body.slice(0, shownChars)}
+                {current.body.slice(0, speech.shownChars)}
               </Text>
             </Pressable>
 
@@ -270,9 +204,8 @@ export function MuniWelcomeTour({ visible, onFinish }: Props) {
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 22 },
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(14, 8, 28, 0.78)' },
-  centerStage: { width: '100%', maxWidth: 380, alignItems: 'center', gap: 10 },
-  mascotBox: { width: 210, height: 210, alignItems: 'center', justifyContent: 'center' },
-  glow: { position: 'absolute', width: 156, height: 156, borderRadius: 78, opacity: 0.24 },
+  centerStage: { width: '100%', maxWidth: 380, alignItems: 'center', gap: 6 },
+  mascotBox: { width: 268, height: 268, alignItems: 'center', justifyContent: 'center' },
   poseFrame: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
   hidden: { opacity: 0 },
   card: { width: '100%', borderRadius: 24, borderWidth: StyleSheet.hairlineWidth, padding: 18, gap: 10, elevation: 14 },

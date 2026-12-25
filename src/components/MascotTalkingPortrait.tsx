@@ -5,26 +5,18 @@ import { usePreferences } from '../context/PreferencesContext';
 import { radius, scaleFontSize, spacing, typography } from '../styles/theme';
 
 const greetings = [
-  {
-    pose: require('../../assets/Mascot/talking-poses/closed-mouth.png'),
-    quote: 'I’m listening. What’s on your mind?',
-  },
-  {
-    pose: require('../../assets/Mascot/talking-poses/ah.png'),
-    quote: 'Small steps count. What shall we tackle first?',
-  },
-  {
-    pose: require('../../assets/Mascot/talking-poses/ee.png'),
-    quote: 'I can help you check your budget.',
-  },
-  {
-    pose: require('../../assets/Mascot/talking-poses/oh.png'),
-    quote: 'Want to see what’s on your schedule?',
-  },
-  {
-    pose: require('../../assets/Mascot/talking-poses/oo.png'),
-    quote: 'One thing at a time. What’s on your list?',
-  },
+  { pose: require('../../assets/Mascot/talking-poses/01-closed.png'), quote: 'I’m listening. What’s on your mind?' },
+  { pose: require('../../assets/Mascot/talking-poses/02-soft-open.png'), quote: 'Ready whenever you want to log or check something.' },
+  { pose: require('../../assets/Mascot/talking-poses/03-ah.png'), quote: 'Small steps count. What shall we tackle first?' },
+  { pose: require('../../assets/Mascot/talking-poses/04-eh.png'), quote: 'Everything stays private and encrypted on your device.' },
+  { pose: require('../../assets/Mascot/talking-poses/05-ee.png'), quote: 'I can help you check your budget.' },
+  { pose: require('../../assets/Mascot/talking-poses/06-oh.png'), quote: 'Want to see what’s on your schedule?' },
+  { pose: require('../../assets/Mascot/talking-poses/07-oo.png'), quote: 'One thing at a time. What’s on your list?' },
+  { pose: require('../../assets/Mascot/talking-poses/closed-mouth.png'), quote: 'Ask about your wallets, tasks, or medicine anytime.' },
+  { pose: require('../../assets/Mascot/talking-poses/ah.png'), quote: 'Need a quick spending check before buying?' },
+  { pose: require('../../assets/Mascot/talking-poses/ee.png'), quote: 'Let’s keep your day calm and organized.' },
+  { pose: require('../../assets/Mascot/talking-poses/oh.png'), quote: 'Checking today’s reminders for you!' },
+  { pose: require('../../assets/Mascot/talking-poses/oo.png'), quote: 'You’ve got this—just tell me what to track.' },
 ];
 const GREETING_DURATION_MS = 10_000;
 
