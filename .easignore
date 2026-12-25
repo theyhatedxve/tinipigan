@@ -1,0 +1,33 @@
+# Dependencies & build caches
+node_modules/
+.expo/
+dist/
+web-build/
+*.tsbuildinfo
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.DS_Store
+
+# Generated native folders (EAS runs prebuild in the cloud)
+/ios
+/android
+/modules/tinipigan-kdf/android/.gradle/
+/modules/tinipigan-kdf/android/build/
+
+# Non-mobile workspace folders
+/desktop/
+/docs/
+/assets/redesign-screen/
+/.git/
+/.github/
+/.agents/
+
+# Local secrets & keys
+.env*.local
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem

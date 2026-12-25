@@ -2,6 +2,7 @@
   "expo": {
     "name": "Tinipigan",
     "slug": "tinipigan",
+    "owner": "tinipigan",
     "scheme": "tinipigan",
     "version": "2.5.0",
     "orientation": "portrait",
