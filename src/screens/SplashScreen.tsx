@@ -5,6 +5,7 @@ import { Pointer } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SplashAmbientBackdrop } from '../components/SplashAmbientBackdrop';
+import { SplashRibbonCurtain } from '../components/SplashRibbonCurtain';
 import { TinipiganSplashLogo } from '../components/TinipiganSplashLogo';
 import { triggerHaptic } from '../logic/utils/haptics';
 import { SPLASH_BACKGROUND } from '../styles/splash.styles';
@@ -43,8 +44,7 @@ export function SplashScreen({
   const [taglineReveal] = useState(() => new Animated.Value(skipAnim ? 1 : 0));
   const [promptReveal] = useState(() => new Animated.Value(skipAnim ? 1 : 0));
   const [pulse] = useState(() => new Animated.Value(1));
-  const [logoZoom] = useState(() => new Animated.Value(1));
-  const [logoTilt] = useState(() => new Animated.Value(0));
+  const [ribbonUntie] = useState(() => new Animated.Value(0));
   const [stageOpacity] = useState(() => new Animated.Value(1));
   const [leaving, setLeaving] = useState(false);
 
@@ -130,21 +130,33 @@ export function SplashScreen({
     };
   }, [interactive, introDone, promptReveal, pulse, skipAnim]);
 
+  // Returning user: Option B2 Double-Helix Bloom — coil wind-up, radial 3-bar pop-out, and twin petal-spiral screen fill.
   useEffect(() => {
     if (!onIntroFinish || interactive || asOverlay || !introDone || !readyToExit) return;
     if (reduceMotion) {
       onIntroFinish();
       return;
     }
+    let revealTimer: ReturnType<typeof setTimeout> | null = null;
     const timer = setTimeout(() => {
-      Animated.parallel([
-        Animated.timing(logoZoom, { toValue: 1.12, duration: 320, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-        Animated.timing(stageOpacity, { toValue: 0, duration: 320, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      Animated.sequence([
+        Animated.parallel([
+          Animated.timing(taglineReveal, { toValue: 0, duration: 220, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+          Animated.timing(brandReveal, { toValue: 0, duration: 240, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+        ]),
+        Animated.timing(ribbonUntie, { toValue: 1, duration: 1280, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
+        Animated.timing(stageOpacity, { toValue: 0, duration: 420, easing: Easing.out(Easing.quad), useNativeDriver: true }),
       ]).start(() => onIntroFinish());
-    }, 380);
-    return () => clearTimeout(timer);
-  }, [asOverlay, interactive, introDone, logoZoom, onIntroFinish, readyToExit, reduceMotion, stageOpacity]);
 
+      revealTimer = setTimeout(() => { onStartExit?.(); }, 1440);
+    }, 260);
+    return () => {
+      clearTimeout(timer);
+      if (revealTimer) clearTimeout(revealTimer);
+    };
+  }, [asOverlay, brandReveal, interactive, introDone, onIntroFinish, onStartExit, readyToExit, reduceMotion, ribbonUntie, stageOpacity, taglineReveal]);
+
+  // New user: waits for Tap anywhere to continue, then runs the same Option B2 Double-Helix Bloom into Onboarding.
   function handleContinue() {
     if (!onContinue || leaving) return;
     triggerHaptic('medium');
@@ -155,48 +167,17 @@ export function SplashScreen({
     setLeaving(true);
     const easeIn = Easing.in(Easing.cubic);
 
-    // 1. Staggered text outro (prompt -> tagline -> brand)
-    Animated.stagger(100, [
-      Animated.timing(promptReveal, { toValue: 0, duration: 220, easing: easeIn, useNativeDriver: true }),
-      Animated.timing(taglineReveal, { toValue: 0, duration: 240, easing: easeIn, useNativeDriver: true }),
-      Animated.timing(brandReveal, { toValue: 0, duration: 260, easing: easeIn, useNativeDriver: true }),
+    Animated.stagger(90, [
+      Animated.timing(promptReveal, { toValue: 0, duration: 200, easing: easeIn, useNativeDriver: true }),
+      Animated.timing(taglineReveal, { toValue: 0, duration: 220, easing: easeIn, useNativeDriver: true }),
+      Animated.timing(brandReveal, { toValue: 0, duration: 240, easing: easeIn, useNativeDriver: true }),
     ]).start(() => {
-      // 2. Anticipation dip, then the Tinipigan logo expands to fill the screen into Onboarding
       Animated.sequence([
-        Animated.timing(logoZoom, {
-          toValue: 0.84,
-          duration: 140,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.parallel([
-          Animated.timing(logoZoom, {
-            toValue: 18,
-            duration: 680,
-            easing: Easing.in(Easing.cubic),
-            useNativeDriver: true,
-          }),
-          Animated.timing(logoTilt, {
-            toValue: 1,
-            duration: 680,
-            easing: Easing.in(Easing.quad),
-            useNativeDriver: true,
-          }),
-          Animated.sequence([
-            Animated.delay(300),
-            Animated.timing(stageOpacity, {
-              toValue: 0,
-              duration: 380,
-              easing: Easing.out(Easing.quad),
-              useNativeDriver: true,
-            }),
-          ]),
-        ]),
+        Animated.timing(ribbonUntie, { toValue: 1, duration: 1280, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
+        Animated.timing(stageOpacity, { toValue: 0, duration: 420, easing: Easing.out(Easing.quad), useNativeDriver: true }),
       ]).start(() => onContinue());
 
-      setTimeout(() => {
-        onStartExit?.();
-      }, 360);
+      setTimeout(() => { onStartExit?.(); }, 1200);
     });
   }
 
@@ -213,27 +194,20 @@ export function SplashScreen({
       <StatusBar style="light" />
 
       <SplashAmbientBackdrop reduceMotion={skipAnim} opacity={glowOpacity} />
+      {!skipAnim ? <SplashRibbonCurtain progress={ribbonUntie} /> : null}
 
       <View style={styles.center}>
-        <Animated.View
-          style={{
-            transform: [
-              { scale: logoZoom },
-              { rotate: logoTilt.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-8deg'] }) },
-            ],
-          }}
-        >
-          <TinipiganSplashLogo
-            size={162}
-            upperRibbon={upperRibbon}
-            bar1={bar1}
-            bar2={bar2}
-            bar3={bar3}
-            lowerRibbon={lowerRibbon}
-            ringBurst={ringBurst}
-            floatAnim={floatAnim}
-          />
-        </Animated.View>
+        <TinipiganSplashLogo
+          size={162}
+          upperRibbon={upperRibbon}
+          bar1={bar1}
+          bar2={bar2}
+          bar3={bar3}
+          lowerRibbon={lowerRibbon}
+          ringBurst={ringBurst}
+          floatAnim={floatAnim}
+          ribbonUntie={skipAnim ? undefined : ribbonUntie}
+        />
 
         <View style={styles.wordmarkWrap}>
           <Animated.Text style={[styles.brand, softFadeStyle(brandReveal, 12)]}>TINIPIGAN</Animated.Text>

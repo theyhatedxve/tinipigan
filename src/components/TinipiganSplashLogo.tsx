@@ -12,6 +12,7 @@ export type TinipiganSplashLogoProps = {
   lowerRibbon: Animated.Value;
   ringBurst: Animated.Value;
   floatAnim: Animated.Value;
+  ribbonUntie?: Animated.Value;
 };
 
 // Renders the exact 5 vector layers from assets/SVG Logo/Tinipigan-Splash-Logo.svg with orbital ribbon unfurl and rising bars.
@@ -24,27 +25,70 @@ export function TinipiganSplashLogo({
   lowerRibbon,
   ringBurst,
   floatAnim,
+  ribbonUntie,
 }: TinipiganSplashLogoProps) {
-  const barStyle = (val: Animated.Value, shift: number) => [
-    StyleSheet.absoluteFill,
-    {
-      opacity: val,
-      transform: [
-        { translateY: val.interpolate({ inputRange: [0, 1], outputRange: [shift, 0] }) },
-        { scaleY: val.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] }) },
-      ],
-    },
-  ];
+  const barStyle = (val: Animated.Value, shift: number, index: number) => {
+    const start = 0.12 + index * 0.05;
+    const peak = start + 0.14;
+    const end = start + 0.34;
+    const popX = index === 0 ? -28 : index === 2 ? 28 : 0;
+    const popTilt = index === 0 ? '-14deg' : index === 2 ? '14deg' : '0deg';
+
+    const popTransforms = ribbonUntie
+      ? [
+          { translateX: ribbonUntie.interpolate({ inputRange: [0, start, peak, end, 1], outputRange: [0, 0, popX * 0.55, popX, popX], extrapolate: 'clamp' }) },
+          { translateY: ribbonUntie.interpolate({ inputRange: [0, start, peak, end, 1], outputRange: [0, 0, -28, -82, -82], extrapolate: 'clamp' }) },
+          { rotate: ribbonUntie.interpolate({ inputRange: [0, start, peak, end, 1], outputRange: ['0deg', '0deg', popTilt, popTilt, popTilt], extrapolate: 'clamp' }) },
+          { scale: ribbonUntie.interpolate({ inputRange: [0, start, peak, end, 1], outputRange: [1, 1, 1.24, 0.35, 0.35], extrapolate: 'clamp' }) },
+        ]
+      : [];
+
+    const barFade = ribbonUntie
+      ? ribbonUntie.interpolate({ inputRange: [0, peak, end, 1], outputRange: [1, 1, 0, 0], extrapolate: 'clamp' })
+      : 1;
+
+    return [
+      StyleSheet.absoluteFill,
+      {
+        opacity: ribbonUntie ? Animated.multiply(val, barFade) : val,
+        transform: [
+          { translateY: val.interpolate({ inputRange: [0, 1], outputRange: [shift, 0] }) },
+          { scaleY: val.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] }) },
+          ...popTransforms,
+        ],
+      },
+    ];
+  };
+
+  // Option B2: Brief tight coil wind-up (0 -> 0.2), then bloom outward into the double-helix spiral.
+  const upperUntieTransforms = ribbonUntie
+    ? [
+        { rotate: ribbonUntie.interpolate({ inputRange: [0, 0.2, 0.58, 1], outputRange: ['0deg', '-20deg', '58deg', '110deg'], extrapolate: 'clamp' }) },
+        { scale: ribbonUntie.interpolate({ inputRange: [0, 0.2, 0.58, 1], outputRange: [1, 0.86, 1.45, 1.9], extrapolate: 'clamp' }) },
+      ]
+    : [];
+
+  const lowerUntieTransforms = ribbonUntie
+    ? [
+        { rotate: ribbonUntie.interpolate({ inputRange: [0, 0.2, 0.58, 1], outputRange: ['0deg', '-20deg', '58deg', '110deg'], extrapolate: 'clamp' }) },
+        { scale: ribbonUntie.interpolate({ inputRange: [0, 0.2, 0.58, 1], outputRange: [1, 0.86, 1.45, 1.9], extrapolate: 'clamp' }) },
+      ]
+    : [];
+
+  const ribbonOpacity = ribbonUntie
+    ? ribbonUntie.interpolate({ inputRange: [0, 0.28, 0.52, 1], outputRange: [1, 0.85, 0, 0], extrapolate: 'clamp' })
+    : 1;
 
   const upperStyle = [
     StyleSheet.absoluteFill,
     {
-      opacity: upperRibbon,
+      opacity: ribbonUntie ? Animated.multiply(upperRibbon, ribbonOpacity) : upperRibbon,
       transform: [
         { translateX: upperRibbon.interpolate({ inputRange: [0, 1], outputRange: [44, 0] }) },
         { translateY: upperRibbon.interpolate({ inputRange: [0, 1], outputRange: [-30, 0] }) },
         { rotate: upperRibbon.interpolate({ inputRange: [0, 1], outputRange: ['14deg', '0deg'] }) },
         { scale: upperRibbon.interpolate({ inputRange: [0, 1], outputRange: [0.74, 1] }) },
+        ...upperUntieTransforms,
       ],
     },
   ];
@@ -52,12 +96,13 @@ export function TinipiganSplashLogo({
   const lowerStyle = [
     StyleSheet.absoluteFill,
     {
-      opacity: lowerRibbon,
+      opacity: ribbonUntie ? Animated.multiply(lowerRibbon, ribbonOpacity) : lowerRibbon,
       transform: [
         { translateX: lowerRibbon.interpolate({ inputRange: [0, 1], outputRange: [-44, 0] }) },
         { translateY: lowerRibbon.interpolate({ inputRange: [0, 1], outputRange: [30, 0] }) },
         { rotate: lowerRibbon.interpolate({ inputRange: [0, 1], outputRange: ['-14deg', '0deg'] }) },
         { scale: lowerRibbon.interpolate({ inputRange: [0, 1], outputRange: [0.74, 1] }) },
+        ...lowerUntieTransforms,
       ],
     },
   ];
@@ -128,8 +173,8 @@ export function TinipiganSplashLogo({
           { id: 'b1', val: bar1, shift: 34, d: 'M418 908V709C418 673 448 654 489 654H521C551 654 567 672 567 703V873Z' },
           { id: 'b2', val: bar2, shift: 44, d: 'M592 867V626C592 589 618 569 660 569H686C715 569 733 587 733 620V825Z' },
           { id: 'b3', val: bar3, shift: 54, d: 'M757 825V547C757 509 785 485 829 485H849C881 485 898 503 898 536V756Z' },
-        ].map((bar) => (
-          <Animated.View key={bar.id} style={barStyle(bar.val, bar.shift)}>
+        ].map((bar, idx) => (
+          <Animated.View key={bar.id} style={barStyle(bar.val, bar.shift, idx)}>
             <Svg width={size} height={size} viewBox={VIEW_BOX}>
               <Defs>
                 <LinearGradient id={`bar_${bar.id}`} x1="0.27" y1="0.01" x2="0.67" y2="1">
