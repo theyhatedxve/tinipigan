@@ -2,9 +2,6 @@ import { useState } from 'react';
 import { router } from 'expo-router';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -13,6 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppDialog } from '../components/AppDialog';
 import { AppIcon } from '../components/AppIcon';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
@@ -296,219 +294,119 @@ function UnlockedRecurringScreen() {
         </View>
       </ScrollView>
 
-      {/* New Recurring Expense Pop-Up Modal */}
-      <Modal
+      {/* New Recurring Expense Sheet */}
+      <AppDialog
         visible={newRuleOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setNewRuleOpen(false)}
-      >
-        <KeyboardAvoidingView
-          style={styles.modalBackdrop}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <View style={styles.modalCard}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>New recurring bill</Text>
-              <Pressable onPress={() => setNewRuleOpen(false)}>
-                <AppIcon name="x" size={18} color={palette.muted} />
-              </Pressable>
-            </View>
-
-            <ScrollView
-              contentContainerStyle={styles.modalBody}
-              keyboardShouldPersistTaps="handled"
+        onClose={() => setNewRuleOpen(false)}
+        variant="sheet"
+        title="New recurring bill"
+        maxHeightPct="90%"
+        footer={
+          <>
+            <Pressable onPress={() => setNewRuleOpen(false)} style={({ pressed }) => [styles.btnSecondary, pressed && styles.pressed]}>
+              <Text style={styles.btnSecondaryText}>Cancel</Text>
+            </Pressable>
+            <Pressable
+              disabled={recurring.busy || !recurring.walletId || !recurring.categoryId || !recurring.name.trim()}
+              onPress={() => void handleSaveRule()}
+              style={({ pressed }) => [
+                styles.btnPrimary,
+                pressed && styles.pressed,
+                (recurring.busy || !recurring.walletId || !recurring.categoryId || !recurring.name.trim()) && styles.disabled,
+              ]}
             >
-              <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>Bill name</Text>
-                <TextInput
-                  value={recurring.name}
-                  onChangeText={recurring.setName}
-                  placeholder="e.g. Internet, Rent, Spotify"
-                  placeholderTextColor={palette.muted}
-                  style={styles.input}
-                  maxLength={120}
-                />
+              <Text style={styles.btnPrimaryText}>Save rule</Text>
+            </Pressable>
+          </>
+        }
+      >
+        <ScrollView contentContainerStyle={[styles.modalBody, { paddingHorizontal: 18, paddingBottom: 14 }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <View style={styles.fieldGroup}>
+            <Text style={styles.fieldLabel}>Bill name</Text>
+            <TextInput value={recurring.name} onChangeText={recurring.setName} placeholder="e.g. Internet, Rent, Spotify"
+              placeholderTextColor={palette.muted} style={styles.input} maxLength={120} />
+          </View>
+
+          <View style={styles.fieldGroup}>
+            <Text style={styles.fieldLabel}>Wallet</Text>
+            {recurring.wallets.length === 0 ? (
+              <Text style={styles.rowMeta}>Add a wallet in Finance Tools first.</Text>
+            ) : (
+              <View style={styles.chipRow}>
+                {recurring.wallets.map((w) => {
+                  const active = recurring.walletId === w.id;
+                  return (
+                    <Pressable key={w.id} onPress={() => recurring.setWalletId(w.id)} style={[styles.chip, active && styles.chipActive]}>
+                      <Text style={[styles.chipText, active && styles.chipTextActive]}>{w.name}</Text>
+                    </Pressable>
+                  );
+                })}
               </View>
+            )}
+          </View>
 
-              <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>Wallet</Text>
-                {recurring.wallets.length === 0 ? (
-                  <Text style={styles.rowMeta}>
-                    Add a wallet in Finance Tools first.
-                  </Text>
-                ) : (
-                  <View style={styles.chipRow}>
-                    {recurring.wallets.map((w) => {
-                      const active = recurring.walletId === w.id;
-                      return (
-                        <Pressable
-                          key={w.id}
-                          onPress={() => recurring.setWalletId(w.id)}
-                          style={[styles.chip, active && styles.chipActive]}
-                        >
-                          <Text
-                            style={[
-                              styles.chipText,
-                              active && styles.chipTextActive,
-                            ]}
-                          >
-                            {w.name}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                )}
+          <View style={styles.fieldGroup}>
+            <Text style={styles.fieldLabel}>Expense category</Text>
+            {recurring.categories.length === 0 ? (
+              <Text style={styles.rowMeta}>Add an expense category in Finance Tools first.</Text>
+            ) : (
+              <View style={styles.chipRow}>
+                {recurring.categories.map((c) => {
+                  const active = recurring.categoryId === c.id;
+                  return (
+                    <Pressable key={c.id} onPress={() => recurring.setCategoryId(c.id)} style={[styles.chip, active && styles.chipActive]}>
+                      <Text style={[styles.chipText, active && styles.chipTextActive]}>{c.name}</Text>
+                    </Pressable>
+                  );
+                })}
               </View>
+            )}
+          </View>
 
-              <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>Expense category</Text>
-                {recurring.categories.length === 0 ? (
-                  <Text style={styles.rowMeta}>
-                    Add an expense category in Finance Tools first.
-                  </Text>
-                ) : (
-                  <View style={styles.chipRow}>
-                    {recurring.categories.map((c) => {
-                      const active = recurring.categoryId === c.id;
-                      return (
-                        <Pressable
-                          key={c.id}
-                          onPress={() => recurring.setCategoryId(c.id)}
-                          style={[styles.chip, active && styles.chipActive]}
-                        >
-                          <Text
-                            style={[
-                              styles.chipText,
-                              active && styles.chipTextActive,
-                            ]}
-                          >
-                            {c.name}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                )}
+          {selectedWallet && matchingEnvelopes.length > 0 ? (
+            <View style={styles.fieldGroup}>
+              <Text style={styles.fieldLabel}>Envelope (optional)</Text>
+              <View style={styles.chipRow}>
+                {[{ id: '', name: 'None' }, ...matchingEnvelopes].map((e) => {
+                  const active = recurring.envelopeId === e.id;
+                  return (
+                    <Pressable key={e.id || 'none'} onPress={() => recurring.setEnvelopeId(e.id)} style={[styles.chip, active && styles.chipActive]}>
+                      <Text style={[styles.chipText, active && styles.chipTextActive]}>{e.name}</Text>
+                    </Pressable>
+                  );
+                })}
               </View>
+            </View>
+          ) : null}
 
-              {selectedWallet && matchingEnvelopes.length > 0 ? (
-                <View style={styles.fieldGroup}>
-                  <Text style={styles.fieldLabel}>Envelope (optional)</Text>
-                  <View style={styles.chipRow}>
-                    {[{ id: '', name: 'None' }, ...matchingEnvelopes].map(
-                      (e) => {
-                        const active = recurring.envelopeId === e.id;
-                        return (
-                          <Pressable
-                            key={e.id || 'none'}
-                            onPress={() => recurring.setEnvelopeId(e.id)}
-                            style={[styles.chip, active && styles.chipActive]}
-                          >
-                            <Text
-                              style={[
-                                styles.chipText,
-                                active && styles.chipTextActive,
-                              ]}
-                            >
-                              {e.name}
-                            </Text>
-                          </Pressable>
-                        );
-                      }
-                    )}
-                  </View>
-                </View>
-              ) : null}
-
-              <View style={styles.kpiRow}>
-                <View style={[styles.fieldGroup, { flex: 1 }]}>
-                  <Text style={styles.fieldLabel}>
-                    Amount ({selectedWallet?.currencyCode ?? 'PHP'})
-                  </Text>
-                  <TextInput
-                    value={recurring.amount}
-                    onChangeText={recurring.setAmount}
-                    placeholder="0.00"
-                    placeholderTextColor={palette.muted}
-                    keyboardType="decimal-pad"
-                    style={styles.input}
-                  />
-                </View>
-                <View style={[styles.fieldGroup, { flex: 1 }]}>
-                  <Text style={styles.fieldLabel}>First due date</Text>
-                  <TextInput
-                    value={recurring.firstDueDate}
-                    onChangeText={recurring.setFirstDueDate}
-                    placeholder="2026-12-02"
-                    placeholderTextColor={palette.muted}
-                    maxLength={10}
-                    style={styles.input}
-                  />
-                </View>
-              </View>
-
-              <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>Schedule</Text>
-                <View style={styles.chipRow}>
-                  {CADENCES.map((c) => {
-                    const active = recurring.cadence === c.id;
-                    return (
-                      <Pressable
-                        key={c.id}
-                        onPress={() => recurring.setCadence(c.id)}
-                        style={[styles.chip, active && styles.chipActive]}
-                      >
-                        <Text
-                          style={[
-                            styles.chipText,
-                            active && styles.chipTextActive,
-                          ]}
-                        >
-                          {c.name}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-            </ScrollView>
-
-            <View style={styles.modalFooter}>
-              <Pressable
-                onPress={() => setNewRuleOpen(false)}
-                style={({ pressed }) => [
-                  styles.btnSecondary,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text style={styles.btnSecondaryText}>Cancel</Text>
-              </Pressable>
-              <Pressable
-                disabled={
-                  recurring.busy ||
-                  !recurring.walletId ||
-                  !recurring.categoryId ||
-                  !recurring.name.trim()
-                }
-                onPress={() => void handleSaveRule()}
-                style={({ pressed }) => [
-                  styles.btnPrimary,
-                  pressed && styles.pressed,
-                  (recurring.busy ||
-                    !recurring.walletId ||
-                    !recurring.categoryId ||
-                    !recurring.name.trim()) &&
-                    styles.disabled,
-                ]}
-              >
-                <Text style={styles.btnPrimaryText}>Save rule</Text>
-              </Pressable>
+          <View style={styles.kpiRow}>
+            <View style={[styles.fieldGroup, { flex: 1 }]}>
+              <Text style={styles.fieldLabel}>Amount ({selectedWallet?.currencyCode ?? 'PHP'})</Text>
+              <TextInput value={recurring.amount} onChangeText={recurring.setAmount} placeholder="0.00"
+                placeholderTextColor={palette.muted} keyboardType="decimal-pad" style={styles.input} />
+            </View>
+            <View style={[styles.fieldGroup, { flex: 1 }]}>
+              <Text style={styles.fieldLabel}>First due date</Text>
+              <TextInput value={recurring.firstDueDate} onChangeText={recurring.setFirstDueDate} placeholder="2026-12-02"
+                placeholderTextColor={palette.muted} maxLength={10} style={styles.input} />
             </View>
           </View>
-        </KeyboardAvoidingView>
-      </Modal>
+
+          <View style={styles.fieldGroup}>
+            <Text style={styles.fieldLabel}>Schedule</Text>
+            <View style={styles.chipRow}>
+              {CADENCES.map((c) => {
+                const active = recurring.cadence === c.id;
+                return (
+                  <Pressable key={c.id} onPress={() => recurring.setCadence(c.id)} style={[styles.chip, active && styles.chipActive]}>
+                    <Text style={[styles.chipText, active && styles.chipTextActive]}>{c.name}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        </ScrollView>
+      </AppDialog>
     </SafeAreaView>
   );
 }

@@ -1,10 +1,10 @@
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { EXTRA_MONEY_ENVELOPE_NAME } from '../logic/finance/cashflowRepository';
 import { formatMinorToMoney } from '../logic/finance/moneyMath';
 import type { useCashflow } from '../logic/finance/useCashflow';
 import type { getCashflowStyles } from '../styles/cashflow.styles';
-import { AppIcon } from './AppIcon';
+import { AppDialog } from './AppDialog';
 
 type CashflowVM = ReturnType<typeof useCashflow>;
 type CashflowStyles = ReturnType<typeof getCashflowStyles>;
@@ -21,122 +21,57 @@ export type CashflowPreviewSheetProps = {
   mutedColor: string;
 };
 
-export function CashflowPreviewSheet({
-  isIncome,
-  vm,
-  styles,
-  mutedColor,
-}: CashflowPreviewSheetProps) {
+export function CashflowPreviewSheet({ isIncome, vm, styles }: CashflowPreviewSheetProps) {
   const rec = vm.previewRecord;
   const signPrefix = isIncome ? '+' : '-';
 
   return (
-    <Modal
+    <AppDialog
       visible={rec !== null}
-      transparent
-      animationType="slide"
-      onRequestClose={() => vm.setPreviewRecord(null)}
+      onClose={() => vm.setPreviewRecord(null)}
+      variant="sheet"
+      title={rec?.source}
+      subtitle={rec ? `${formatIsoDate(rec.occurredAt)} · ${rec.categoryName}` : undefined}
+      footer={
+        rec ? (
+          <>
+            <Pressable accessibilityRole="button" onPress={() => vm.confirmDelete(rec)}
+              style={({ pressed }) => [styles.footerBtnDanger, pressed && styles.pressed]}>
+              <Text style={styles.footerBtnDangerText}>Delete</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => vm.openEditModal(rec)}
+              style={({ pressed }) => [styles.footerBtnPrimary, pressed && styles.pressed]}>
+              <Text style={styles.footerBtnPrimaryText}>Edit</Text>
+            </Pressable>
+          </>
+        ) : null
+      }
     >
-      <View style={styles.modalBackdrop}>
-        <View style={styles.modalCard}>
-          <View style={styles.sheetHandle} />
-
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle} numberOfLines={1}>
-              {rec?.source}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              hitSlop={6}
-              onPress={() => vm.setPreviewRecord(null)}
-              style={styles.modalCloseBtn}
-            >
-              <AppIcon name="x" size={17} color={mutedColor} />
-            </Pressable>
-          </View>
-
-          {rec ? (
-            <View style={styles.modalBody}>
-              <Text
-                style={
-                  isIncome
-                    ? styles.previewHeroAmountIncome
-                    : styles.previewHeroAmountExpense
-                }
-              >
-                {signPrefix}{' '}
-                {formatMinorToMoney(rec.amountMinor, rec.currencyCode)}
+      {rec ? (
+        <View style={local.body}>
+          <Text style={isIncome ? styles.previewHeroAmountIncome : styles.previewHeroAmountExpense}>
+            {signPrefix} {formatMinorToMoney(rec.amountMinor, rec.currencyCode)}
+          </Text>
+          <View style={styles.detailGroup}>
+            <View style={styles.detailRow}>
+              <Text style={styles.detailLabel}>{isIncome ? 'Source' : 'Envelope'}</Text>
+              <Text style={styles.detailValue}>
+                {isIncome ? rec.source : rec.envelopeName || EXTRA_MONEY_ENVELOPE_NAME}
               </Text>
-
-              <View style={styles.detailGroup}>
-                <View style={styles.detailRow}>
-                  <Text style={styles.detailLabel}>Date</Text>
-                  <Text style={styles.detailValue}>
-                    {formatIsoDate(rec.occurredAt)}
-                  </Text>
-                </View>
-                <View style={[styles.detailRow, styles.detailDivider]}>
-                  <Text style={styles.detailLabel}>Category</Text>
-                  <Text style={styles.detailValue}>{rec.categoryName}</Text>
-                </View>
-                <View style={[styles.detailRow, styles.detailDivider]}>
-                  <Text style={styles.detailLabel}>
-                    {isIncome ? 'Source' : 'Envelope'}
-                  </Text>
-                  <Text style={styles.detailValue}>
-                    {isIncome
-                      ? rec.source
-                      : rec.envelopeName || EXTRA_MONEY_ENVELOPE_NAME}
-                  </Text>
-                </View>
-                {rec.notes ? (
-                  <View style={[styles.detailRow, styles.detailDivider]}>
-                    <Text style={styles.detailLabel}>Notes</Text>
-                    <Text style={styles.detailValue}>{rec.notes}</Text>
-                  </View>
-                ) : null}
-              </View>
             </View>
-          ) : null}
-
-          <View style={styles.modalFooter}>
-            {rec ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => vm.confirmDelete(rec)}
-                style={({ pressed }) => [
-                  styles.footerBtnDanger,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text style={styles.footerBtnDangerText}>Delete</Text>
-              </Pressable>
-            ) : null}
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => vm.setPreviewRecord(null)}
-              style={({ pressed }) => [
-                styles.footerBtnSecondary,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={styles.footerBtnSecondaryText}>Close</Text>
-            </Pressable>
-            {rec ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => vm.openEditModal(rec)}
-                style={({ pressed }) => [
-                  styles.footerBtnPrimary,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text style={styles.footerBtnPrimaryText}>Edit</Text>
-              </Pressable>
+            {rec.notes ? (
+              <View style={[styles.detailRow, styles.detailDivider]}>
+                <Text style={styles.detailLabel}>Notes</Text>
+                <Text style={styles.detailValue}>{rec.notes}</Text>
+              </View>
             ) : null}
           </View>
         </View>
-      </View>
-    </Modal>
+      ) : null}
+    </AppDialog>
   );
 }
+
+const local = StyleSheet.create({
+  body: { paddingHorizontal: 18, paddingBottom: 16, gap: 14 },
+});

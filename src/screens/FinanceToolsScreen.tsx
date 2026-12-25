@@ -2,9 +2,6 @@ import { useState } from 'react';
 import { router } from 'expo-router';
 import {
   Alert,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -13,6 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppDialog } from '../components/AppDialog';
 import { AppIcon, type AppIconName } from '../components/AppIcon';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
@@ -483,96 +481,57 @@ function UnlockedFinanceToolsScreen() {
         </View>
       </ScrollView>
 
-      {/* New Category Pop-Up Modal */}
-      <Modal
+      {/* New Category Sheet */}
+      <AppDialog
         visible={catModalOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setCatModalOpen(false)}
+        onClose={() => setCatModalOpen(false)}
+        variant="sheet"
+        title="New category"
+        footer={
+          <>
+            <Pressable onPress={() => setCatModalOpen(false)} style={({ pressed }) => [styles.btnSecondary, pressed && styles.pressed]}>
+              <Text style={styles.btnSecondaryText}>Cancel</Text>
+            </Pressable>
+            <Pressable disabled={cSaving} onPress={() => void handleSaveCategory()} style={({ pressed }) => [styles.btnPrimary, pressed && styles.pressed]}>
+              <Text style={styles.btnPrimaryText}>{cSaving ? 'Saving...' : 'Save category'}</Text>
+            </Pressable>
+          </>
+        }
       >
-        <KeyboardAvoidingView
-          style={styles.modalBackdrop}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <View style={styles.modalCard}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>New category</Text>
-              <Pressable onPress={() => setCatModalOpen(false)}>
-                <AppIcon name="x" size={18} color={palette.muted} />
-              </Pressable>
-            </View>
+        <View style={[styles.modalBody, { paddingHorizontal: 18, paddingBottom: 14 }]}>
+          <View style={styles.fieldGroup}>
+            <Text style={styles.fieldLabel}>Category name</Text>
+            <TextInput
+              value={cName}
+              onChangeText={setCName}
+              placeholder="e.g. Dining, Freelance, Utilities"
+              placeholderTextColor={palette.muted}
+              style={styles.input}
+              maxLength={120}
+            />
+          </View>
 
-            <View style={styles.modalBody}>
-              <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>Category name</Text>
-                <TextInput
-                  value={cName}
-                  onChangeText={setCName}
-                  placeholder="e.g. Dining, Freelance, Utilities"
-                  placeholderTextColor={palette.muted}
-                  style={styles.input}
-                  maxLength={120}
-                />
-              </View>
-
-              <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>Category type</Text>
-                <View style={styles.chipRow}>
-                  {CATEGORY_TYPES.map((t) => {
-                    const active = cKind === t.id;
-                    return (
-                      <Pressable
-                        key={t.id}
-                        onPress={() => setCKind(t.id)}
-                        style={[styles.chip, active && styles.chipActive]}
-                      >
-                        <Text
-                          style={[
-                            styles.chipText,
-                            active && styles.chipTextActive,
-                          ]}
-                        >
-                          {t.name}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-
-              {cError ? (
-                <View style={styles.errorBanner}>
-                  <Text style={styles.errorText}>{cError}</Text>
-                </View>
-              ) : null}
-            </View>
-
-            <View style={styles.modalFooter}>
-              <Pressable
-                onPress={() => setCatModalOpen(false)}
-                style={({ pressed }) => [
-                  styles.btnSecondary,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text style={styles.btnSecondaryText}>Cancel</Text>
-              </Pressable>
-              <Pressable
-                disabled={cSaving}
-                onPress={() => void handleSaveCategory()}
-                style={({ pressed }) => [
-                  styles.btnPrimary,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text style={styles.btnPrimaryText}>
-                  {cSaving ? 'Saving...' : 'Save category'}
-                </Text>
-              </Pressable>
+          <View style={styles.fieldGroup}>
+            <Text style={styles.fieldLabel}>Category type</Text>
+            <View style={styles.chipRow}>
+              {CATEGORY_TYPES.map((t) => {
+                const active = cKind === t.id;
+                return (
+                  <Pressable key={t.id} onPress={() => setCKind(t.id)} style={[styles.chip, active && styles.chipActive]}>
+                    <Text style={[styles.chipText, active && styles.chipTextActive]}>{t.name}</Text>
+                  </Pressable>
+                );
+              })}
             </View>
           </View>
-        </KeyboardAvoidingView>
-      </Modal>
+
+          {cError ? (
+            <View style={styles.errorBanner}>
+              <Text style={styles.errorText}>{cError}</Text>
+            </View>
+          ) : null}
+        </View>
+      </AppDialog>
     </SafeAreaView>
   );
 }

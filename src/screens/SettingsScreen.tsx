@@ -4,9 +4,6 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import {
   Alert,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
   Pressable,
   ScrollView,
   Share,
@@ -16,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppDialog } from '../components/AppDialog';
 import { AppIcon, type AppIconName } from '../components/AppIcon';
 import { SettingsAboutSection } from '../components/SettingsAboutSection';
 import { SettingsAccountSection } from '../components/SettingsAccountSection';
@@ -417,55 +415,35 @@ export function SettingsScreen({ section }: { section?: SettingsSection } = {}) 
         ) : null}
       </ScrollView>
 
-      {/* CSV Import Pop-Up Modal */}
-      <Modal
+      {/* CSV Import Pop-Up Sheet */}
+      <AppDialog
         visible={csvModalOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setCsvModalOpen(false)}
+        onClose={() => setCsvModalOpen(false)}
+        variant="sheet"
+        title="Import CSV credentials"
+        subtitle="Format: title,username,password,url,notes,tags"
+        footer={
+          <>
+            <Pressable onPress={() => setCsvModalOpen(false)} style={[styles.secondaryBtn, { flex: 1 }]}>
+              <Text style={styles.secondaryBtnText}>Cancel</Text>
+            </Pressable>
+            <Pressable disabled={csvBusy} onPress={() => void handleImportCsv()} style={[styles.primaryBtn, { flex: 1 }]}>
+              <Text style={styles.primaryBtnText}>{csvBusy ? 'Importing...' : 'Import'}</Text>
+            </Pressable>
+          </>
+        }
       >
-        <KeyboardAvoidingView
-          style={styles.modalBackdrop}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <View style={styles.modalCard}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Import CSV credentials</Text>
-              <Pressable onPress={() => setCsvModalOpen(false)}>
-                <AppIcon name="x" size={18} color={palette.muted} />
-              </Pressable>
-            </View>
-            <Text style={styles.rowSub}>
-              Format: title,username,password,url,notes,tags
-            </Text>
-            <TextInput
-              value={csvText}
-              onChangeText={setCsvText}
-              placeholder={VAULT_CSV_TEMPLATE}
-              placeholderTextColor={palette.muted}
-              multiline
-              style={styles.multilineInput}
-            />
-            <View style={styles.chipRow}>
-              <Pressable
-                onPress={() => setCsvModalOpen(false)}
-                style={[styles.secondaryBtn, { flex: 1 }]}
-              >
-                <Text style={styles.secondaryBtnText}>Cancel</Text>
-              </Pressable>
-              <Pressable
-                disabled={csvBusy}
-                onPress={() => void handleImportCsv()}
-                style={[styles.primaryBtn, { flex: 1 }]}
-              >
-                <Text style={styles.primaryBtnText}>
-                  {csvBusy ? 'Importing...' : 'Import'}
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+        <View style={{ paddingHorizontal: 18, paddingBottom: 14 }}>
+          <TextInput
+            value={csvText}
+            onChangeText={setCsvText}
+            placeholder={VAULT_CSV_TEMPLATE}
+            placeholderTextColor={palette.muted}
+            multiline
+            style={styles.multilineInput}
+          />
+        </View>
+      </AppDialog>
     </SafeAreaView>
   );
 }

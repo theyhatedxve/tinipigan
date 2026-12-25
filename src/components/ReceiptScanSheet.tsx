@@ -1,27 +1,13 @@
 import { useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Image,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Camera, CheckCircle2, ImagePlus, ScanLine } from 'lucide-react-native';
 
 import { usePreferences } from '../context/PreferencesContext';
-import {
-  EXPENSE_CATEGORIES,
-  saveExpenseRecord,
-} from '../logic/finance/cashflowRepository';
+import { EXPENSE_CATEGORIES, saveExpenseRecord } from '../logic/finance/cashflowRepository';
 import { parseMoneyInputToMinor } from '../logic/finance/moneyMath';
 import { pickReceiptPhoto, scanReceiptImage } from '../logic/finance/receiptScanner';
 import { scaleFontSize } from '../styles/theme';
+import { AppDialog } from './AppDialog';
 import { AppIcon } from './AppIcon';
 import { CashflowPickerMenu, currencySymbol } from './CashflowPickerMenu';
 
@@ -73,10 +59,7 @@ export function ReceiptScanSheet({ visible, currencyCode, wallets, onClose, onSa
     const id = ++scanId.current;
     const picked = await pickReceiptPhoto(fromCamera);
     if (id !== scanId.current) return;
-    if (!picked.ok) {
-      setError(picked.error);
-      return;
-    }
+    if (!picked.ok) { setError(picked.error); return; }
     const uri = picked.data;
     if (!uri) return;
 
@@ -98,18 +81,13 @@ export function ReceiptScanSheet({ visible, currencyCode, wallets, onClose, onSa
       setScanStatus('manual');
       setStatusMessage('Could not detect the total. Enter it below.');
     }
-    if (scan.data.merchant) {
-      setMerchant(scan.data.merchant);
-    }
+    if (scan.data.merchant) setMerchant(scan.data.merchant);
   }
 
   async function handleSave() {
     if (saving || scanStatus === 'scanning') return;
     const parsed = parseMoneyInputToMinor(amount, false, currencyCode);
-    if (!parsed.ok || parsed.data <= 0) {
-      setError('Enter a valid amount greater than 0.');
-      return;
-    }
+    if (!parsed.ok || parsed.data <= 0) { setError('Enter a valid amount greater than 0.'); return; }
     setSaving(true);
     setError(null);
     const res = await saveExpenseRecord({
@@ -131,148 +109,129 @@ export function ReceiptScanSheet({ visible, currencyCode, wallets, onClose, onSa
   const categoryOptions = EXPENSE_CATEGORIES.map((c) => ({ id: c, label: c, badgeText: c.charAt(0).toUpperCase() }));
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={resetAndClose}>
-      <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={[styles.sheet, { backgroundColor: palette.surface }]}>
-          <View style={[styles.handle, { backgroundColor: palette.border }]} />
-          <View style={styles.topBar}>
-            <Pressable accessibilityRole="button" onPress={resetAndClose} style={[styles.circleBtn, { backgroundColor: softBg }]}>
-              <AppIcon name="x" size={18} color={palette.text} />
-            </Pressable>
-            <View style={[styles.modePill, { backgroundColor: `${accent}1F` }]}>
-              <Text style={[styles.modeText, { color: accent, fontSize: size(13) }]}>Scan Receipt</Text>
-            </View>
-            <View style={styles.circleSpacer} />
-          </View>
-
-          <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-            {/* Receipt Capture Preview */}
-            <View style={[styles.previewBox, { backgroundColor: softBg }]}>
-              {imageUri ? (
-                <Image source={{ uri: imageUri }} style={styles.previewImg} resizeMode="cover" />
-              ) : (
-                <View style={styles.previewEmpty}>
-                  <ScanLine size={28} color={palette.primary} strokeWidth={2} />
-                  <Text style={[styles.previewHint, { color: palette.muted, fontSize: size(13) }]}>
-                    Take a photo to auto-read the total
-                  </Text>
-                </View>
-              )}
-              {scanStatus === 'scanning' ? (
-                <View style={styles.scanningOverlay}>
-                  <ActivityIndicator color="#FFFFFF" />
-                  <Text style={styles.scanningText}>Scanning total…</Text>
-                </View>
-              ) : null}
-            </View>
-
-            <View style={styles.captureRow}>
-              <Pressable accessibilityRole="button" disabled={saving || scanStatus === 'scanning'} onPress={() => void pickAndScan(true)} style={[styles.captureBtn, { backgroundColor: palette.primary }]}>
-                <Camera size={16} color="#FFFFFF" strokeWidth={2.1} />
-                <Text style={[styles.capturePrimaryText, { fontSize: size(13) }]}>Take photo</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" disabled={saving || scanStatus === 'scanning'} onPress={() => void pickAndScan(false)} style={[styles.captureBtn, { backgroundColor: softBg }]}>
-                <ImagePlus size={16} color={palette.text} strokeWidth={2.1} />
-                <Text style={[styles.captureSecText, { color: palette.text, fontSize: size(13) }]}>Gallery</Text>
-              </Pressable>
-            </View>
-
-            {statusMessage && scanStatus !== 'scanning' ? (
-              <View style={[styles.statusBanner, { backgroundColor: scanStatus === 'found' ? successBg : warnBg }]}>
-                {scanStatus === 'found' ? <CheckCircle2 size={16} color={successFg} /> : <ScanLine size={16} color={warnFg} />}
-                <Text style={[styles.statusText, { color: scanStatus === 'found' ? successFg : warnFg, fontSize: size(12) }]}>
-                  {statusMessage}
-                </Text>
-              </View>
-            ) : null}
-
-            {/* Total Amount */}
-            <View style={[styles.amountCard, { backgroundColor: softBg }]}>
-              <Text style={[styles.eyebrow, { color: palette.muted, fontSize: size(11) }]}>TOTAL AMOUNT</Text>
-              <View style={styles.amountRow}>
-                <Text style={[styles.currencySign, { color: accent, fontSize: size(26) }]}>{currencySymbol(currencyCode)}</Text>
-                <TextInput
-                  value={amount}
-                  editable={scanStatus !== 'scanning'} onChangeText={setAmount}
-                  placeholder="0.00"
-                  placeholderTextColor={isDark ? '#4B3E66' : '#C9BFE0'}
-                  keyboardType="decimal-pad"
-                  style={[styles.amountInput, { color: palette.text, fontSize: size(34) }]}
-                />
-              </View>
-            </View>
-
-            {/* Details */}
-            <TextInput
-              value={merchant}
-              editable={scanStatus !== 'scanning'} onChangeText={setMerchant}
-              placeholder="Merchant or store name"
-              placeholderTextColor={palette.muted}
-              style={[styles.input, { backgroundColor: softBg, color: palette.text, fontSize: size(14) }]}
-              maxLength={120}
-            />
-
-            <View style={[styles.groupCard, { backgroundColor: softBg }]}>
-              <Pressable accessibilityRole="button" onPress={() => setCategoryMenuOpen(true)} style={styles.settingRow}>
-                <Text style={[styles.settingLabel, { color: palette.muted, fontSize: size(13) }]}>Category</Text>
-                <View style={styles.settingValWrap}>
-                  <Text style={[styles.settingVal, { color: palette.text, fontSize: size(14) }]}>{category}</Text>
-                  <AppIcon name="chevron-right" size={16} color={palette.muted} />
-                </View>
-              </Pressable>
-              {wallets.length > 0 ? (
-                <>
-                  <View style={[styles.divider, { borderTopColor: palette.border }]} />
-                  <Pressable accessibilityRole="button" onPress={() => setWalletMenuOpen(true)} style={styles.settingRow}>
-                    <Text style={[styles.settingLabel, { color: palette.muted, fontSize: size(13) }]}>Pay from</Text>
-                    <View style={styles.settingValWrap}>
-                      <Text style={[styles.settingVal, { color: palette.text, fontSize: size(14) }]}>{activeWallet?.name ?? 'Wallet'}</Text>
-                      <AppIcon name="chevron-right" size={16} color={palette.muted} />
-                    </View>
-                  </Pressable>
-                </>
-              ) : null}
-            </View>
-
-            {error ? (
-              <View style={[styles.statusBanner, { backgroundColor: isDark ? '#351420' : '#FEECEC' }]}>
-                <Text style={{ color: isDark ? '#FB7185' : '#BE123C', fontWeight: '600', fontSize: size(12) }}>{error}</Text>
-              </View>
-            ) : null}
-          </ScrollView>
-
-          <View style={[styles.footer, { borderTopColor: palette.border }]}>
-            <Pressable onPress={resetAndClose} style={[styles.secondaryBtn, { backgroundColor: softBg }]}>
+    <>
+      <AppDialog
+        visible={visible}
+        onClose={resetAndClose}
+        variant="sheet"
+        title="Scan receipt"
+        subtitle="Capture a photo to auto-fill total"
+        maxHeightPct="92%"
+        footer={
+          <>
+            <Pressable onPress={resetAndClose} style={({ pressed }) => [styles.secondaryBtn, { backgroundColor: softBg }, pressed && styles.pressed]}>
               <Text style={[styles.secondaryText, { color: palette.text, fontSize: size(14) }]}>Cancel</Text>
             </Pressable>
-            <Pressable disabled={saving || scanStatus === 'scanning'} onPress={() => void handleSave()} style={[styles.primaryBtn, { backgroundColor: accent }]}>
-              <Text style={[styles.primaryText, { fontSize: size(14) }]}>{saving ? 'Saving…' : 'Save Expense'}</Text>
+            <Pressable disabled={saving || scanStatus === 'scanning'} onPress={() => void handleSave()}
+              style={({ pressed }) => [styles.primaryBtn, { backgroundColor: accent }, pressed && styles.pressed]}>
+              <Text style={[styles.primaryText, { fontSize: size(14) }]}>{saving ? 'Saving…' : 'Save expense'}</Text>
+            </Pressable>
+          </>
+        }
+      >
+        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <View style={[styles.previewBox, { backgroundColor: softBg }]}>
+            {imageUri ? (
+              <Image source={{ uri: imageUri }} style={styles.previewImg} resizeMode="cover" />
+            ) : (
+              <View style={styles.previewEmpty}>
+                <ScanLine size={28} color={palette.primary} strokeWidth={2} />
+                <Text style={[styles.previewHint, { color: palette.muted, fontSize: size(13) }]}>
+                  Take a photo to auto-read the total
+                </Text>
+              </View>
+            )}
+            {scanStatus === 'scanning' ? (
+              <View style={styles.scanningOverlay}>
+                <ActivityIndicator color="#FFFFFF" />
+                <Text style={styles.scanningText}>Scanning total…</Text>
+              </View>
+            ) : null}
+          </View>
+
+          <View style={styles.captureRow}>
+            <Pressable accessibilityRole="button" disabled={saving || scanStatus === 'scanning'} onPress={() => void pickAndScan(true)}
+              style={({ pressed }) => [styles.captureBtn, { backgroundColor: palette.primary }, pressed && styles.pressed]}>
+              <Camera size={16} color="#FFFFFF" strokeWidth={2.1} />
+              <Text style={[styles.capturePrimaryText, { fontSize: size(13) }]}>Take photo</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" disabled={saving || scanStatus === 'scanning'} onPress={() => void pickAndScan(false)}
+              style={({ pressed }) => [styles.captureBtn, { backgroundColor: softBg }, pressed && styles.pressed]}>
+              <ImagePlus size={16} color={palette.text} strokeWidth={2.1} />
+              <Text style={[styles.captureSecText, { color: palette.text, fontSize: size(13) }]}>Gallery</Text>
             </Pressable>
           </View>
-        </View>
-      </KeyboardAvoidingView>
+
+          {statusMessage && scanStatus !== 'scanning' ? (
+            <View style={[styles.statusBanner, { backgroundColor: scanStatus === 'found' ? successBg : warnBg }]}>
+              {scanStatus === 'found' ? <CheckCircle2 size={16} color={successFg} /> : <ScanLine size={16} color={warnFg} />}
+              <Text style={[styles.statusText, { color: scanStatus === 'found' ? successFg : warnFg, fontSize: size(12) }]}>
+                {statusMessage}
+              </Text>
+            </View>
+          ) : null}
+
+          <View style={[styles.amountCard, { backgroundColor: softBg }]}>
+            <Text style={[styles.label, { color: palette.muted, fontSize: size(11) }]}>Total amount</Text>
+            <View style={styles.amountRow}>
+              <Text style={[styles.currencySign, { color: accent, fontSize: size(26) }]}>{currencySymbol(currencyCode)}</Text>
+              <TextInput
+                value={amount} editable={scanStatus !== 'scanning'} onChangeText={setAmount}
+                placeholder="0.00" placeholderTextColor={isDark ? '#4B3E66' : '#C9BFE0'}
+                keyboardType="decimal-pad" style={[styles.amountInput, { color: palette.text, fontSize: size(34) }]}
+              />
+            </View>
+          </View>
+
+          <TextInput
+            value={merchant} editable={scanStatus !== 'scanning'} onChangeText={setMerchant}
+            placeholder="Merchant or store name" placeholderTextColor={palette.muted}
+            style={[styles.input, { backgroundColor: softBg, color: palette.text, fontSize: size(14) }]} maxLength={120}
+          />
+
+          <View style={[styles.groupCard, { backgroundColor: softBg }]}>
+            <Pressable accessibilityRole="button" onPress={() => setCategoryMenuOpen(true)} style={styles.settingRow}>
+              <Text style={[styles.settingLabel, { color: palette.muted, fontSize: size(13) }]}>Category</Text>
+              <View style={styles.settingValWrap}>
+                <Text style={[styles.settingVal, { color: palette.text, fontSize: size(14) }]}>{category}</Text>
+                <AppIcon name="chevron-right" size={16} color={palette.muted} />
+              </View>
+            </Pressable>
+            {wallets.length > 0 ? (
+              <>
+                <View style={[styles.divider, { borderTopColor: palette.border }]} />
+                <Pressable accessibilityRole="button" onPress={() => setWalletMenuOpen(true)} style={styles.settingRow}>
+                  <Text style={[styles.settingLabel, { color: palette.muted, fontSize: size(13) }]}>Pay from</Text>
+                  <View style={styles.settingValWrap}>
+                    <Text style={[styles.settingVal, { color: palette.text, fontSize: size(14) }]}>{activeWallet?.name ?? 'Wallet'}</Text>
+                    <AppIcon name="chevron-right" size={16} color={palette.muted} />
+                  </View>
+                </Pressable>
+              </>
+            ) : null}
+          </View>
+
+          {error ? (
+            <View style={[styles.statusBanner, { backgroundColor: isDark ? '#351420' : '#FEECEC' }]}>
+              <Text style={{ color: isDark ? '#FB7185' : '#BE123C', fontWeight: '600', fontSize: size(12) }}>{error}</Text>
+            </View>
+          ) : null}
+        </ScrollView>
+      </AppDialog>
 
       <CashflowPickerMenu visible={categoryMenuOpen} title="Select Category" options={categoryOptions} selectedId={category} accentColor={accent} onSelect={setCategory} onClose={() => setCategoryMenuOpen(false)} />
       <CashflowPickerMenu visible={walletMenuOpen} title="Pay From Wallet" options={walletOptions} selectedId={activeWallet?.id ?? ''} accentColor={accent} onSelect={setWalletId} onClose={() => setWalletMenuOpen(false)} />
-    </Modal>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(19, 10, 34, 0.5)', justifyContent: 'flex-end' },
-  sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '92%' },
-  handle: { alignSelf: 'center', width: 38, height: 4, borderRadius: 2, marginTop: 10 },
-  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8 },
-  circleBtn: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  circleSpacer: { width: 38 },
-  modePill: { paddingHorizontal: 16, paddingVertical: 7, borderRadius: 999 },
-  modeText: { fontWeight: '700' },
-  body: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 14, gap: 12 },
-  previewBox: { height: 150, borderRadius: 18, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  body: { paddingHorizontal: 18, paddingBottom: 14, gap: 12 },
+  previewBox: { height: 144, borderRadius: 18, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   previewImg: { width: '100%', height: '100%' },
   previewEmpty: { alignItems: 'center', gap: 8 },
   previewHint: { fontWeight: '600' },
-  scanningOverlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(20, 10, 38, 0.65)', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  scanningOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(20, 10, 38, 0.65)', alignItems: 'center', justifyContent: 'center', gap: 8 },
   scanningText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
   captureRow: { flexDirection: 'row', gap: 10 },
   captureBtn: { flex: 1, minHeight: 44, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
@@ -281,7 +240,7 @@ const styles = StyleSheet.create({
   statusBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12 },
   statusText: { flex: 1, fontWeight: '600', lineHeight: 17 },
   amountCard: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, gap: 2 },
-  eyebrow: { fontWeight: '700', letterSpacing: 0.7 },
+  label: { fontWeight: '700' },
   amountRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   currencySign: { fontWeight: '800' },
   amountInput: { flex: 1, fontWeight: '800', letterSpacing: -0.8, fontVariant: ['tabular-nums'], paddingVertical: 0 },
@@ -292,9 +251,9 @@ const styles = StyleSheet.create({
   settingLabel: { fontWeight: '600' },
   settingValWrap: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   settingVal: { fontWeight: '700' },
-  footer: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingVertical: 14, borderTopWidth: StyleSheet.hairlineWidth },
   secondaryBtn: { flex: 1, minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   secondaryText: { fontWeight: '700' },
   primaryBtn: { flex: 1.4, minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   primaryText: { color: '#FFFFFF', fontWeight: '800' },
+  pressed: { opacity: 0.74 },
 });
