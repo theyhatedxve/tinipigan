@@ -24,6 +24,7 @@ export function SetupPasswordScreen() {
     return (
       <SecurityQuestionScreen
         setup={form.handleSubmit}
+        setupPassword={form.password}
         onBack={() => form.setStep('password')}
         busy={form.isLoading}
         setupError={form.errorMessage}

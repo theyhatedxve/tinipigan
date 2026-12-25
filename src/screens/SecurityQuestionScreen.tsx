@@ -3,36 +3,26 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { AppIcon } from '../components/AppIcon';
 import { OnboardingShell } from '../components/OnboardingShell';
-import {
-  SecretField,
-  SecurityAnswerFields,
-} from '../components/SecurityAnswerFields';
+import { SecretField, SecurityAnswerFields } from '../components/SecurityAnswerFields';
 import { SecurityQuestionStepFlow } from '../components/SecurityQuestionStepFlow';
 import { usePreferences } from '../context/PreferencesContext';
 import { MIN_PASSWORD_LENGTH } from '../logic/auth/authService';
 import {
-  MIN_QUESTIONS,
-  readSecurityQuestions,
-  updateRecovery,
-  validateQuestions,
-  verifyMasterPasswordForRecovery,
-  type SecurityQuestion,
+  clearPrescannedAnswers, MIN_QUESTIONS, prescanSecurityAnswer, readSecurityQuestions,
+  updateRecovery, validateQuestions, verifyMasterPasswordForRecovery, type SecurityQuestion,
 } from '../logic/auth/passwordRecovery';
+import { cancelPrewarmedSetup, prewarmSetup } from '../logic/auth/setupPrewarm';
 import { getOnboardingStyles } from '../styles/onboarding.styles';
 
 type Props = {
   setup?: (questions: SecurityQuestion[] | null) => Promise<void>;
+  setupPassword?: string;
   busy?: boolean;
   setupError?: string | null;
   onBack: (message?: string) => void;
 };
 
-export function SecurityQuestionScreen({
-  setup,
-  busy,
-  setupError,
-  onBack,
-}: Props) {
+export function SecurityQuestionScreen({ setup, setupPassword, busy, setupError, onBack }: Props) {
   const { palette, isDark, preferences } = usePreferences();
   const styles = useMemo(
     () => getOnboardingStyles(palette, isDark, preferences.largeText),
@@ -59,7 +49,11 @@ export function SecurityQuestionScreen({
   const resetting = Boolean(saved?.length) && !upgrading;
   const questions = resetting ? (saved ?? []) : selected;
 
-  useEffect(() => () => { verifiedKeyRef.current = null; }, []);
+  useEffect(() => () => {
+    verifiedKeyRef.current = null;
+    clearPrescannedAnswers();
+    void cancelPrewarmedSetup();
+  }, []);
 
   useEffect(() => {
     if (setup) return;
@@ -127,6 +121,9 @@ export function SecurityQuestionScreen({
           const verified = await ensureMasterPasswordVerified();
           if (!verified) return;
         }
+        // Scan this answer (and prewarm vault setup on Q1) in the background while user fills the next question.
+        prescanSecurityAnswer(a);
+        if (setup && setupPassword && step === 0) prewarmSetup(setupPassword);
         setVerifiedSteps((prev) => prev.map((v, i) => (i === step ? true : v)));
         setStep((s) => s + 1);
       } finally { submitting.current = false; setSaving(false); }

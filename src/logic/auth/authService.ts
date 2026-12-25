@@ -6,6 +6,7 @@ import * as Notifications from 'expo-notifications';
 
 import { MIN_PASSWORD_LENGTH } from './lockPolicy';
 import { createRecovery, savedQuestions, validateRecoveryQuestions, type SecurityQuestion } from './passwordRecovery';
+import { consumePrewarmedSetup } from './setupPrewarm';
 import { createRecordId } from '../utils/id';
 
 import {
@@ -67,11 +68,14 @@ export async function setupMasterPassword(
     if (await hasCompletedAuthSetup()) {
       return fail('Password is already set up.');
     }
-    const dbKeyHex = await generateDatabaseKeyHex();
+    const prewarmed = await consumePrewarmedSetup(password);
+    const dbKeyHex = prewarmed ? prewarmed.dbKeyHex : await generateDatabaseKeyHex();
     const [envelope, recovery, database] = await Promise.allSettled([
-      wrapDatabaseKey(dbKeyHex, password),
+      prewarmed ? Promise.resolve(prewarmed.envelope) : wrapDatabaseKey(dbKeyHex, password),
       questions === null ? ok(undefined) : createRecovery(dbKeyHex, password, questions),
-      resetOrphanedDatabase().then(() => prepareEncryptedDatabase(dbKeyHex)),
+      prewarmed
+        ? Promise.resolve(ok(prewarmed.db))
+        : resetOrphanedDatabase().then(() => prepareEncryptedDatabase(dbKeyHex)),
     ]);
     if (database.status === 'rejected') throw database.reason;
     if (!database.value.ok) return database.value;
