@@ -2,7 +2,22 @@ import type { ImageSourcePropType } from 'react-native';
 import type { ThemeMode } from '../../styles/theme';
 import { MASCOT_IMAGES } from './mascotConfig';
 
-export type MuniOption = { id: string; label: string; image: ImageSourcePropType };
+export type BackgroundCategory = 'Everyday' | 'Philippines' | 'Asia' | 'Landmarks';
+
+export const BACKGROUND_CATEGORIES: readonly ('All' | BackgroundCategory)[] = [
+  'All',
+  'Landmarks',
+  'Philippines',
+  'Asia',
+  'Everyday',
+];
+
+export type MuniOption = {
+  id: string;
+  label: string;
+  image: ImageSourcePropType;
+  category?: BackgroundCategory;
+};
 
 export const outfits: MuniOption[] = [
   { id: 'welcome', label: 'Welcome', image: MASCOT_IMAGES.welcome },
@@ -41,76 +56,119 @@ export const poses: MuniOption[] = [
   { id: 'victory', label: 'Victory', image: require('../../../assets/Mascot/pose-pack/victory.png') },
 ];
 
-const backgrounds: { id: string; label: string; light: ImageSourcePropType; dark: ImageSourcePropType }[] = [
+type SceneEntry = {
+  id: string;
+  label: string;
+  category: BackgroundCategory;
+  light: ImageSourcePropType;
+  dark: ImageSourcePropType;
+};
+
+const backgrounds: SceneEntry[] = [
   {
-    id: 'city-park', label: 'City Park',
+    id: 'city-park', label: 'City Park', category: 'Everyday',
     light: require('../../../assets/Backgrounds/background-day/city-park.png'),
     dark: require('../../../assets/Backgrounds/background-night/city-park.png'),
   },
   {
-    id: 'mayon', label: 'Mayon',
-    light: require('../../../assets/Backgrounds/background-day/mayon.png'),
-    dark: require('../../../assets/Backgrounds/background-night/mayon.png'),
-  },
-  {
-    id: 'banaue', label: 'Banaue',
-    light: require('../../../assets/Backgrounds/background-day/banaue.png'),
-    dark: require('../../../assets/Backgrounds/background-night/banaue.png'),
-  },
-  {
-    id: 'palawan-beach', label: 'Palawan Beach',
-    light: require('../../../assets/Backgrounds/background-day/palawan-beach.png'),
-    dark: require('../../../assets/Backgrounds/background-night/palawan-beach.png'),
-  },
-  {
-    id: 'hong-kong', label: 'Hong Kong',
-    light: require('../../../assets/Backgrounds/background-day/hong-kong.png'),
-    dark: require('../../../assets/Backgrounds/background-night/hong-kong.png'),
-  },
-  {
-    id: 'japan', label: 'Japan',
-    light: require('../../../assets/Backgrounds/background-day/japan.png'),
-    dark: require('../../../assets/Backgrounds/background-night/japan.png'),
-  },
-  {
-    id: 'taiwan', label: 'Taiwan',
-    light: require('../../../assets/Backgrounds/background-day/taiwan.png'),
-    dark: require('../../../assets/Backgrounds/background-night/taiwan.png'),
-  },
-  {
-    id: 'modern-house', label: 'Modern House',
+    id: 'modern-house', label: 'Modern House', category: 'Everyday',
     light: require('../../../assets/Backgrounds/background-day/modern-house.png'),
     dark: require('../../../assets/Backgrounds/background-night/modern-house.png'),
   },
   {
-    id: 'baguio-pine-overlook', label: 'Baguio Pine',
-    light: require('../../../assets/Muni-Backgrounds-Pack-2/Day/baguio-pine-overlook.png'),
-    dark: require('../../../assets/Muni-Backgrounds-Pack-2/Night/baguio-pine-overlook.png'),
+    id: 'eiffel-tower', label: 'Eiffel Tower', category: 'Landmarks',
+    light: require('../../../assets/Backgrounds/background-day/eiffel-tower.png'),
+    dark: require('../../../assets/Backgrounds/background-night/eiffel-tower.png'),
   },
   {
-    id: 'bohol-chocolate-hills', label: 'Chocolate Hills',
-    light: require('../../../assets/Muni-Backgrounds-Pack-2/Day/bohol-chocolate-hills.png'),
-    dark: require('../../../assets/Muni-Backgrounds-Pack-2/Night/bohol-chocolate-hills.png'),
+    id: 'big-ben', label: 'Big Ben', category: 'Landmarks',
+    light: require('../../../assets/Backgrounds/background-day/big-ben.png'),
+    dark: require('../../../assets/Backgrounds/background-night/big-ben.png'),
   },
   {
-    id: 'kyoto-bamboo-grove', label: 'Kyoto Bamboo',
-    light: require('../../../assets/Muni-Backgrounds-Pack-2/Day/kyoto-bamboo-grove.png'),
-    dark: require('../../../assets/Muni-Backgrounds-Pack-2/Night/kyoto-bamboo-grove.png'),
+    id: 'colosseum', label: 'Colosseum', category: 'Landmarks',
+    light: require('../../../assets/Backgrounds/background-day/colosseum.png'),
+    dark: require('../../../assets/Backgrounds/background-night/colosseum.png'),
   },
   {
-    id: 'seoul-hanok-village', label: 'Seoul Hanok',
-    light: require('../../../assets/Muni-Backgrounds-Pack-2/Day/seoul-hanok-village.png'),
-    dark: require('../../../assets/Muni-Backgrounds-Pack-2/Night/seoul-hanok-village.png'),
+    id: 'statue-of-liberty', label: 'Statue of Liberty', category: 'Landmarks',
+    light: require('../../../assets/Backgrounds/background-day/statue-of-liberty.png'),
+    dark: require('../../../assets/Backgrounds/background-night/statue-of-liberty.png'),
   },
   {
-    id: 'singapore-gardens', label: 'Singapore',
-    light: require('../../../assets/Muni-Backgrounds-Pack-2/Day/singapore-gardens.png'),
-    dark: require('../../../assets/Muni-Backgrounds-Pack-2/Night/singapore-gardens.png'),
+    id: 'sydney-opera-house', label: 'Sydney Opera', category: 'Landmarks',
+    light: require('../../../assets/Backgrounds/background-day/sydney-opera-house.png'),
+    dark: require('../../../assets/Backgrounds/background-night/sydney-opera-house.png'),
+  },
+  {
+    id: 'taj-mahal', label: 'Taj Mahal', category: 'Landmarks',
+    light: require('../../../assets/Backgrounds/background-day/taj-mahal.png'),
+    dark: require('../../../assets/Backgrounds/background-night/taj-mahal.png'),
+  },
+  {
+    id: 'mayon', label: 'Mayon', category: 'Philippines',
+    light: require('../../../assets/Backgrounds/background-day/mayon.png'),
+    dark: require('../../../assets/Backgrounds/background-night/mayon.png'),
+  },
+  {
+    id: 'banaue', label: 'Banaue', category: 'Philippines',
+    light: require('../../../assets/Backgrounds/background-day/banaue.png'),
+    dark: require('../../../assets/Backgrounds/background-night/banaue.png'),
+  },
+  {
+    id: 'palawan-beach', label: 'Palawan Beach', category: 'Philippines',
+    light: require('../../../assets/Backgrounds/background-day/palawan-beach.png'),
+    dark: require('../../../assets/Backgrounds/background-night/palawan-beach.png'),
+  },
+  {
+    id: 'baguio-pine-overlook', label: 'Baguio Pine', category: 'Philippines',
+    light: require('../../../assets/Backgrounds/background-day/baguio-pine-overlook.png'),
+    dark: require('../../../assets/Backgrounds/background-night/baguio-pine-overlook.png'),
+  },
+  {
+    id: 'bohol-chocolate-hills', label: 'Chocolate Hills', category: 'Philippines',
+    light: require('../../../assets/Backgrounds/background-day/bohol-chocolate-hills.png'),
+    dark: require('../../../assets/Backgrounds/background-night/bohol-chocolate-hills.png'),
+  },
+  {
+    id: 'hong-kong', label: 'Hong Kong', category: 'Asia',
+    light: require('../../../assets/Backgrounds/background-day/hong-kong.png'),
+    dark: require('../../../assets/Backgrounds/background-night/hong-kong.png'),
+  },
+  {
+    id: 'japan', label: 'Japan', category: 'Asia',
+    light: require('../../../assets/Backgrounds/background-day/japan.png'),
+    dark: require('../../../assets/Backgrounds/background-night/japan.png'),
+  },
+  {
+    id: 'kyoto-bamboo-grove', label: 'Kyoto Bamboo', category: 'Asia',
+    light: require('../../../assets/Backgrounds/background-day/kyoto-bamboo-grove.png'),
+    dark: require('../../../assets/Backgrounds/background-night/kyoto-bamboo-grove.png'),
+  },
+  {
+    id: 'seoul-hanok-village', label: 'Seoul Hanok', category: 'Asia',
+    light: require('../../../assets/Backgrounds/background-day/seoul-hanok-village.png'),
+    dark: require('../../../assets/Backgrounds/background-night/seoul-hanok-village.png'),
+  },
+  {
+    id: 'singapore-gardens', label: 'Singapore', category: 'Asia',
+    light: require('../../../assets/Backgrounds/background-day/singapore-gardens.png'),
+    dark: require('../../../assets/Backgrounds/background-night/singapore-gardens.png'),
+  },
+  {
+    id: 'taiwan', label: 'Taiwan', category: 'Asia',
+    light: require('../../../assets/Backgrounds/background-day/taiwan.png'),
+    dark: require('../../../assets/Backgrounds/background-night/taiwan.png'),
   },
 ];
 
 export function getMuniBackgrounds(themeMode: ThemeMode): MuniOption[] {
-  return backgrounds.map(scene => ({ id: scene.id, label: scene.label, image: scene[themeMode] }));
+  return backgrounds.map(scene => ({
+    id: scene.id,
+    label: scene.label,
+    category: scene.category,
+    image: scene[themeMode],
+  }));
 }
 
 export function getMuniScene(lookId: string, backgroundId: string, themeMode: ThemeMode) {

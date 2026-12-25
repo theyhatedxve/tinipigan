@@ -6,7 +6,8 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { usePreferences } from '../../context/PreferencesContext';
 import {
-  DEFAULT_DASHBOARD_MUNI_LOOK, dashboardOutfits, getDashboardMuniScene, getMuniBackgrounds,
+  BACKGROUND_CATEGORIES, DEFAULT_DASHBOARD_MUNI_LOOK, dashboardOutfits,
+  getDashboardMuniScene, getMuniBackgrounds, type BackgroundCategory,
 } from '../../logic/mascot/muniLooks';
 import { DEFAULT_APP_PREFERENCES, saveAppPreferences } from '../../logic/settings/settingsRepository';
 import { triggerHaptic } from '../../logic/utils/haptics';
@@ -21,20 +22,19 @@ export function MuniCustomizer({ onClose }: { onClose: () => void }) {
   const [backgroundId, setBackgroundId] = useState(preferences.muniBackground);
   const [previewMode, setPreviewMode] = useState<ThemeMode>(preferences.themeMode);
   const [tab, setTab] = useState<TabKey>('outfits');
+  const [sceneCategory, setSceneCategory] = useState<'All' | BackgroundCategory>('All');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   const scenes = getMuniBackgrounds(previewMode);
   const { look, background } = getDashboardMuniScene(lookId, backgroundId, previewMode);
-  const saved = getDashboardMuniScene(
-    preferences.muniLook, preferences.muniBackground, preferences.themeMode,
-  );
+  const saved = getDashboardMuniScene(preferences.muniLook, preferences.muniBackground, preferences.themeMode);
   const dirty = look.id !== saved.look.id || background.id !== saved.background.id;
-  const isDefault =
-    look.id === DEFAULT_DASHBOARD_MUNI_LOOK && background.id === DEFAULT_APP_PREFERENCES.muniBackground;
+  const isDefault = look.id === DEFAULT_DASHBOARD_MUNI_LOOK && background.id === DEFAULT_APP_PREFERENCES.muniBackground;
 
   const choosingScene = tab === 'scenes';
-  const options = choosingScene ? scenes : dashboardOutfits;
+  const filteredScenes = sceneCategory === 'All' ? scenes : scenes.filter((s) => s.category === sceneCategory);
+  const options = choosingScene ? filteredScenes : dashboardOutfits;
   const activeId = choosingScene ? background.id : look.id;
   const font = (value: number) => scaleFontSize(value, preferences.largeText);
   const dockBg = isDark ? '#1A1326' : palette.surface;
@@ -173,11 +173,26 @@ export function MuniCustomizer({ onClose }: { onClose: () => void }) {
             })}
           </View>
 
-          <Text style={[styles.sectionLabel, { color: palette.muted, fontSize: font(12) }]}>
-            {choosingScene ? 'Backgrounds' : 'Outfits'}
-          </Text>
+          {choosingScene ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.catScroll} contentContainerStyle={styles.catRow}>
+              {BACKGROUND_CATEGORIES.map((cat) => {
+                const active = sceneCategory === cat;
+                return (
+                  <Pressable key={cat} accessibilityRole="button" accessibilityState={{ selected: active }}
+                    onPress={() => { triggerHaptic('selection'); setSceneCategory(cat); }}
+                    style={[styles.catChip, { backgroundColor: active ? palette.primary : dockBg, borderColor: active ? palette.primary : palette.border }]}>
+                    <Text style={[styles.catText, { color: active ? palette.primaryText : palette.muted, fontSize: font(12) }]}>{cat}</Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          ) : (
+            <Text style={[styles.sectionLabel, { color: palette.muted, fontSize: font(12) }]}>
+              {`Outfits · ${options.length}`}
+            </Text>
+          )}
 
-          <ScrollView style={styles.gridScroll} contentContainerStyle={styles.grid} showsVerticalScrollIndicator={false}>
+          <ScrollView style={styles.gridScroll} contentContainerStyle={styles.grid}>
             {options.map((item) => {
               const selected = item.id === activeId;
               return (
@@ -186,10 +201,7 @@ export function MuniCustomizer({ onClose }: { onClose: () => void }) {
                   onPress={() => { triggerHaptic('selection'); if (choosingScene) setBackgroundId(item.id); else setLookId(item.id); }}
                   style={({ pressed }) => [
                     styles.tile,
-                    {
-                      backgroundColor: selected ? palette.primary : dockBg,
-                      borderColor: selected ? palette.primary : palette.border,
-                    },
+                    { backgroundColor: selected ? palette.primary : dockBg, borderColor: selected ? palette.primary : palette.border },
                     pressed && styles.pressed,
                   ]}>
                   <View style={[
@@ -201,11 +213,7 @@ export function MuniCustomizer({ onClose }: { onClose: () => void }) {
                   </View>
                   <Text numberOfLines={1} style={[
                     styles.tileLabel,
-                    {
-                      fontSize: font(12),
-                      color: selected ? palette.primaryText : palette.text,
-                      fontWeight: selected ? '700' : '500',
-                    },
+                    { fontSize: font(12), color: selected ? palette.primaryText : palette.text, fontWeight: selected ? '700' : '500' },
                   ]}>
                     {item.label}
                   </Text>
@@ -215,21 +223,10 @@ export function MuniCustomizer({ onClose }: { onClose: () => void }) {
           </ScrollView>
 
           <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
-            {error ? (
-              <Text accessibilityRole="alert" style={[styles.error, { color: palette.danger, fontSize: font(13) }]}>
-                {error}
-              </Text>
-            ) : null}
+            {error ? <Text accessibilityRole="alert" style={[styles.error, { color: palette.danger, fontSize: font(13) }]}>{error}</Text> : null}
             <Pressable accessibilityRole="button" disabled={saving} onPress={submit}
-              style={({ pressed }) => [
-                styles.cta,
-                { backgroundColor: dirty ? palette.primary : activePillBg },
-                (pressed || saving) && styles.pressed,
-              ]}>
-              <Text style={[
-                styles.ctaText,
-                { fontSize: font(15), color: dirty ? palette.primaryText : palette.primary },
-              ]}>
+              style={({ pressed }) => [styles.cta, { backgroundColor: dirty ? palette.primary : activePillBg }, (pressed || saving) && styles.pressed]}>
+              <Text style={[styles.ctaText, { fontSize: font(15), color: dirty ? palette.primaryText : palette.primary }]}>
                 {saving ? 'Saving...' : dirty ? 'Save changes' : 'Done'}
               </Text>
             </Pressable>
@@ -278,6 +275,10 @@ const styles = StyleSheet.create({
   },
   dockLabel: { letterSpacing: -0.1 },
   sectionLabel: { textAlign: 'center', fontWeight: '600', marginTop: 12, marginBottom: 10 },
+  catScroll: { flexGrow: 0, marginTop: 10, marginBottom: 10 },
+  catRow: { gap: 7, paddingHorizontal: 2 },
+  catChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth },
+  catText: { fontWeight: '700' },
   gridScroll: { flex: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: '3.2%', rowGap: 10, paddingBottom: 12 },
   tile: { width: '31.2%', borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, padding: 5, gap: 6 },
