@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="expo.modules.tinipiganwidgets" >
+
+    <uses-sdk android:minSdkVersion="24" />
+
+    <application>
+        <receiver
+            android:name="expo.modules.tinipiganwidgets.MedicineCompactWidget"
+            android:exported="true"
+            android:label="Tinipigan Medicine (2×2)" >
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_medicine_compact" />
+        </receiver>
+        <receiver
+            android:name="expo.modules.tinipiganwidgets.MedicineWideWidget"
+            android:exported="true"
+            android:label="Tinipigan Medicine Schedule (4×2)" >
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_medicine_wide" />
+        </receiver>
+        <receiver
+            android:name="expo.modules.tinipiganwidgets.FinanceCompactWidget"
+            android:exported="true"
+            android:label="Tinipigan Cashflow (2×2)" >
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_finance_compact" />
+        </receiver>
+        <receiver
+            android:name="expo.modules.tinipiganwidgets.FinanceWideWidget"
+            android:exported="true"
+            android:label="Tinipigan Income &amp; Expense (4×2)" >
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_finance_wide" />
+        </receiver>
+        <receiver
+            android:name="expo.modules.tinipiganwidgets.TasksWideWidget"
+            android:exported="true"
+            android:label="Tinipigan Tasks (4×2)" >
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_tasks_wide" />
+        </receiver>
+        <receiver
+            android:name="expo.modules.tinipiganwidgets.CalendarLargeWidget"
+            android:exported="true"
+            android:label="Tinipigan Today Calendar (4×3)" >
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_calendar_large" />
+        </receiver>
+    </application>
+
+</manifest>

@@ -1,0 +1,9 @@
+expo.modules.tinipiganwidgets.tinipigan-widgets-pngs-0 D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\build\generated\res\pngs\debug
+expo.modules.tinipiganwidgets.tinipigan-widgets-updated_navigation_xml-1 D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\build\generated\updated_navigation_xml\debug
+expo.modules.tinipiganwidgets.tinipigan-widgets-mergeDebugResources-2 D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\build\intermediates\incremental\debug\mergeDebugResources\merged.dir
+expo.modules.tinipiganwidgets.tinipigan-widgets-mergeDebugResources-3 D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\build\intermediates\incremental\debug\mergeDebugResources\stripped.dir
+expo.modules.tinipiganwidgets.tinipigan-widgets-debug-4 D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\build\intermediates\merged_res\debug\mergeDebugResources
+expo.modules.tinipiganwidgets.tinipigan-widgets-debug-5 D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\build\intermediates\packaged_res\debug\packageDebugResources
+expo.modules.tinipiganwidgets.tinipigan-widgets-debug-6 D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\debug\res
+expo.modules.tinipiganwidgets.tinipigan-widgets-main-7 D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\res
+gradleHome-0 C:\Users\chrst\.gradle

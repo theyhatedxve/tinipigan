@@ -1,0 +1,78 @@
+-- Merging decision tree log ---
+manifest
+ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:1:1-28:12
+INJECTED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:1:1-28:12
+	package
+		INJECTED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml
+	xmlns:android
+		ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:1:11-69
+application
+ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:2:3-27:17
+receiver#expo.modules.tinipiganwidgets.MedicineCompactWidget
+ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:3:5-6:16
+	android:label
+		ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:3:106-146
+	android:exported
+		ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:3:82-105
+	android:name
+		ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:3:15-81
+intent-filter#action:name:android.appwidget.action.APPWIDGET_UPDATE
+ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:4:7-105
+action#android.appwidget.action.APPWIDGET_UPDATE
+ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:4:22-89
+	android:name
+		ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:4:30-86
+meta-data#android.appwidget.provider
+ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:5:7-115
+	android:resource
+		ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:5:60-112
+	android:name
+		ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:5:18-59
+receiver#expo.modules.tinipiganwidgets.MedicineWideWidget
+ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:7:5-10:16
+	android:label
+		ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:7:103-152
+	android:exported
+		ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:7:79-102
+	android:name
+		ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:7:15-78
+receiver#expo.modules.tinipiganwidgets.FinanceCompactWidget
+ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:11:5-14:16
+	android:label
+		ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:11:105-145
+	android:exported
+		ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:11:81-104
+	android:name
+		ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:11:15-80
+receiver#expo.modules.tinipiganwidgets.FinanceWideWidget
+ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:15:5-18:16
+	android:label
+		ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:15:102-154
+	android:exported
+		ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:15:78-101
+	android:name
+		ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:15:15-77
+receiver#expo.modules.tinipiganwidgets.TasksWideWidget
+ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:19:5-22:16
+	android:label
+		ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:19:100-137
+	android:exported
+		ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:19:76-99
+	android:name
+		ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:19:15-75
+receiver#expo.modules.tinipiganwidgets.CalendarLargeWidget
+ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:23:5-26:16
+	android:label
+		ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:23:104-150
+	android:exported
+		ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:23:80-103
+	android:name
+		ADDED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:23:15-79
+uses-sdk
+INJECTED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml
+INJECTED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml
+	android:targetSdkVersion
+		INJECTED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml

@@ -1,0 +1,145 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="expo.modules.tinipiganwidgets" >
+4
+5    <uses-sdk android:minSdkVersion="24" />
+5-->INJECTED
+5-->INJECTED
+6
+7    <application>
+7-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:2:3-27:17
+8        <receiver
+8-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:3:5-6:16
+9            android:name="expo.modules.tinipiganwidgets.MedicineCompactWidget"
+9-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:3:15-81
+10            android:exported="true"
+10-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:3:82-105
+11            android:label="Tinipigan Medicine (2×2)" >
+11-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:3:106-146
+12            <intent-filter>
+12-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:4:7-105
+13                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+13-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:4:22-89
+13-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:4:30-86
+14            </intent-filter>
+15
+16            <meta-data
+16-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:5:7-115
+17                android:name="android.appwidget.provider"
+17-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:5:18-59
+18                android:resource="@xml/widget_info_medicine_compact" />
+18-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:5:60-112
+19        </receiver>
+20        <receiver
+20-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:7:5-10:16
+21            android:name="expo.modules.tinipiganwidgets.MedicineWideWidget"
+21-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:7:15-78
+22            android:exported="true"
+22-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:7:79-102
+23            android:label="Tinipigan Medicine Schedule (4×2)" >
+23-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:7:103-152
+24            <intent-filter>
+24-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:4:7-105
+25                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+25-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:4:22-89
+25-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:4:30-86
+26            </intent-filter>
+27
+28            <meta-data
+28-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:5:7-115
+29                android:name="android.appwidget.provider"
+29-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:5:18-59
+30                android:resource="@xml/widget_info_medicine_wide" />
+30-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:5:60-112
+31        </receiver>
+32        <receiver
+32-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:11:5-14:16
+33            android:name="expo.modules.tinipiganwidgets.FinanceCompactWidget"
+33-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:11:15-80
+34            android:exported="true"
+34-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:11:81-104
+35            android:label="Tinipigan Cashflow (2×2)" >
+35-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:11:105-145
+36            <intent-filter>
+36-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:4:7-105
+37                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+37-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:4:22-89
+37-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:4:30-86
+38            </intent-filter>
+39
+40            <meta-data
+40-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:5:7-115
+41                android:name="android.appwidget.provider"
+41-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:5:18-59
+42                android:resource="@xml/widget_info_finance_compact" />
+42-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:5:60-112
+43        </receiver>
+44        <receiver
+44-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:15:5-18:16
+45            android:name="expo.modules.tinipiganwidgets.FinanceWideWidget"
+45-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:15:15-77
+46            android:exported="true"
+46-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:15:78-101
+47            android:label="Tinipigan Income &amp; Expense (4×2)" >
+47-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:15:102-154
+48            <intent-filter>
+48-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:4:7-105
+49                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+49-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:4:22-89
+49-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:4:30-86
+50            </intent-filter>
+51
+52            <meta-data
+52-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:5:7-115
+53                android:name="android.appwidget.provider"
+53-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:5:18-59
+54                android:resource="@xml/widget_info_finance_wide" />
+54-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:5:60-112
+55        </receiver>
+56        <receiver
+56-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:19:5-22:16
+57            android:name="expo.modules.tinipiganwidgets.TasksWideWidget"
+57-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:19:15-75
+58            android:exported="true"
+58-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:19:76-99
+59            android:label="Tinipigan Tasks (4×2)" >
+59-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:19:100-137
+60            <intent-filter>
+60-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:4:7-105
+61                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+61-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:4:22-89
+61-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:4:30-86
+62            </intent-filter>
+63
+64            <meta-data
+64-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:5:7-115
+65                android:name="android.appwidget.provider"
+65-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:5:18-59
+66                android:resource="@xml/widget_info_tasks_wide" />
+66-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:5:60-112
+67        </receiver>
+68        <receiver
+68-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:23:5-26:16
+69            android:name="expo.modules.tinipiganwidgets.CalendarLargeWidget"
+69-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:23:15-79
+70            android:exported="true"
+70-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:23:80-103
+71            android:label="Tinipigan Today Calendar (4×3)" >
+71-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:23:104-150
+72            <intent-filter>
+72-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:4:7-105
+73                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+73-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:4:22-89
+73-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:4:30-86
+74            </intent-filter>
+75
+76            <meta-data
+76-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:5:7-115
+77                android:name="android.appwidget.provider"
+77-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:5:18-59
+78                android:resource="@xml/widget_info_calendar_large" />
+78-->D:\devdeybOs\App-Project-to-build\tinipigan\modules\tinipigan-widgets\android\src\main\AndroidManifest.xml:5:60-112
+79        </receiver>
+80    </application>
+81
+82</manifest>
