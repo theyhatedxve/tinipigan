@@ -14,6 +14,10 @@ import {
   normalizeText,
 } from './mascotMatch';
 import { parseMascotQuestion } from './mascotQuestionParser';
+import {
+  MUNI_FRIENDLY_FALLBACK,
+  parseConversationalReply,
+} from './mascotReplies';
 import type {
   MascotContextSnapshot,
   MascotEngine,
@@ -44,7 +48,10 @@ function parsePendingFollowUp(
       kind: 'draft',
       intent: pending.intent,
       mood: 'idle',
-      text: 'Log this transaction?',
+      text:
+        pending.intent === 'log_expense'
+          ? 'Got it! Ready to log this expense?'
+          : 'Nice! Ready to log this income?',
       draft: {
         kind: pending.intent,
         title: pending.intent === 'log_expense' ? 'Log Expense' : 'Log Income',
@@ -80,6 +87,9 @@ export function createHybridMascotEngine(): MascotEngine {
           text: 'I can help with Finance, Tasks, and Medicine. Type "help" for examples.',
         };
       }
+
+      const conversational = parseConversationalReply(lower);
+      if (conversational) return conversational;
 
       const question = parseMascotQuestion(lower);
       if (question) return question;
@@ -124,7 +134,7 @@ export function createHybridMascotEngine(): MascotEngine {
           kind: 'draft',
           intent: 'remind_task',
           mood: 'idle',
-          text: `Add task (${formatShortDue(dueAt)})?`,
+          text: `Got it! Add this task reminder (${formatShortDue(dueAt)})?`,
           draft: {
             kind: 'remind_task',
             title: 'Add Task Reminder',
@@ -141,8 +151,8 @@ export function createHybridMascotEngine(): MascotEngine {
       return {
         kind: 'reply',
         intent: 'unknown',
-        mood: 'warning',
-        text: 'I can help with Finance, Tasks, and Medicine. Type "help" for examples.',
+        mood: 'idle',
+        text: MUNI_FRIENDLY_FALLBACK,
       };
     },
   };

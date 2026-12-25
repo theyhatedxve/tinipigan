@@ -27,6 +27,8 @@ import {
   formatMinorToInput,
   parseMoneyInputToMinor,
 } from './moneyMath';
+import { getLowBalanceThreshold } from './muniFinanceMessages';
+import { emitFinanceReaction } from './muniFinanceReaction';
 
 function todayIso(): string {
   const d = new Date();
@@ -318,7 +320,16 @@ export function useCashflow(kind: CashflowKind, onSaved?: () => void) {
           setFormError(res.error);
           return;
         }
+        emitFinanceReaction({
+          kind: 'income',
+          amountMinor: parsedAmt.data,
+          currencyCode: formCurrency,
+          source: formSource,
+        });
       } else {
+        const targetEnv = selectedExpenseEnvelopeId
+          ? envelopes.find((e) => e.id === selectedExpenseEnvelopeId)
+          : envelopes.find((e) => e.isExtraMoney);
         const res = await saveExpenseRecord({
           id: editingId ?? undefined,
           source: formSource,
@@ -334,6 +345,20 @@ export function useCashflow(kind: CashflowKind, onSaved?: () => void) {
           setFormError(res.error);
           return;
         }
+        const walletsTotal = wallets
+          .filter((w) => !w.isArchived && w.currencyCode === formCurrency)
+          .reduce((sum, w) => sum + w.balanceMinor, 0);
+        const remainingBalance = walletsTotal - parsedAmt.data;
+        emitFinanceReaction({
+          kind: 'expense',
+          amountMinor: parsedAmt.data,
+          currencyCode: formCurrency,
+          overspent: Boolean(targetEnv && targetEnv.balanceMinor - parsedAmt.data < 0),
+          lowBalance:
+            wallets.length > 0 &&
+            remainingBalance <= getLowBalanceThreshold(formCurrency),
+          source: formSource,
+        });
       }
 
       setFormOpen(false);

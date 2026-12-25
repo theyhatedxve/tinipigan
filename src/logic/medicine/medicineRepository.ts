@@ -246,6 +246,7 @@ export type SaveFullMedicationInput = {
   doseUnits: number;
   frequency: ScheduleFrequency;
   timeHHMM: string;
+  extraTimes?: string[];
   startDate: string;
 };
 
@@ -270,7 +271,7 @@ export async function saveFullMedication(
     return fail('Buy reminder threshold must be 0 or more.');
   }
 
-  const rule = buildScheduleRule(input.frequency, input.timeHHMM);
+  const rule = buildScheduleRule(input.frequency, input.timeHHMM, input.extraTimes);
   if (!rule.ok) return rule;
 
   const startDate = input.startDate.trim();

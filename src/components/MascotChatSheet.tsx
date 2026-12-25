@@ -3,6 +3,7 @@ import {
   Animated,
   Dimensions,
   Image,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   PanResponder,
@@ -58,15 +59,28 @@ export function MascotChatSheet({
   const insets = useSafeAreaInsets();
   const styles = getMascotStyles(palette, preferences.largeText, insets.bottom);
   const [input, setInput] = useState('');
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [sheetOffset] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
-    if (visible) {
-      sheetOffset.setValue(0);
-    }
+    if (visible) sheetOffset.setValue(0);
   }, [sheetOffset, visible]);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, () => {
+      setKeyboardOpen(true);
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 60);
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardOpen(false));
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   const snapBack = useCallback(() => {
     Animated.spring(sheetOffset, {
@@ -143,7 +157,11 @@ export function MascotChatSheet({
       >
         <Pressable style={{ flex: 1 }} onPress={onClose} />
         <Animated.View
-          style={[styles.sheet, { transform: [{ translateY: sheetOffset }] }]}
+          style={[
+            styles.sheet,
+            visible && keyboardOpen && styles.sheetKeyboardOpen,
+            { transform: [{ translateY: sheetOffset }] },
+          ]}
         >
           <View collapsable={false} {...dragResponder.panHandlers}>
             <View
@@ -177,15 +195,12 @@ export function MascotChatSheet({
 
           <ScrollView
             ref={scrollRef}
+            style={styles.messagesScroll}
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={
-              hasConversation ? styles.messagesWrap : { flexGrow: 1 }
-            }
+            contentContainerStyle={hasConversation ? styles.messagesWrap : { flexGrow: 1 }}
             onContentSizeChange={() => {
               if (hasConversation) {
-                scrollRef.current?.scrollToEnd({
-                  animated: !preferences.reduceMotion,
-                });
+                scrollRef.current?.scrollToEnd({ animated: !preferences.reduceMotion });
               }
             }}
           >
@@ -199,10 +214,7 @@ export function MascotChatSheet({
                   return (
                     <View
                       key={message.id}
-                      style={[
-                        styles.bubbleRow,
-                        isUser ? styles.bubbleRowUser : styles.bubbleRowAssistant,
-                      ]}
+                      style={[styles.bubbleRow, isUser ? styles.bubbleRowUser : styles.bubbleRowAssistant]}
                     >
                       {!isUser ? (
                         <Image
@@ -211,27 +223,9 @@ export function MascotChatSheet({
                           style={styles.bubbleAvatar}
                         />
                       ) : null}
-                      <View
-                        style={[
-                          styles.bubbleColumn,
-                          isUser
-                            ? styles.bubbleColumnUser
-                            : styles.bubbleColumnAssistant,
-                        ]}
-                      >
-                        <View
-                          style={[
-                            styles.bubble,
-                            isUser ? styles.bubbleUser : styles.bubbleAssistant,
-                          ]}
-                        >
-                          <Text
-                            style={
-                              isUser
-                                ? styles.bubbleTextUser
-                                : styles.bubbleTextAssistant
-                            }
-                          >
+                      <View style={[styles.bubbleColumn, isUser ? styles.bubbleColumnUser : styles.bubbleColumnAssistant]}>
+                        <View style={[styles.bubble, isUser ? styles.bubbleUser : styles.bubbleAssistant]}>
+                          <Text style={isUser ? styles.bubbleTextUser : styles.bubbleTextAssistant}>
                             {message.text}
                           </Text>
                         </View>
@@ -270,19 +264,9 @@ export function MascotChatSheet({
                 accessibilityLabel="Send message"
                 onPress={handleSend}
                 disabled={!canSend}
-                style={[
-                  styles.sendCircle,
-                  {
-                    backgroundColor: canSend ? palette.primary : palette.border,
-                  },
-                ]}
+                style={[styles.sendCircle, { backgroundColor: canSend ? palette.primary : palette.border }]}
               >
-                <AppIcon
-                  name="arrow-up"
-                  size={18}
-                  color={canSend ? palette.primaryText : palette.muted}
-                  strokeWidth={2.2}
-                />
+                <AppIcon name="arrow-up" size={18} color={canSend ? palette.primaryText : palette.muted} strokeWidth={2.2} />
               </Pressable>
             </View>
           </View>

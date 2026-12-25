@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '../components/AppIcon';
 import { CashflowFormSheet } from '../components/CashflowFormSheet';
 import { CashflowPreviewSheet } from '../components/CashflowPreviewSheet';
+import { MuniReactionBanner } from '../components/finance/MuniReactionBanner';
 import { IncomeAreaChart } from '../components/IncomeAreaChart';
 import { SkeletonListCard } from '../components/LoadingSkeleton';
 import { usePreferences } from '../context/PreferencesContext';
@@ -278,6 +279,8 @@ export function CashflowTrackerScreen({ kind }: { kind: CashflowKind }) {
         styles={styles}
         mutedColor={palette.muted}
       />
+
+      <MuniReactionBanner />
     </View>
   );
 }

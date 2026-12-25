@@ -14,7 +14,9 @@ import {
   type FinanceDashboardSummary,
 } from './financeSummary';
 import type { AccountType, CategoryKind } from './financeTypes';
-import { parseMoneyInputToMinor } from './moneyMath';
+import { DEFAULT_CURRENCY_CODE, parseMoneyInputToMinor } from './moneyMath';
+import { getLowBalanceThreshold } from './muniFinanceMessages';
+import { emitFinanceReaction } from './muniFinanceReaction';
 import {
   postTransaction, reverseTransaction,
   type OverspendWarning, type PostTransactionOutcome,
@@ -128,6 +130,29 @@ export function useFinance(page: FinancePage) {
         setPendingOverspend(result.data.warning);
       } else {
         setPendingOverspend(null);
+        if (draft.kind === 'income' || draft.kind === 'expense') {
+          const wallet = wallets.find((w) => w.id === draft.wallet);
+          const currencyCode = wallet?.currencyCode ?? DEFAULT_CURRENCY_CODE;
+          const parsed = parseMoneyInputToMinor(draft.amount, false, currencyCode);
+          if (parsed.ok && parsed.data > 0) {
+            const currencyWallets = wallets.filter(
+              (w) => !w.isArchived && w.currencyCode === currencyCode
+            );
+            const totalBefore = currencyWallets.reduce((sum, w) => sum + w.balanceMinor, 0);
+            const lowBalance =
+              draft.kind === 'expense' &&
+              currencyWallets.length > 0 &&
+              totalBefore - parsed.data <= getLowBalanceThreshold(currencyCode);
+            emitFinanceReaction({
+              kind: draft.kind,
+              amountMinor: parsed.data,
+              currencyCode,
+              overspent: confirmOverspend,
+              lowBalance,
+              source: draft.memo,
+            });
+          }
+        }
         goBack();
       }
     } catch {

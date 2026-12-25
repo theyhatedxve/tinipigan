@@ -27,7 +27,7 @@ export async function queryNamedWallet(name: string): Promise<QueryReply> {
   if (!('item' in match)) return match;
   const wallet = match.item;
   return {
-    text: `${wallet.name} balance: ${formatMinorToMoney(wallet.balanceMinor, wallet.currencyCode)}.`,
+    text: `Your ${wallet.name} wallet currently has ${formatMinorToMoney(wallet.balanceMinor, wallet.currencyCode)} available.`,
     mood: 'idle',
   };
 }
@@ -42,11 +42,15 @@ export async function queryEnvelopeBalance(name: string): Promise<QueryReply> {
   if (!snapshot.ok) return { text: snapshot.error, mood: 'warning' };
   const envelope = snapshot.data.envelopes.find((item) => item.id === match.item.id);
   if (!envelope) {
-    return { text: `No balance is available for "${match.item.name}".`, mood: 'idle' };
+    return { text: `No balance is available for "${match.item.name}" yet.`, mood: 'idle' };
   }
+  const over = envelope.balanceMinor < 0;
+  const note = over
+    ? ' This envelope is over budget — try holding off on more spending here.'
+    : ' Keep tracking purchases to stay within your limit!';
   return {
-    text: `${envelope.name} envelope: ${formatMinorToMoney(envelope.balanceMinor, envelope.currencyCode)} left.`,
-    mood: 'idle',
+    text: `Your ${envelope.name} envelope has ${formatMinorToMoney(envelope.balanceMinor, envelope.currencyCode)} left.${note}`,
+    mood: over ? 'warning' : 'idle',
   };
 }
 
@@ -56,10 +60,13 @@ export async function queryCategorySpending(name: string): Promise<QueryReply> {
   if (!result.ok) return { text: result.error, mood: 'warning' };
   const rows = result.data.categories.filter((row) => normalizeText(row.categoryName) === normalizeText(name));
   if (!rows.length) {
-    return { text: `No recorded spending under "${name}" in ${month}.`, mood: 'idle' };
+    return { text: `You haven't recorded any spending under "${name}" for ${month} yet — nice restraint!`, mood: 'happy' };
   }
   const totals = rows.map((row) => formatMinorToMoney(row.totalMinor, row.currencyCode));
-  return { text: `${rows[0].categoryName} spending (${month}): ${totals.join(' and ')}.`, mood: 'idle' };
+  return {
+    text: `For ${month}, you've spent ${totals.join(' and ')} on ${rows[0].categoryName}. Ask "spending tips" if you'd like ideas to trim it down!`,
+    mood: 'idle',
+  };
 }
 
 export async function queryGoalProgress(name: string): Promise<QueryReply> {
@@ -71,8 +78,9 @@ export async function queryGoalProgress(name: string): Promise<QueryReply> {
   const saved = formatMinorToMoney(goal.savedMinor, goal.currencyCode);
   const target = formatMinorToMoney(goal.targetMinor, goal.currencyCode);
   const remaining = formatMinorToMoney(goal.remainingMinor, goal.currencyCode);
+  const pct = goal.targetMinor > 0 ? Math.min(100, Math.round((goal.savedMinor / goal.targetMinor) * 100)) : 0;
   return {
-    text: `${goal.name}: ${saved} saved of ${target}. ${remaining} left to save.`,
-    mood: 'idle',
+    text: `You're ${pct}% of the way to "${goal.name}"! You've saved ${saved} out of ${target}, with ${remaining} left to go.`,
+    mood: pct >= 100 ? 'happy' : 'idle',
   };
 }

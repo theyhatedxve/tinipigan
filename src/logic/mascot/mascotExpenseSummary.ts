@@ -66,7 +66,10 @@ export async function summarizeTodayExpenses(): Promise<{
     );
 
     if (rows.length === 0) {
-      return { text: 'No expenses logged today.', mood: 'happy' };
+      return {
+        text: 'No expenses logged today yet — nice job keeping your spending clean!',
+        mood: 'happy',
+      };
     }
 
     const totals = new Map<string, number>();
@@ -91,7 +94,7 @@ export async function summarizeTodayExpenses(): Promise<{
       rows.length > 8 ? `\n• +${rows.length - 8} more` : '';
 
     return {
-      text: `Today's Expenses: ${totalText} (${countLabel})\n${shown.join('\n')}${extra}`,
+      text: `You've spent ${totalText} today across ${countLabel}:\n${shown.join('\n')}${extra}\n\nKeep logging each purchase so your balance stays accurate!`,
       mood: 'idle',
     };
   } catch {

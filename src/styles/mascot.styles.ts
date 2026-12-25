@@ -38,8 +38,8 @@ export function getMascotStyles(
       justifyContent: 'flex-end',
     },
     sheet: {
-      minHeight: '56%',
-      maxHeight: '86%',
+      height: '76%',
+      maxHeight: '90%',
       backgroundColor: palette.background,
       borderTopLeftRadius: radius.xl + 4,
       borderTopRightRadius: radius.xl + 4,
@@ -50,6 +50,14 @@ export function getMascotStyles(
       shadowRadius: 16,
       shadowOffset: { width: 0, height: -4 },
       elevation: 12,
+    },
+    sheetKeyboardOpen: {
+      height: '94%',
+      maxHeight: '96%',
+      paddingBottom: spacing.xs,
+    },
+    messagesScroll: {
+      flex: 1,
     },
     handleWrap: {
       alignItems: 'center',

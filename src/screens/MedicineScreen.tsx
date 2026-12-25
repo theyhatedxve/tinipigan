@@ -1,38 +1,20 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon } from '../components/AppIcon';
 import { SkeletonCards } from '../components/LoadingSkeleton';
 import { MedicineHeroCard } from '../components/MedicineHeroCard';
-import {
-  MedicineInventoryList,
-  MedicineTodayList,
-} from '../components/MedicineLists';
+import { MedicineInventoryList, MedicineTodayList } from '../components/MedicineLists';
 import { MedicineFormSheet } from '../components/MedicineFormSheet';
 import { MedicineActionSheets } from '../components/MedicineModals';
+import { MedicineTakenPrompt } from '../components/MedicineTakenPrompt';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
-import {
-  deleteMedication,
-  restockMedication,
-  saveFullMedication,
-  type MedicationView,
-} from '../logic/medicine/medicineRepository';
-import {
-  localIsoDate,
-  parseScheduleRule,
-  type ScheduleFrequency,
-} from '../logic/medicine/medicineRules';
+import { listTodayDoseOccurrences, recordDoseAction } from '../logic/medicine/doseRepository';
+import { deleteMedication, restockMedication, saveFullMedication, type MedicationView } from '../logic/medicine/medicineRepository';
+import { localIsoDate, parseScheduleRule, type ScheduleFrequency } from '../logic/medicine/medicineRules';
 import { useMedicine } from '../logic/medicine/useMedicine';
 import { reconcileRemindersOnUnlock } from '../logic/notifications/reconcileOnUnlock';
 import { scaleFontSize } from '../styles/theme';
@@ -62,10 +44,13 @@ function UnlockedMedicineScreen() {
   const [formThreshold, setFormThreshold] = useState('5');
   const [formDoseLabel, setFormDoseLabel] = useState('1 tablet');
   const [formTime, setFormTime] = useState('08:00');
+  const [formTime2, setFormTime2] = useState('13:00');
+  const [formTime3, setFormTime3] = useState('20:00');
   const [formFreq, setFormFreq] = useState<ScheduleFrequency>('daily');
-  const [formInstructions, setFormInstructions] = useState('');
+  const [formInstructions, setFormInstructions] = useState('After Breakfast');
   const [formError, setFormError] = useState<string | null>(null);
   const [formSaving, setFormSaving] = useState(false);
+  const [takenPromptMed, setTakenPromptMed] = useState<{ id: string; name: string } | null>(null);
   const [menuMed, setMenuMed] = useState<MedicationView | null>(null);
   const [restockTarget, setRestockTarget] = useState<MedicationView | null>(null);
   const [restockQty, setRestockQty] = useState('30');
@@ -74,20 +59,12 @@ function UnlockedMedicineScreen() {
   const dueTodayDoses = useMemo(() => med.todayDoses.filter((d) => d.status === 'scheduled'), [med.todayDoses]);
   const takenTodayDoses = useMemo(() => med.todayDoses.filter((d) => d.status !== 'scheduled'), [med.todayDoses]);
   const filteredMeds = useMemo(
-    () =>
-      med.medications.filter(
-        (m) =>
-          !q ||
-          m.displayName.toLowerCase().includes(q) ||
-          (m.strengthLabel ?? '').toLowerCase().includes(q) ||
-          (m.instructions ?? '').toLowerCase().includes(q)
-      ),
+    () => med.medications.filter((m) =>
+      !q || m.displayName.toLowerCase().includes(q) || (m.strengthLabel ?? '').toLowerCase().includes(q) || (m.instructions ?? '').toLowerCase().includes(q)
+    ),
     [med.medications, q]
   );
-  const lowStockMeds = useMemo(
-    () => med.medications.filter((m) => m.stockUnits <= (m.refillThreshold ?? 5)),
-    [med.medications]
-  );
+  const lowStockMeds = useMemo(() => med.medications.filter((m) => m.stockUnits <= (m.refillThreshold ?? 5)), [med.medications]);
 
   const totalToday = dueTodayDoses.length + takenTodayDoses.length;
   const pctToday = totalToday > 0 ? Math.round((takenTodayDoses.length / totalToday) * 100) : 0;
@@ -102,19 +79,24 @@ function UnlockedMedicineScreen() {
   function openNewModal() {
     setEditingMed(null); setFormName(''); setFormStrength(''); setFormForm('Tablet');
     setFormStock('30'); setFormThreshold('5'); setFormDoseLabel('1 tablet');
-    setFormTime('08:00'); setFormFreq('daily'); setFormInstructions('');
+    setFormTime('08:00'); setFormTime2('13:00'); setFormTime3('20:00');
+    setFormFreq('daily'); setFormInstructions('After Breakfast');
     setFormError(null); setFormOpen(true);
   }
 
   function openEditModal(item: MedicationView) {
     setMenuMed(null); setEditingMed(item); setFormName(item.displayName);
-    setFormStrength(item.strengthLabel ?? ''); setFormForm(item.form ?? 'Tablet');
+    setFormStrength(item.strengthLabel ?? '');
+    const safeForm = item.form === 'Capsule' ? 'Capsule' : 'Tablet';
+    setFormForm(safeForm);
     setFormStock(String(item.stockUnits)); setFormThreshold(String(item.refillThreshold ?? 5));
     const sched = item.schedules[0];
-    setFormDoseLabel(sched?.doseLabel ?? '1 tablet');
+    setFormDoseLabel(sched?.doseLabel ?? (safeForm === 'Capsule' ? '1 capsule' : '1 tablet'));
     const rule = sched ? parseScheduleRule(sched.scheduleRule) : null;
     setFormFreq(rule && rule.ok ? rule.data.frequency : 'daily');
-    setFormTime(rule && rule.ok ? rule.data.time : '08:00');
+    setFormTime(rule && rule.ok ? (rule.data.times[0] ?? '08:00') : '08:00');
+    setFormTime2(rule && rule.ok ? (rule.data.times[1] ?? '13:00') : '13:00');
+    setFormTime3(rule && rule.ok ? (rule.data.times[2] ?? '20:00') : '20:00');
     setFormInstructions(item.instructions ?? ''); setFormError(null); setFormOpen(true);
   }
 
@@ -124,17 +106,35 @@ function UnlockedMedicineScreen() {
     const threshold = Number(formThreshold.trim());
     if (!Number.isSafeInteger(stock) || stock < 0) { setFormError('Enter a valid stock count (0 or more).'); return; }
     if (!Number.isSafeInteger(threshold) || threshold < 0) { setFormError('Enter a valid buy alert threshold (0 or more).'); return; }
+    const wasNew = !editingMed;
+    const savedName = formName.trim();
+    const extraTimes = formFreq === 'thrice_daily' ? [formTime2, formTime3] : formFreq === 'twice_daily' ? [formTime2] : [];
     setFormSaving(true); setFormError(null);
     const res = await saveFullMedication({
       id: editingMed?.id, displayName: formName, form: formForm, strengthLabel: formStrength,
       instructions: formInstructions, stockUnits: stock, refillThreshold: threshold,
       doseLabel: formDoseLabel, doseUnits: 1, frequency: formFreq, timeHHMM: formTime.trim(),
-      startDate: localIsoDate(),
+      extraTimes, startDate: localIsoDate(),
     });
     setFormSaving(false);
     if (!res.ok) { setFormError(res.error); return; }
     setFormOpen(false);
     await reconcileRemindersOnUnlock().catch(() => {});
+    await med.reload();
+    if (wasNew) setTakenPromptMed({ id: res.data, name: savedName });
+  }
+
+  async function handleLogInitialTaken(hour24: number, minute: number) {
+    const target = takenPromptMed;
+    setTakenPromptMed(null);
+    if (!target) return;
+    const todayRes = await listTodayDoseOccurrences();
+    if (!todayRes.ok) return;
+    const match = todayRes.data.find((d) => d.medicationId === target.id && d.status === 'scheduled');
+    if (!match) return;
+    const takenDate = new Date();
+    takenDate.setHours(hour24, minute, 0, 0);
+    await recordDoseAction({ occurrenceId: match.id, action: 'taken', actedAtMs: takenDate.getTime() });
     await med.reload();
   }
 
@@ -230,15 +230,10 @@ function UnlockedMedicineScreen() {
         )}
 
         {med.medications.length > 0 ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={openNewModal}
-            style={({ pressed }) => [styles.bottomAddBtn, { backgroundColor: palette.primary }, pressed && styles.pressed]}
-          >
+          <Pressable accessibilityRole="button" onPress={openNewModal}
+            style={({ pressed }) => [styles.bottomAddBtn, { backgroundColor: palette.primary }, pressed && styles.pressed]}>
             <AppIcon name="plus" size={18} color="#FFFFFF" />
-            <Text style={[styles.bottomAddText, { fontSize: size(15) }]}>
-              Add new medicine
-            </Text>
+            <Text style={[styles.bottomAddText, { fontSize: size(15) }]}>Add new medicine</Text>
           </Pressable>
         ) : null}
       </ScrollView>
@@ -246,11 +241,20 @@ function UnlockedMedicineScreen() {
       <MedicineFormSheet
         visible={formOpen} editing={Boolean(editingMed)} name={formName} strength={formStrength}
         form={formForm} stock={formStock} threshold={formThreshold} doseLabel={formDoseLabel}
-        time={formTime} freq={formFreq} instructions={formInstructions} error={formError} saving={formSaving}
+        time={formTime} time2={formTime2} time3={formTime3} freq={formFreq} instructions={formInstructions}
+        error={formError} saving={formSaving}
         onChangeName={setFormName} onChangeStrength={setFormStrength} onChangeForm={setFormForm}
         onChangeStock={setFormStock} onChangeThreshold={setFormThreshold} onChangeDoseLabel={setFormDoseLabel}
-        onChangeTime={setFormTime} onChangeFreq={setFormFreq} onChangeInstructions={setFormInstructions}
+        onChangeTime={setFormTime} onChangeTime2={setFormTime2} onChangeTime3={setFormTime3}
+        onChangeFreq={setFormFreq} onChangeInstructions={setFormInstructions}
         onClose={() => setFormOpen(false)} onSave={() => void handleSaveForm()}
+      />
+
+      <MedicineTakenPrompt
+        visible={Boolean(takenPromptMed)}
+        medicineName={takenPromptMed?.name ?? 'this medicine'}
+        onDismiss={() => setTakenPromptMed(null)}
+        onConfirmTakenTime={(h, m) => void handleLogInitialTaken(h, m)}
       />
 
       <MedicineActionSheets

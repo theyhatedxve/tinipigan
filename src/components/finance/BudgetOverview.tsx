@@ -7,6 +7,11 @@ import { loadLiteralEnvelopes, type EnvelopeOverviewSnapshot } from '../../logic
 import { listSavingsGoals, type SavingsGoalView } from '../../logic/finance/goalsRepository';
 import { DEFAULT_CURRENCY_CODE, formatMinorToMoney } from '../../logic/finance/moneyMath';
 import { buildMuniFinanceMessages } from '../../logic/finance/muniFinanceMessages';
+import {
+  getRecentFinanceReaction,
+  subscribeFinanceReaction,
+  type FinanceReactionEvent,
+} from '../../logic/finance/muniFinanceReaction';
 import { type Styles, type Finance } from './FinanceControls';
 import { FinanceGreeting } from './FinanceGreeting';
 import { BudgetWallets } from './BudgetWallets';
@@ -33,6 +38,9 @@ export function BudgetOverview({
   const [savingsGoals, setSavingsGoals] = useState<SavingsGoalView[]>([]);
   const [hideBalance, setHideBalance] = useState(false);
   const [messageIndex, setMessageIndex] = useState(0);
+  const [recentReaction, setRecentReaction] = useState<FinanceReactionEvent | null>(() =>
+    getRecentFinanceReaction()
+  );
   const primaryCurrency = finance.summary?.currencies[0];
   const currencyCode = primaryCurrency?.currencyCode ?? DEFAULT_CURRENCY_CODE;
 
@@ -49,9 +57,24 @@ export function BudgetOverview({
     if (!isFocused) return;
     const t = setTimeout(() => {
       void refreshEnvelopes();
+      setRecentReaction(getRecentFinanceReaction());
     }, 0);
     return () => clearTimeout(t);
   }, [isFocused, refreshEnvelopes, refreshTick]);
+
+  useEffect(() => {
+    return subscribeFinanceReaction((event) => setRecentReaction(event));
+  }, []);
+
+  useEffect(() => {
+    if (!recentReaction) return;
+    const remaining = Math.max(0, 20_000 - (Date.now() - recentReaction.createdAt));
+    const timer = setTimeout(() => {
+      setRecentReaction(null);
+      setMessageIndex(0);
+    }, remaining);
+    return () => clearTimeout(timer);
+  }, [recentReaction]);
 
   useEffect(() => {
     if (!isFocused) return;
@@ -93,11 +116,21 @@ export function BudgetOverview({
   const summary = finance.loadError ? null : finance.summary;
   const messages = buildMuniFinanceMessages({
     currency: summary?.currencies[0] ?? null,
+    currencyCode,
+    availableBalanceMinor,
+    hasAccountsOrEnvelopes: activeWallets.length > 0 || literalEnvelopes.length > 0,
     envelopes: envelopeSnapshot?.currencyCode === currencyCode ? literalEnvelopes : [],
     goals: savingsGoals.filter(goal => goal.currencyCode === currencyCode),
     pendingBills: summary?.pendingBillsCount ?? 0,
     hideAmounts: hideBalance,
   });
+
+  const activeQuote = recentReaction
+    ? {
+        pose: recentReaction.pose,
+        text: hideBalance ? recentReaction.hiddenText : recentReaction.text,
+      }
+    : messages[messageIndex % messages.length];
 
   function displayMoney(minor: number, code: string): string {
     if (hideBalance) return '₱ ******';
@@ -110,7 +143,8 @@ export function BudgetOverview({
         sceneHeader={sceneHeader}
         overlayFooter
         footerContentStyle={overviewStyles.balancePanel}
-        message={messages[messageIndex % messages.length]}
+        mascotImage={activeQuote.pose}
+        message={activeQuote.text}
       >
         <View style={styles.heroTopRow}>
           <Text style={[styles.heroEyebrow, { flexShrink: 1 }]}>

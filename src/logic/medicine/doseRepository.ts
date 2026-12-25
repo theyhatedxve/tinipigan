@@ -346,8 +346,9 @@ export async function recordDoseAction(input: {
   action: 'taken' | 'skipped' | 'snoozed';
   snoozeMinutes?: number;
   notes?: string;
+  actedAtMs?: number;
 }): Promise<ActionResult<{ occurrenceId: string; warning?: string }>> {
-  const now = Date.now();
+  const now = input.actedAtMs ?? Date.now();
   const snoozeMinutes = input.snoozeMinutes ?? 15;
   const notes = input.notes?.trim() || null;
 

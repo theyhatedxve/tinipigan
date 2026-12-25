@@ -1,11 +1,13 @@
 import type { MascotParseResult } from './mascotTypes';
 
-export function parseMascotQuestion(text: string): MascotParseResult | null {
-  const question = text.replace(/[?.!]+$/, '').replace(/’/g, "'");
-  if (/^(?:(?:what's|what is|show|check) )?(?:my )?(?:(?:total|wallet|overall) )?balance$/.test(question)) {
-    return { kind: 'query_balances', raw: '' };
-  }
+const ACTION_START =
+  /^(?:add|new|create|log|record|save|remind|set|took|taken|skip|skipped|spent|spend|paid|pay|bought|buy|earned|earn|received|transfer|move|send)\b/;
 
+export function parseMascotQuestion(text: string): MascotParseResult | null {
+  const question = text.replace(/[?.!]+$/, '').replace(/’/g, "'").trim();
+  if (!question) return null;
+
+  // Named finance entity queries first (most specific)
   const envelope =
     /^(?:how much (?:is )?left in (?:my |the )?|magkano (?:pa )?sa |envelope balance for )(.+?)(?: envelope)?$/.exec(question) ??
     /^(?:my )?(.+) envelope balance$/.exec(question);
@@ -13,28 +15,49 @@ export function parseMascotQuestion(text: string): MascotParseResult | null {
 
   const wallet =
     /^(?:how much (?:money )?(?:is |do i have )?in (?:my |the )?|balance (?:of|in) (?:my |the )?)(.+?)(?: wallet)?$/.exec(question) ??
-    /^(?:(?:what's|what is|show|check) )?(?:my )?(.+?)(?: wallet)? balance$/.exec(question);
-  if (wallet) return { kind: 'query_wallet', name: wallet[1] };
+    /^(?:(?:what'?s|what is|show|check) )?(?:my )?(.+?)(?: wallet)? balance$/.exec(question);
+  if (wallet && !/^(?:total|overall|wallet|my|the|available)$/.test(wallet[1].trim())) {
+    return { kind: 'query_wallet', name: wallet[1] };
+  }
 
   const spending =
-    /^(?:how much did i spend (?:on|for) |magkano ang gastos sa )(.+) this month$/.exec(question);
-  if (spending) return { kind: 'query_category_spending', name: spending[1] };
+    /^(?:how much did i spend (?:on|for) |magkano ang gastos sa )(.+?)(?: this month)?$/.exec(question);
+  if (spending && !/^today$/.test(spending[1].trim())) {
+    return { kind: 'query_category_spending', name: spending[1] };
+  }
 
   const goal =
     /^(?:how much (?:more )?do i need for (?:my |the )?|goal progress for |savings goal )(.+?)(?: goal)?$/.exec(question);
   if (goal) return { kind: 'query_goal', name: goal[1] };
 
-  if (/^(?:tasks due today|what tasks are due today|what do i need to do today|anong tasks ko ngayon)$/.test(question)) {
-    return { kind: 'query_tasks', todayOnly: true };
+  if (ACTION_START.test(question)) return null;
+
+  // Flexible Tasks questions (e.g. "What are the task?", "What are my Tasks due today?")
+  if (/\b(tasks?|to-?do|todos|checklist|gawain)\b/.test(question)) {
+    const todayOnly = /\b(today'?s?|today|ngayon|for today)\b/.test(question);
+    return { kind: 'query_tasks', todayOnly };
   }
-  if (/^(?:pending tasks|open tasks|show (?:my )?tasks|what are my (?:pending )?tasks|what tasks are pending)$/.test(question)) {
-    return { kind: 'query_tasks', todayOnly: false };
+
+  // Flexible Medicine / Dose questions (e.g. "Whats today medicine?", "What dose i can take for todays time?")
+  if (/\b(medicine|medicines|meds|medication|medications|doses?|gamot|pills?|tablets?|capsules?)\b/.test(question)) {
+    const nextOnly = /\b(next|upcoming|now|right now|can take|can i take|to take|for today'?s? time|what time|susunod)\b/.test(question);
+    return { kind: 'query_meds', nextOnly };
   }
-  if (/^(?:what is my next dose|what's my next dose|next dose|next medicine|anong susunod kong gamot)$/.test(question)) {
-    return { kind: 'query_meds', nextOnly: true };
+
+  // Flexible Balance questions
+  if (/\b(balance|balances|available balance|how much money|magkano pera|my wallets?)\b/.test(question)) {
+    return { kind: 'query_balances', raw: question };
   }
-  if (/^(?:today's medicine|today's doses|meds today|medicine today|what (?:medicine|meds|doses) (?:do i have |are scheduled )?today|anong gamot ko ngayon)$/.test(question)) {
-    return { kind: 'query_meds', nextOnly: false };
+
+  // Flexible Budget overview questions
+  if (/\b(budget|envelopes?)\b/.test(question) && !/\d/.test(question)) {
+    return { kind: 'query_budget' };
   }
+
+  // Flexible Today's expenses questions
+  if (/\b(spent|spend|spending|expenses?|gastos)\b/.test(question) && /\b(today|ngayon)\b/.test(question)) {
+    return { kind: 'query_expenses_today' };
+  }
+
   return null;
 }

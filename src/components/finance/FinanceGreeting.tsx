@@ -81,7 +81,7 @@ export function FinanceGreeting({
     </View>
   );
   const mascot = (
-    <Image source={mascotImage ?? look.image} style={[styles.image, onCustomize && styles.homeImage]}
+    <Image source={mascotImage ?? look.image} style={[styles.image, onCustomize ? styles.homeImage : styles.financeImage]}
       resizeMode="contain" resizeMethod="resize" />
   );
 
@@ -100,14 +100,24 @@ export function FinanceGreeting({
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
           <Svg width="100%" height="100%">
             <Defs>
-              <LinearGradient id="muniShade" x1="0%" x2="0%" y1="0%" y2="100%">
-                <Stop offset="0%" stopColor={topShade} stopOpacity={sceneHeader ? 0.7 : 1} />
-                <Stop offset="12%" stopColor={topShade} stopOpacity={sceneHeader ? 0.7 : 0.96} />
-                <Stop offset="27%" stopColor={GREETING_TOP} stopOpacity={0.77} />
-                <Stop offset="42%" stopColor="#170E30" stopOpacity={0.46} />
-                <Stop offset="60%" stopColor="#22153D" stopOpacity={0} />
-                <Stop offset="100%" stopColor="#22153D" stopOpacity={0} />
-              </LinearGradient>
+              {sceneHeader ? (
+                <LinearGradient id="muniShade" x1="0%" x2="0%" y1="0%" y2="100%">
+                  <Stop offset="0%" stopColor={GREETING_TOP} stopOpacity={1} />
+                  <Stop offset="9%" stopColor={topShade} stopOpacity={0.94} />
+                  <Stop offset="15%" stopColor={topShade} stopOpacity={0.42} />
+                  <Stop offset="20%" stopColor={topShade} stopOpacity={0} />
+                  <Stop offset="100%" stopColor={topShade} stopOpacity={0} />
+                </LinearGradient>
+              ) : (
+                <LinearGradient id="muniShade" x1="0%" x2="0%" y1="0%" y2="100%">
+                  <Stop offset="0%" stopColor={topShade} stopOpacity={1} />
+                  <Stop offset="12%" stopColor={topShade} stopOpacity={0.96} />
+                  <Stop offset="27%" stopColor={GREETING_TOP} stopOpacity={0.77} />
+                  <Stop offset="42%" stopColor="#170E30" stopOpacity={0.46} />
+                  <Stop offset="60%" stopColor="#22153D" stopOpacity={0} />
+                  <Stop offset="100%" stopColor="#22153D" stopOpacity={0} />
+                </LinearGradient>
+              )}
             </Defs>
             <Rect width="100%" height="100%" fill="url(#muniShade)" />
           </Svg>
@@ -174,12 +184,13 @@ const styles = StyleSheet.create({
   date: { letterSpacing: 1.2, color: '#F4EDFF', fontWeight: '600' },
   greeting: { marginTop: 4, color: '#FFF', textShadowColor: '#231336', textShadowRadius: 5 },
   name: { fontWeight: '800' },
-  row: { flexDirection: 'row', alignItems: 'center', paddingRight: 18, marginTop: 14, gap: 6 },
-  mascot: { width: '36%', maxWidth: 176, aspectRatio: 1, alignSelf: 'flex-end' },
+  row: { flexDirection: 'row', alignItems: 'center', paddingRight: 18, marginTop: 14, gap: 6, zIndex: 1, overflow: 'visible' },
+  mascot: { width: '36%', maxWidth: 176, aspectRatio: 1, alignSelf: 'flex-end', overflow: 'visible' },
   homeMascot: { width: '40%', maxWidth: 186, alignSelf: 'center' },
   mascotFill: { width: '100%', height: '100%' },
   image: { width: '100%', height: '100%' },
   homeImage: { transform: [{ scale: 1.1 }] },
+  financeImage: { transform: [{ scale: 1.24 }, { translateY: 14 }] },
   edit: {
     position: 'absolute', right: 4, bottom: 8, backgroundColor: '#F3EAFF',
     padding: 7, borderRadius: 18, borderWidth: 2, borderColor: '#22153D',
@@ -188,7 +199,7 @@ const styles = StyleSheet.create({
     flex: 1, padding: 13, gap: 3, borderRadius: 18, borderBottomLeftRadius: 5,
     marginVertical: 10, backgroundColor: 'rgba(22,14,39,0.89)',
   },
-  footer: { marginHorizontal: footerInset, marginTop: 10, marginBottom: footerInset, gap: 9 },
+  footer: { marginHorizontal: footerInset, marginTop: 10, marginBottom: footerInset, gap: 9, zIndex: 2 },
   frost: { ...StyleSheet.absoluteFill, borderRadius: 16, overflow: 'hidden' },
   blurredScene: {
     position: 'absolute', bottom: -footerInset, left: -footerInset, right: -footerInset,

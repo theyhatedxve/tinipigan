@@ -11,6 +11,7 @@ import {
   listCategories,
 } from '../finance/financeCatalog';
 import { DEFAULT_CURRENCY_CODE, formatMinorToMoney } from '../finance/moneyMath';
+import { emitFinanceReaction } from '../finance/muniFinanceReaction';
 import { postTransaction } from '../finance/transactionRepository';
 import { recordDoseAction } from '../medicine/doseRepository';
 import { saveFullMedication } from '../medicine/medicineRepository';
@@ -90,8 +91,14 @@ export async function executeMascotDraft(
           `This exceeds ${w.envelopeName} by ${formatMinorToMoney(w.shortfallMinor, w.currencyCode)}. Log it in Finance to override.`
         );
       }
+      emitFinanceReaction({
+        kind: 'expense',
+        amountMinor: draft.amountMinor,
+        currencyCode: draft.currencyCode,
+        source: draft.memo,
+      });
       return ok(
-        `Logged ${formatMinorToMoney(draft.amountMinor, draft.currencyCode)} expense to ${draft.accountName}.`
+        `Done! Logged ${formatMinorToMoney(draft.amountMinor, draft.currencyCode)} expense to ${draft.accountName}. Keeping your spending tracked!`
       );
     }
 
@@ -106,8 +113,14 @@ export async function executeMascotDraft(
         memo: draft.memo,
       });
       if (!result.ok) return result;
+      emitFinanceReaction({
+        kind: 'income',
+        amountMinor: draft.amountMinor,
+        currencyCode: draft.currencyCode,
+        source: draft.memo,
+      });
       return ok(
-        `Logged ${formatMinorToMoney(draft.amountMinor, draft.currencyCode)} income to ${draft.accountName}.`
+        `Awesome! Logged ${formatMinorToMoney(draft.amountMinor, draft.currencyCode)} income to ${draft.accountName}. Ready to grow your envelopes!`
       );
     }
 

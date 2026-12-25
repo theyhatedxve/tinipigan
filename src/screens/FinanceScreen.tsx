@@ -20,6 +20,7 @@ import {
 import { TransactionForm } from '../components/finance/TransactionForm';
 import { BudgetQuickActions } from '../components/finance/BudgetQuickActions';
 import { BudgetOverview } from '../components/finance/BudgetOverview';
+import { MuniReactionBanner } from '../components/finance/MuniReactionBanner';
 
 const TITLE: Record<FinancePage, string> = {
   overview: 'Budget',
@@ -64,6 +65,10 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
       ? 'Review expense'
       : TITLE[page];
 
+  const glassBtn = headerOverScene
+    ? { backgroundColor: 'rgba(255, 255, 255, 0.1)', borderColor: 'rgba(255, 255, 255, 0.16)' }
+    : undefined;
+
   const header = (
     <View style={styles.header}>
       <Pressable
@@ -75,9 +80,9 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
             ? finance.clearOverspend
             : finance.goBack
         }
-        style={styles.backIconButton}
+        style={({ pressed }) => [styles.backIconButton, glassBtn, pressed && styles.pressed]}
       >
-        <AppIcon name="arrow-left" color={palette.primary} size={20} />
+        <AppIcon name="arrow-left" color={headerOverScene ? '#FFFFFF' : palette.primary} size={20} />
       </Pressable>
       <Text accessibilityRole="header" style={[styles.title, headerOverScene && { color: '#FFFFFF' }]}>
         {headerTitle}
@@ -89,11 +94,12 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
           onPress={() => router.push('/finance/tools')}
           style={({ pressed }) => [
             styles.headerToolBtn,
+            glassBtn,
             pressed && styles.pressed,
           ]}
         >
-          <AppIcon name="layout-grid" color={palette.primary} size={16} />
-          <Text style={styles.headerToolBtnText}>Tools</Text>
+          <AppIcon name="layout-grid" color={headerOverScene ? '#FFFFFF' : palette.primary} size={16} />
+          <Text style={[styles.headerToolBtnText, headerOverScene && { color: '#FFFFFF' }]}>Tools</Text>
         </Pressable>
       ) : null}
     </View>
@@ -141,7 +147,7 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
         ) : null}
 
         {showBudget ? (
-          <ScreenTransition>
+          <ScreenTransition style={{ gap: 18 }}>
             <BudgetOverview
               styles={styles}
               finance={finance}
@@ -198,6 +204,8 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
           }}
         />
       ) : null}
+
+      <MuniReactionBanner />
     </SafeAreaView>
   );
 }
