@@ -67,6 +67,19 @@ export function useVault() {
     }
   }, [loadAll]);
 
+  const refresh = useCallback(async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setError('');
+    try {
+      await loadAll();
+    } catch {
+      setError('Could not load vault.');
+    } finally {
+      inFlight.current = false;
+    }
+  }, [loadAll]);
+
   useEffect(() => {
     const t = setTimeout(() => {
       if (focused) {
@@ -204,6 +217,7 @@ export function useVault() {
     busy,
     error,
     message,
+    refresh,
     // Modals
     previewItem,
     moveFolderItem,

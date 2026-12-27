@@ -8,9 +8,11 @@ export function getActivityLogStyles(
   largeText: boolean
 ) {
   const size = (v: number) => scaleFontSize(v, largeText);
-  const purple = '#7525D8';
-  const softBg = isDark ? '#1E1630' : '#F3EEF9';
-  const activeBg = isDark ? '#322052' : '#EADCFB';
+  const timelineLineColor = isDark ? '#32264A' : '#E3DAF2';
+  const subtleSurface = isDark ? '#251D36' : '#F4F0FA';
+  const dangerBg = isDark ? '#351420' : '#FFF1F2';
+  const dangerBorder = isDark ? '#5A2135' : '#FECDD3';
+  const dangerText = isDark ? '#FB7185' : '#BE123C';
 
   return StyleSheet.create({
     safeArea: {
@@ -23,7 +25,7 @@ export function getActivityLogStyles(
       justifyContent: 'space-between',
       paddingHorizontal: 18,
       paddingTop: 12,
-      paddingBottom: 6,
+      paddingBottom: 8,
       gap: 10,
     },
     headerLeft: {
@@ -33,63 +35,111 @@ export function getActivityLogStyles(
       flex: 1,
     },
     backBtn: {
-      width: 44,
-      height: 44,
-      borderRadius: 15,
+      width: 42,
+      height: 42,
+      borderRadius: 14,
       backgroundColor: palette.surface,
       borderWidth: 1,
       borderColor: palette.border,
       alignItems: 'center',
       justifyContent: 'center',
     },
+    titleWrap: {
+      flex: 1,
+      gap: 2,
+    },
     title: {
       color: palette.text,
-      fontSize: size(24),
+      fontSize: size(22),
       fontWeight: '800',
       letterSpacing: -0.4,
+    },
+    privacyRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+    },
+    subtitle: {
+      color: palette.muted,
+      fontSize: size(12),
+      fontWeight: '500',
       flexShrink: 1,
     },
     clearBtn: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
-      height: 38,
+      height: 36,
       paddingHorizontal: 12,
       borderRadius: 12,
+      backgroundColor: dangerBg,
+      borderWidth: 1,
+      borderColor: dangerBorder,
+    },
+    clearBtnDisabled: {
+      backgroundColor: palette.surface,
+      borderColor: palette.border,
+      opacity: 0.5,
+    },
+    clearBtnText: {
+      color: dangerText,
+      fontSize: size(12),
+      fontWeight: '700',
+    },
+    clearBtnTextDisabled: {
+      color: palette.muted,
+    },
+    controlsWrap: {
+      gap: 10,
+      paddingTop: 4,
+      paddingBottom: 8,
+    },
+    searchRow: {
+      marginHorizontal: 18,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      height: 44,
+      paddingHorizontal: 14,
+      borderRadius: 15,
       backgroundColor: palette.surface,
       borderWidth: 1,
       borderColor: palette.border,
     },
-    clearBtnText: {
-      color: palette.muted,
-      fontSize: size(12),
-      fontWeight: '700',
-    },
-    subtitle: {
-      color: palette.muted,
-      fontSize: size(13),
+    searchInput: {
+      flex: 1,
+      color: palette.text,
+      fontSize: size(14),
       fontWeight: '500',
-      paddingHorizontal: 18,
-      marginBottom: 12,
+      paddingVertical: 0,
+    },
+    searchClearBtn: {
+      width: 26,
+      height: 26,
+      borderRadius: 13,
+      backgroundColor: subtleSurface,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     filterScroll: {
       paddingHorizontal: 18,
       gap: 8,
-      paddingBottom: 14,
+      paddingVertical: 2,
     },
     filterChip: {
-      height: 34,
-      paddingHorizontal: 13,
-      borderRadius: 12,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      height: 36,
+      paddingHorizontal: 12,
+      borderRadius: 13,
       backgroundColor: palette.surface,
       borderWidth: 1,
       borderColor: palette.border,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     filterChipActive: {
-      backgroundColor: activeBg,
-      borderColor: purple,
+      backgroundColor: palette.primaryLight,
+      borderColor: palette.primary,
     },
     filterChipText: {
       color: palette.muted,
@@ -100,72 +150,232 @@ export function getActivityLogStyles(
       color: palette.primary,
       fontWeight: '800',
     },
-    scrollContent: {
-      paddingHorizontal: 18,
-      paddingBottom: 36,
+    filterCountPill: {
+      minWidth: 19,
+      height: 18,
+      paddingHorizontal: 5,
+      borderRadius: 9,
+      backgroundColor: subtleSurface,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
-    feedCard: {
-      backgroundColor: palette.surface,
-      borderRadius: 22,
-      borderWidth: 1,
-      borderColor: palette.border,
-      overflow: 'hidden',
+    filterCountPillActive: {
+      backgroundColor: palette.primary,
     },
-    row: {
+    filterCountText: {
+      color: palette.muted,
+      fontSize: size(10),
+      fontWeight: '700',
+      fontVariant: ['tabular-nums'],
+    },
+    filterCountTextActive: {
+      color: palette.primaryText,
+    },
+    metaStrip: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingHorizontal: 15,
-      paddingVertical: 14,
+      justifyContent: 'space-between',
+      paddingHorizontal: 20,
+      paddingBottom: 2,
+    },
+    metaText: {
+      color: palette.muted,
+      fontSize: size(12),
+      fontWeight: '600',
+      fontVariant: ['tabular-nums'],
+    },
+    resetFilterLink: {
+      color: palette.primary,
+      fontSize: size(12),
+      fontWeight: '700',
+    },
+    errorBanner: {
+      marginHorizontal: 18,
+      marginBottom: 10,
+      backgroundColor: dangerBg,
+      borderWidth: 1,
+      borderColor: dangerBorder,
+      borderRadius: 14,
+      paddingHorizontal: 14,
+      paddingVertical: 11,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    errorText: {
+      color: dangerText,
+      fontSize: size(13),
+      fontWeight: '600',
+      flex: 1,
+    },
+    listContent: {
+      paddingHorizontal: 18,
+      paddingTop: 4,
+      paddingBottom: 38,
+    },
+    sectionHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingTop: 14,
+      paddingBottom: 8,
+      paddingHorizontal: 4,
+    },
+    sectionHeaderFirst: {
+      paddingTop: 4,
+    },
+    sectionTitle: {
+      color: palette.text,
+      fontSize: size(13),
+      fontWeight: '800',
+      letterSpacing: 0.2,
+      textTransform: 'uppercase',
+    },
+    sectionCountPill: {
+      paddingHorizontal: 9,
+      paddingVertical: 3,
+      borderRadius: 999,
+      backgroundColor: subtleSurface,
+    },
+    sectionCountText: {
+      color: palette.muted,
+      fontSize: size(11),
+      fontWeight: '700',
+      fontVariant: ['tabular-nums'],
+    },
+    rowCard: {
+      backgroundColor: palette.surface,
+      borderLeftWidth: 1,
+      borderRightWidth: 1,
+      borderColor: palette.border,
+      flexDirection: 'row',
+      alignItems: 'stretch',
+      paddingHorizontal: 14,
+      paddingVertical: 13,
       gap: 12,
+    },
+    rowCardFirst: {
+      borderTopWidth: 1,
+      borderTopLeftRadius: 20,
+      borderTopRightRadius: 20,
+    },
+    rowCardLast: {
+      borderBottomWidth: 1,
+      borderBottomLeftRadius: 20,
+      borderBottomRightRadius: 20,
     },
     rowDivider: {
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: palette.border,
     },
+    timelineCol: {
+      width: 40,
+      alignItems: 'center',
+    },
     iconBox: {
       width: 40,
       height: 40,
-      borderRadius: 12,
+      borderRadius: 13,
+      borderWidth: 1,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    rowMid: {
+    timelineConnector: {
       flex: 1,
-      gap: 2,
+      width: 2,
+      marginTop: 6,
+      marginBottom: -13,
+      borderRadius: 1,
+      backgroundColor: timelineLineColor,
+    },
+    rowBody: {
+      flex: 1,
+      gap: 4,
+      justifyContent: 'center',
+    },
+    rowTopLine: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 8,
     },
     rowTitle: {
       color: palette.text,
       fontSize: size(14),
-      fontWeight: '800',
+      fontWeight: '700',
+      flex: 1,
+    },
+    rowTimeCol: {
+      alignItems: 'flex-end',
+      gap: 1,
+    },
+    rowTimePrimary: {
+      color: palette.muted,
+      fontSize: size(11),
+      fontWeight: '700',
+      fontVariant: ['tabular-nums'],
+    },
+    rowTimeSecondary: {
+      color: palette.muted,
+      fontSize: size(10),
+      fontWeight: '500',
+      opacity: 0.78,
+      fontVariant: ['tabular-nums'],
     },
     rowDetail: {
       color: palette.muted,
-      fontSize: size(12),
+      fontSize: size(13),
+      lineHeight: size(18),
       fontWeight: '500',
     },
-    rowTime: {
+    rowBadgeLine: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: 6,
+      marginTop: 2,
+    },
+    actionBadge: {
+      paddingHorizontal: 7,
+      paddingVertical: 2,
+      borderRadius: 7,
+      borderWidth: 1,
+    },
+    actionBadgeText: {
+      fontSize: size(10),
+      fontWeight: '700',
+      letterSpacing: 0.15,
+    },
+    categoryTag: {
+      paddingHorizontal: 7,
+      paddingVertical: 2,
+      borderRadius: 7,
+      backgroundColor: subtleSurface,
+    },
+    categoryTagText: {
       color: palette.muted,
-      fontSize: size(11),
+      fontSize: size(10),
       fontWeight: '600',
-      fontVariant: ['tabular-nums'],
     },
     emptyCard: {
+      marginTop: 12,
       backgroundColor: palette.surface,
       borderRadius: 24,
       borderWidth: 1,
       borderColor: palette.border,
       paddingHorizontal: 24,
-      paddingVertical: 36,
+      paddingVertical: 38,
       alignItems: 'center',
       gap: 10,
     },
     emptyIcon: {
-      width: 54,
-      height: 54,
-      borderRadius: 27,
-      backgroundColor: softBg,
+      width: 58,
+      height: 58,
+      borderRadius: 20,
+      backgroundColor: palette.primaryLight,
       alignItems: 'center',
       justifyContent: 'center',
+      marginBottom: 2,
     },
     emptyTitle: {
       color: palette.text,
@@ -178,24 +388,26 @@ export function getActivityLogStyles(
       fontSize: size(13),
       lineHeight: size(20),
       textAlign: 'center',
+      maxWidth: 300,
     },
-    errorBanner: {
-      marginHorizontal: 18,
-      marginBottom: 12,
-      backgroundColor: isDark ? '#351420' : '#FFF1F2',
-      borderRadius: 14,
-      padding: 12,
+    emptyActionBtn: {
+      marginTop: 6,
+      height: 40,
+      paddingHorizontal: 18,
+      borderRadius: 13,
+      backgroundColor: palette.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
-    errorText: {
-      color: isDark ? '#FB7185' : '#BE123C',
+    emptyActionBtnText: {
+      color: palette.primaryText,
       fontSize: size(13),
-      fontWeight: '600',
+      fontWeight: '700',
     },
     pressed: {
-      opacity: 0.82,
-    },
-    disabled: {
-      opacity: 0.45,
+      opacity: 0.8,
     },
   });
 }
+
+export type ActivityLogStyles = ReturnType<typeof getActivityLogStyles>;

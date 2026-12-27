@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '../components/AppIcon';
 import { SkeletonFinance } from '../components/LoadingSkeleton';
@@ -48,6 +48,17 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
   const styles = getFinanceStyles(palette, preferences.largeText, isDark);
   const finance = useFinance(page);
   const [refreshTick, setRefreshTick] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      setRefreshTick((t) => t + 1);
+      await finance.refresh();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [finance]);
   const showBudget = overview && (!finance.loading || finance.wallets.length > 0);
   const headerOverScene = showBudget && !finance.loading && !finance.loadError;
 
@@ -120,6 +131,14 @@ function UnlockedFinanceScreen({ page, id }: ScreenProps) {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void handleRefresh()}
+            tintColor={palette.primary}
+            colors={[palette.primary]}
+          />
+        }
       >
         {finance.loading && !showBudget ? (
           <SkeletonFinance />

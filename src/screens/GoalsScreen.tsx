@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { router } from 'expo-router';
 import {
   ActivityIndicator,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -35,6 +36,16 @@ function UnlockedGoalsScreen() {
   const { palette, isDark, preferences } = usePreferences();
   const [newModalOpen, setNewModalOpen] = useState(false);
   const [moveModalOpen, setMoveModalOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await goalsState.reload();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [goalsState]);
   const size = (v: number) => scaleFontSize(v, preferences.largeText);
   const btnBg = isDark ? '#1D162B' : '#FFFFFF';
 
@@ -103,6 +114,14 @@ function UnlockedGoalsScreen() {
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void handleRefresh()}
+            tintColor={palette.primary}
+            colors={[palette.primary]}
+          />
+        }
       >
         <View style={styles.hero}>
           <View style={styles.heroTop}>

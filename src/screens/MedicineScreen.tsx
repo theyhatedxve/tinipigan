@@ -1,6 +1,15 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppIcon } from '../components/AppIcon';
@@ -54,6 +63,16 @@ function UnlockedMedicineScreen() {
   const [menuMed, setMenuMed] = useState<MedicationView | null>(null);
   const [restockTarget, setRestockTarget] = useState<MedicationView | null>(null);
   const [restockQty, setRestockQty] = useState('30');
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function handleRefresh() {
+    setRefreshing(true);
+    try {
+      await med.reload();
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   const q = searchQuery.trim().toLowerCase();
   const dueTodayDoses = useMemo(() => med.todayDoses.filter((d) => d.status === 'scheduled'), [med.todayDoses]);
@@ -167,7 +186,21 @@ function UnlockedMedicineScreen() {
         </Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              void handleRefresh();
+            }}
+            tintColor={palette.primary}
+            colors={[palette.primary]}
+          />
+        }
+      >
         <MedicineHeroCard
           nextDose={nextDose}
           parentMed={nextParent}

@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   View,
@@ -36,6 +38,16 @@ function UnlockedDoseHistoryScreen() {
   const history = useDoseHistory();
   const { palette, preferences } = usePreferences();
   const styles = getMedicineStyles(palette, preferences.largeText);
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function handleRefresh() {
+    setRefreshing(true);
+    try {
+      await history.reload();
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   function goBack() {
     if (router.canGoBack()) router.back();
@@ -57,7 +69,19 @@ function UnlockedDoseHistoryScreen() {
         </Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              void handleRefresh();
+            }}
+            tintColor={palette.primary}
+            colors={[palette.primary]}
+          />
+        }
+      >
         <View style={styles.choices}>
           {FILTERS.map((item) => (
             <Pressable

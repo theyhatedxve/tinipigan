@@ -5,6 +5,7 @@ import { useState } from 'react';
 import {
   Alert,
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   View,
@@ -77,7 +78,7 @@ function computeInitials(name: string): string {
 }
 
 export function SettingsScreen({ section }: { section?: SettingsSection } = {}) {
-  const { isDark, updatePreferences } = usePreferences();
+  const { isDark, updatePreferences, reloadPreferences } = usePreferences();
   const {
     preferences,
     palette,
@@ -98,6 +99,16 @@ export function SettingsScreen({ section }: { section?: SettingsSection } = {}) 
 
   const [localStatus, setLocalStatus] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function handleRefresh() {
+    setRefreshing(true);
+    try {
+      await reloadPreferences();
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   // Account
   const [nameDraft, setNameDraft] = useState(preferences.displayName);
@@ -292,6 +303,16 @@ export function SettingsScreen({ section }: { section?: SettingsSection } = {}) 
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              void handleRefresh();
+            }}
+            tintColor={palette.primary}
+            colors={[palette.primary]}
+          />
+        }
       >
         {displayBannerStatus ? (
           <View style={styles.infoBanner}>

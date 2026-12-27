@@ -1,5 +1,7 @@
+import { useCallback, useState } from 'react';
 import {
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   TextInput,
@@ -33,6 +35,16 @@ export function CashflowTrackerScreen({ kind }: { kind: CashflowKind }) {
   const { palette, isDark, preferences } = usePreferences();
   const styles = getCashflowStyles(palette, isDark, preferences.largeText);
   const vm = useCashflow(kind);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await vm.reload();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [vm]);
 
   const isIncome = kind === 'income';
   const categories = isIncome ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
@@ -84,6 +96,14 @@ export function CashflowTrackerScreen({ kind }: { kind: CashflowKind }) {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void handleRefresh()}
+            tintColor={palette.primary}
+            colors={[palette.primary]}
+          />
+        }
       >
         {/* Open-Canvas Monthly Hero */}
         <View style={styles.heroBlock}>

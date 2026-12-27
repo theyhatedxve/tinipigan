@@ -43,8 +43,8 @@ export function useFavorites() {
   const [renameDraft, setRenameDraft] = useState('');
   const [colorTarget, setColorTarget] = useState<FolderSummary | null>(null);
 
-  const reload = useCallback(async () => {
-    setBusy(true);
+  const reload = useCallback(async (silent = false) => {
+    if (!silent) setBusy(true);
     setError(null);
     try {
       const [foldersRes, vaultRes, notesRes] = await Promise.all([
@@ -82,9 +82,11 @@ export function useFavorites() {
     } catch {
       setError('Could not load favorites.');
     } finally {
-      setBusy(false);
+      if (!silent) setBusy(false);
     }
   }, []);
+
+  const refresh = useCallback(() => reload(true), [reload]);
 
   useEffect(() => {
     if (!focused) return;
@@ -175,6 +177,7 @@ export function useFavorites() {
     favoriteNotes,
     busy,
     error,
+    refresh,
     menuFolder,
     setMenuFolder,
     menuPassword,

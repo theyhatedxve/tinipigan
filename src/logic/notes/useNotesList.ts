@@ -145,6 +145,7 @@ export function useNotesList() {
     clearSearch: () => setSearchQuery(''),
     isLoading,
     errorMessage,
+    refreshNotes,
     openNewNote,
     openNote,
     handleTogglePin,

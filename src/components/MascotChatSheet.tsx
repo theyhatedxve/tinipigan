@@ -22,6 +22,11 @@ import {
   MASCOT_CONFIG,
   type MascotQuickAction,
 } from '../logic/mascot/mascotConfig';
+import {
+  MUNI_QUERY_GUIDE,
+  type MuniQueryCategoryId,
+  type MuniQueryExample,
+} from '../logic/mascot/muniQueryGuide';
 import type { ChatMessage, MascotMood } from '../logic/mascot/mascotTypes';
 import { getMascotStyles } from '../styles/mascot.styles';
 import { AppIcon } from './AppIcon';
@@ -60,6 +65,8 @@ export function MascotChatSheet({
   const styles = getMascotStyles(palette, preferences.largeText, insets.bottom);
   const [input, setInput] = useState('');
   const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<'all' | MuniQueryCategoryId>('all');
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [sheetOffset] = useState(() => new Animated.Value(0));
@@ -67,6 +74,11 @@ export function MascotChatSheet({
   useEffect(() => {
     if (visible) sheetOffset.setValue(0);
   }, [sheetOffset, visible]);
+
+  const handleClose = useCallback(() => {
+    setGuideOpen(false);
+    onClose();
+  }, [onClose]);
 
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
@@ -107,7 +119,7 @@ export function MascotChatSheet({
         onPanResponderRelease: (_, g) => {
           if (g.dy > dismissDistance || g.vy > dismissVelocity) {
             if (preferences.reduceMotion) {
-              onClose();
+              handleClose();
               return;
             }
             Animated.timing(sheetOffset, {
@@ -115,27 +127,37 @@ export function MascotChatSheet({
               duration: 200,
               useNativeDriver: true,
               isInteraction: false,
-            }).start(onClose);
+            }).start(handleClose);
             return;
           }
           snapBack();
         },
         onPanResponderTerminate: snapBack,
       }),
-    [onClose, preferences.reduceMotion, sheetOffset, snapBack],
+    [handleClose, preferences.reduceMotion, sheetOffset, snapBack],
   );
 
   const hasConversation = messages.some((m) => m.role === 'user');
   const canSend = Boolean(input.trim()) && !busy;
 
+  const visibleGuideCategories = useMemo(
+    () =>
+      selectedCategory === 'all'
+        ? MUNI_QUERY_GUIDE
+        : MUNI_QUERY_GUIDE.filter((cat) => cat.id === selectedCategory),
+    [selectedCategory]
+  );
+
   const handleSend = () => {
     const text = input.trim();
     if (!text || busy) return;
     setInput('');
+    setGuideOpen(false);
     onSend(text);
   };
 
   const handleQuickAction = (action: MascotQuickAction) => {
+    setGuideOpen(false);
     if (action.mode === 'send') {
       onSend(action.prompt);
       return;
@@ -144,18 +166,33 @@ export function MascotChatSheet({
     inputRef.current?.focus();
   };
 
+  const handleSelectGuideQuery = (query: MuniQueryExample) => {
+    setGuideOpen(false);
+    if (query.mode === 'send') {
+      onSend(query.prompt);
+      return;
+    }
+    setInput(query.prompt);
+    setTimeout(() => inputRef.current?.focus(), 40);
+  };
+
+  const handleToggleGuide = () => {
+    Keyboard.dismiss();
+    setGuideOpen((prev) => !prev);
+  };
+
   return (
     <Modal
       visible={visible}
       transparent
       animationType={preferences.reduceMotion ? 'none' : 'slide'}
-      onRequestClose={onClose}
+      onRequestClose={handleClose}
     >
       <KeyboardAvoidingView
         style={styles.backdrop}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <Pressable style={{ flex: 1 }} onPress={onClose} />
+        <Pressable style={{ flex: 1 }} onPress={handleClose} />
         <Animated.View
           style={[
             styles.sheet,
@@ -181,12 +218,33 @@ export function MascotChatSheet({
                 </View>
               </View>
               <View style={styles.headerActions}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={guideOpen ? 'Hide possible queries' : 'Show possible queries'}
+                  accessibilityState={{ selected: guideOpen }}
+                  onPress={handleToggleGuide}
+                  style={[styles.guideToggleBtn, guideOpen && styles.guideToggleBtnActive]}
+                >
+                  <AppIcon
+                    name="wand"
+                    size={15}
+                    color={guideOpen ? palette.primary : palette.muted}
+                  />
+                  <Text
+                    style={[
+                      styles.guideToggleText,
+                      guideOpen && styles.guideToggleTextActive,
+                    ]}
+                  >
+                    Queries
+                  </Text>
+                </Pressable>
                 {hasConversation ? (
                   <Pressable accessibilityRole="button" accessibilityLabel="Clear chat" onPress={onClear} style={styles.iconBtn}>
                     <AppIcon name="trash" size={16} color={palette.muted} />
                   </Pressable>
                 ) : null}
-                <Pressable accessibilityRole="button" accessibilityLabel="Close assistant" onPress={onClose} style={styles.iconBtn}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Close assistant" onPress={handleClose} style={styles.iconBtn}>
                   <AppIcon name="x" size={18} color={palette.text} />
                 </Pressable>
               </View>
@@ -197,15 +255,183 @@ export function MascotChatSheet({
             ref={scrollRef}
             style={styles.messagesScroll}
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={hasConversation ? styles.messagesWrap : { flexGrow: 1 }}
+            contentContainerStyle={
+              guideOpen
+                ? styles.guideContainer
+                : hasConversation
+                  ? styles.messagesWrap
+                  : { flexGrow: 1 }
+            }
             onContentSizeChange={() => {
-              if (hasConversation) {
+              if (hasConversation && !guideOpen) {
                 scrollRef.current?.scrollToEnd({ animated: !preferences.reduceMotion });
               }
             }}
           >
-            {!hasConversation ? (
-              visible && <MascotWelcome onSelectAction={handleQuickAction} />
+            {guideOpen ? (
+              <>
+                <View style={styles.guideIntroRow}>
+                  <View style={styles.guideIntroText}>
+                    <Text style={styles.guideTitle}>What you can ask Muni</Text>
+                    <Text style={styles.guideSubtitle}>
+                      Tap Ask to run right away, or Edit to fill the box and tweak first.
+                    </Text>
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={hasConversation ? 'Back to chat' : 'Back to welcome'}
+                    onPress={() => setGuideOpen(false)}
+                    style={styles.guideBackBtn}
+                  >
+                    <AppIcon name="chevron-left" size={14} color={palette.text} />
+                    <Text style={styles.guideBackBtnText}>
+                      {hasConversation ? 'Chat' : 'Back'}
+                    </Text>
+                  </Pressable>
+                </View>
+
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  style={styles.guideFilterScroll}
+                  contentContainerStyle={styles.guideFilterRow}
+                >
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: selectedCategory === 'all' }}
+                    onPress={() => setSelectedCategory('all')}
+                    style={[
+                      styles.guideFilterChip,
+                      selectedCategory === 'all' && styles.guideFilterChipActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.guideFilterText,
+                        selectedCategory === 'all' && styles.guideFilterTextActive,
+                      ]}
+                    >
+                      All
+                    </Text>
+                  </Pressable>
+                  {MUNI_QUERY_GUIDE.map((category) => {
+                    const active = selectedCategory === category.id;
+                    return (
+                      <Pressable
+                        key={category.id}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: active }}
+                        onPress={() => setSelectedCategory(category.id)}
+                        style={[
+                          styles.guideFilterChip,
+                          active && styles.guideFilterChipActive,
+                        ]}
+                      >
+                        <AppIcon
+                          name={category.icon}
+                          size={13}
+                          color={active ? palette.primary : palette.muted}
+                        />
+                        <Text
+                          style={[
+                            styles.guideFilterText,
+                            active && styles.guideFilterTextActive,
+                          ]}
+                        >
+                          {category.shortTitle}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+
+                {visibleGuideCategories.map((category) => (
+                  <View key={category.id} style={styles.guideSection}>
+                    <View style={styles.guideSectionHeader}>
+                      <AppIcon name={category.icon} size={16} color={palette.primary} />
+                      <Text style={styles.guideSectionTitle}>{category.title}</Text>
+                    </View>
+                    <Text style={styles.guideSectionSub}>{category.subtitle}</Text>
+                    <View style={styles.guideCard}>
+                      {category.queries.map((query, index) => {
+                        const isSend = query.mode === 'send';
+                        return (
+                          <Pressable
+                            key={query.id}
+                            accessibilityRole="button"
+                            accessibilityLabel={`${query.prompt}. ${query.description}`}
+                            accessibilityHint={
+                              isSend
+                                ? 'Sends this query to Muni'
+                                : 'Fills the message box with this example'
+                            }
+                            onPress={() => handleSelectGuideQuery(query)}
+                            style={({ pressed }) => [
+                              styles.guideRow,
+                              index > 0 && styles.guideRowDivider,
+                              pressed && { backgroundColor: palette.primaryLight },
+                            ]}
+                          >
+                            <View style={styles.guideRowBody}>
+                              <Text style={styles.guidePromptText}>“{query.prompt}”</Text>
+                              <Text style={styles.guideDescText}>{query.description}</Text>
+                            </View>
+                            <View
+                              style={[
+                                styles.guideModeBadge,
+                                isSend ? styles.guideModeSend : styles.guideModePrefill,
+                              ]}
+                            >
+                              <AppIcon
+                                name={isSend ? 'arrow-up' : 'pencil'}
+                                size={12}
+                                color={isSend ? palette.primary : palette.muted}
+                              />
+                              <Text
+                                style={
+                                  isSend
+                                    ? styles.guideModeTextSend
+                                    : styles.guideModeTextPrefill
+                                }
+                              >
+                                {isSend ? 'Ask' : 'Edit'}
+                              </Text>
+                            </View>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
+                ))}
+              </>
+            ) : !hasConversation ? (
+              visible && (
+                <>
+                  <MascotWelcome onSelectAction={handleQuickAction} />
+                  <View style={styles.welcomeGuideWrap}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="See all possible queries for Muni"
+                      onPress={handleToggleGuide}
+                      style={({ pressed }) => [
+                        styles.welcomeGuideCard,
+                        pressed && { backgroundColor: palette.primaryLight },
+                      ]}
+                    >
+                      <View style={styles.welcomeGuideIcon}>
+                        <AppIcon name="wand" size={18} color={palette.primary} />
+                      </View>
+                      <View style={styles.welcomeGuideBody}>
+                        <Text style={styles.welcomeGuideTitle}>What you can ask Muni</Text>
+                        <Text style={styles.welcomeGuideSubtitle}>
+                          Browse Finance, Tasks & Medicine example queries
+                        </Text>
+                      </View>
+                      <AppIcon name="chevron-right" size={18} color={palette.muted} />
+                    </Pressable>
+                  </View>
+                </>
+              )
             ) : (
               messages
                 .filter((m) => m.id !== 'mascot-greeting')

@@ -1,17 +1,97 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-  android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
-  android:background="@drawable/widget_bg_card" android:orientation="vertical" android:padding="14dp">
-  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-    android:text="MEDICINE" android:textColor="#C084FC" android:textSize="10sp" android:textStyle="bold" android:letterSpacing="0.08" />
-  <TextView android:id="@+id/med_name" android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:layout_marginTop="8dp" android:text="No doses due" android:textColor="#FFFFFF" android:textSize="16sp"
-    android:textStyle="bold" android:maxLines="2" android:ellipsize="end" />
-  <TextView android:id="@+id/med_dose" android:layout_width="match_parent" android:layout_height="0dp"
-    android:layout_weight="1" android:layout_marginTop="2dp" android:text="All caught up" android:textColor="#B9A6D9"
-    android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
-  <TextView android:id="@+id/med_time" android:layout_width="wrap_content" android:layout_height="wrap_content"
-    android:background="@drawable/widget_pill" android:paddingLeft="10dp" android:paddingRight="10dp"
-    android:paddingTop="4dp" android:paddingBottom="4dp" android:text="Open app" android:textColor="#F3E8FF"
-    android:textSize="11sp" android:textStyle="bold" />
+  android:id="@+id/widget_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/widget_bg_card"
+  android:orientation="vertical"
+  android:padding="13dp">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <FrameLayout
+      android:layout_width="24dp"
+      android:layout_height="24dp"
+      android:background="@drawable/widget_icon_badge">
+
+      <ImageView
+        android:layout_width="14dp"
+        android:layout_height="14dp"
+        android:layout_gravity="center"
+        android:contentDescription="Medicine"
+        android:src="@drawable/ic_widget_pill" />
+    </FrameLayout>
+
+    <TextView
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="7dp"
+      android:layout_weight="1"
+      android:ellipsize="end"
+      android:letterSpacing="0.08"
+      android:maxLines="1"
+      android:text="MEDICINE"
+      android:textColor="#D4B5FF"
+      android:textSize="9sp"
+      android:textStyle="bold" />
+
+    <ImageView
+      android:id="@+id/med_status_dot"
+      android:layout_width="8dp"
+      android:layout_height="8dp"
+      android:contentDescription="Status"
+      android:src="@drawable/widget_dot_emerald" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_marginTop="8dp"
+    android:layout_weight="1"
+    android:gravity="center_vertical"
+    android:orientation="vertical">
+
+    <TextView
+      android:id="@+id/med_name"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="2"
+      android:text="No doses due"
+      android:textColor="#FFFFFF"
+      android:textSize="15sp"
+      android:textStyle="bold" />
+
+    <TextView
+      android:id="@+id/med_dose"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="2dp"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:text="All caught up"
+      android:textColor="#B9A6D9"
+      android:textSize="11sp" />
+  </LinearLayout>
+
+  <TextView
+    android:id="@+id/med_time"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="6dp"
+    android:background="@drawable/widget_pill_success"
+    android:ellipsize="end"
+    android:maxLines="1"
+    android:paddingStart="11dp"
+    android:paddingTop="4dp"
+    android:paddingEnd="11dp"
+    android:paddingBottom="4dp"
+    android:text="Open app"
+    android:textColor="#D1FAE5"
+    android:textSize="11sp"
+    android:textStyle="bold" />
 </LinearLayout>

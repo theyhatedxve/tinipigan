@@ -223,6 +223,7 @@ export function useFolders() {
     isLoading,
     isSaving,
     errorMessage,
+    refreshFolders,
     createModalOpen,
     setCreateModalOpen,
     newFolderName,

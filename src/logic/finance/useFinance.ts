@@ -1,5 +1,5 @@
 import { router, useIsFocused } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { createRecordId } from '../utils/id';
 import { fail, type ActionResult } from '../utils/result';
@@ -53,41 +53,38 @@ export function useFinance(page: FinancePage) {
   const [pendingOverspend, setPendingOverspend] = useState<OverspendWarning | null>(null);
   const submitting = useRef(false);
 
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError('');
+    const [accounts, income, expenses, envelopeList, history, summaryResult] = await Promise.all([
+      listAccountBalances(page === 'overview' || page === 'walletEdit'),
+      listCategories('income'),
+      listCategories('expense'),
+      page === 'transaction' ? listEnvelopes() : null,
+      page === 'overview' ? listFinanceActivity(limit + 1) : null,
+      page === 'overview' ? loadFinanceSummary() : null,
+    ]);
+    if (accounts.ok) setWallets(accounts.data);
+    if (income.ok && expenses.ok) setCategories([...income.data, ...expenses.data]);
+    if (envelopeList?.ok) setEnvelopes(envelopeList.data);
+    if (history?.ok) setActivity(history.data);
+    if (summaryResult?.ok) setSummary(summaryResult.data);
+    const failure = [accounts, income, expenses, envelopeList, history, summaryResult].find(
+      (result) => result?.ok === false
+    );
+    if (failure && !failure.ok) setLoadError(failure.error);
+    setLoading(false);
+  }, [limit, page]);
+
   useEffect(() => {
     if (!focused) return;
-    let current = true;
-
-    async function load() {
-      setLoading(true);
-      setLoadError('');
-      const [accounts, income, expenses, envelopeList, history, summaryResult] = await Promise.all([
-        listAccountBalances(page === 'overview' || page === 'walletEdit'),
-        listCategories('income'),
-        listCategories('expense'),
-        page === 'transaction' ? listEnvelopes() : null,
-        page === 'overview' ? listFinanceActivity(limit + 1) : null,
-        page === 'overview' ? loadFinanceSummary() : null,
-      ]);
-      if (!current) return;
-      if (accounts.ok) setWallets(accounts.data);
-      if (income.ok && expenses.ok) setCategories([...income.data, ...expenses.data]);
-      if (envelopeList?.ok) setEnvelopes(envelopeList.data);
-      if (history?.ok) setActivity(history.data);
-      if (summaryResult?.ok) setSummary(summaryResult.data);
-      const failure = [accounts, income, expenses, envelopeList, history, summaryResult].find(
-        (result) => result?.ok === false
-      );
-      if (failure && !failure.ok) setLoadError(failure.error);
-      setLoading(false);
-    }
     const t = setTimeout(() => {
       void load();
     }, 0);
     return () => {
-      current = false;
       clearTimeout(t);
     };
-  }, [focused, limit, page, refresh]);
+  }, [focused, load, refresh]);
 
   function goBack() {
     if (router.canGoBack()) router.back();
@@ -169,6 +166,7 @@ export function useFinance(page: FinancePage) {
     clearOverspend: () => setPendingOverspend(null),
     hasMore: activity.length > limit,
     loadMore: () => setLimit((value) => value + ACTIVITY_PAGE),
+    refresh: load,
     retry: () => setRefresh((value) => value + 1),
     goBack,
     saveWallet(name: string, accountType: AccountType, currencyCode: string, opening: string) {

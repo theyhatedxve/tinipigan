@@ -1,4 +1,12 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { ReactElement } from 'react';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type RefreshControlProps,
+} from 'react-native';
 import { Folder, KeyRound, MoreVertical, StickyNote } from 'lucide-react-native';
 
 import { usePreferences } from '../context/PreferencesContext';
@@ -22,10 +30,12 @@ export function FavoritesCollection({
   category,
   viewMode,
   vm,
+  refreshControl,
 }: {
   category: FavoriteCategory;
   viewMode: 'grid' | 'list';
   vm: FavoritesVM;
+  refreshControl?: ReactElement<RefreshControlProps>;
 }) {
   const { palette, isDark, preferences } = usePreferences();
   const size = (v: number) => scaleFontSize(v, preferences.largeText);
@@ -76,7 +86,11 @@ export function FavoritesCollection({
 
   if (viewMode === 'grid') {
     return (
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.gridWrap}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.gridWrap}
+        refreshControl={refreshControl}
+      >
         {items.map((item) => (
           <Pressable
             key={item.id}
@@ -114,7 +128,11 @@ export function FavoritesCollection({
   }
 
   return (
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.listContent}>
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={styles.listContent}
+      refreshControl={refreshControl}
+    >
       <View style={[styles.listSurface, { backgroundColor: palette.surface, borderColor: palette.border }]}>
         {items.map((item, idx) => (
           <View key={item.id}>

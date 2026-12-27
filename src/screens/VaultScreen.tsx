@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   TextInput,
@@ -38,6 +40,16 @@ function UnlockedVaultScreen() {
   const { palette, isDark, preferences } = usePreferences();
   const insets = useSafeAreaInsets();
   const styles = getVaultStyles(palette, preferences.largeText, isDark);
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function handleRefresh() {
+    try {
+      setRefreshing(true);
+      await vault.refresh();
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   const props = { vault, styles, palette };
 
@@ -198,6 +210,14 @@ function UnlockedVaultScreen() {
 
       <ScrollView
         contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={palette.primary}
+            colors={[palette.primary]}
+          />
+        }
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >

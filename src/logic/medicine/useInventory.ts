@@ -143,6 +143,7 @@ export function useInventory() {
     busy,
     error,
     message,
+    reload,
     submitStockMovement,
     submitRefillRule,
   };

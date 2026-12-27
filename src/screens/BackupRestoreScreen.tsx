@@ -3,6 +3,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   TextInput,
@@ -40,6 +41,16 @@ export function BackupRestoreScreen() {
   const [showExportPw, setShowExportPw] = useState(false);
   const [showImportPw, setShowImportPw] = useState(false);
   const [pasteOpen, setPasteOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function handleRefresh() {
+    setRefreshing(true);
+    try {
+      await vm.refreshHistory();
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   const size = (v: number) => scaleFontSize(v, preferences.largeText);
   const fieldBg = isDark ? '#1A1328' : '#F4F0FA';
@@ -72,7 +83,21 @@ export function BackupRestoreScreen() {
           </View>
         </View>
 
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => {
+                void handleRefresh();
+              }}
+              tintColor={palette.primary}
+              colors={[palette.primary]}
+            />
+          }
+        >
           {vm.statusMessage ? (
             <View style={[styles.banner, { backgroundColor: okBg }]} accessibilityLiveRegion="polite">
               <CheckCircle2 size={16} color={okFg} strokeWidth={2.2} />

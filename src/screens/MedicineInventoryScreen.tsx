@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   TextInput,
@@ -119,6 +121,16 @@ function UnlockedMedicineInventoryScreen() {
   const inv = useInventory();
   const { palette, preferences } = usePreferences();
   const styles = getMedicineStyles(palette, preferences.largeText);
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function handleRefresh() {
+    setRefreshing(true);
+    try {
+      await inv.reload();
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   function goBack() {
     if (router.canGoBack()) router.back();
@@ -143,6 +155,16 @@ function UnlockedMedicineInventoryScreen() {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              void handleRefresh();
+            }}
+            tintColor={palette.primary}
+            colors={[palette.primary]}
+          />
+        }
       >
         <Text style={styles.muted}>
           Stock decreases only when you confirm a dose as Taken or log a manual adjustment.

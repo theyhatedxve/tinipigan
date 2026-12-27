@@ -1,5 +1,5 @@
 import { useIsFocused } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import {
   loadBudget,
@@ -32,62 +32,45 @@ export function useSpendingCalculator() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  const reload = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    const result = await listAccountBalances(false);
+    if (!result.ok) {
+      setError(result.error);
+      setLoading(false);
+      return;
+    }
+    setWallets(result.data);
+    const activeWallet =
+      result.data.find((item) => item.id === walletId) ?? result.data[0] ?? null;
+    if (!walletId && activeWallet) {
+      setWalletId(activeWallet.id);
+    }
+    if (activeWallet) {
+      const budgetRes = await loadBudget(
+        currentMonthString(),
+        activeWallet.currencyCode
+      );
+      if (budgetRes.ok) setEnvelopes(budgetRes.data.envelopes);
+      else setEnvelopes([]);
+    } else {
+      setEnvelopes([]);
+    }
+    setLoading(false);
+  }, [walletId]);
+
   useEffect(() => {
     if (!focused) return;
-    let active = true;
-
-    async function loadWallets() {
-      setLoading(true);
-      setError('');
-      const result = await listAccountBalances(false);
-      if (!active) return;
-      if (!result.ok) {
-        setError(result.error);
-      } else {
-        setWallets(result.data);
-        if (!walletId && result.data[0]) {
-          setWalletId(result.data[0].id);
-        }
-      }
-      setLoading(false);
-    }
-
     const t = setTimeout(() => {
-      void loadWallets();
+      void reload();
     }, 0);
     return () => {
-      active = false;
       clearTimeout(t);
     };
-  }, [focused, walletId]);
+  }, [focused, reload]);
 
   const selectedWallet = wallets.find((item) => item.id === walletId) ?? null;
-
-  useEffect(() => {
-    let active = true;
-    const t = setTimeout(() => {
-      if (!focused || !selectedWallet) {
-        setEnvelopes([]);
-        return;
-      }
-      void (async () => {
-        const result = await loadBudget(
-          currentMonthString(),
-          selectedWallet.currencyCode
-        );
-        if (!active) return;
-        if (result.ok) {
-          setEnvelopes(result.data.envelopes);
-        } else {
-          setEnvelopes([]);
-        }
-      })();
-    }, 0);
-    return () => {
-      active = false;
-      clearTimeout(t);
-    };
-  }, [focused, selectedWallet]);
 
   const selectedEnvelope =
     envelopes.find((item) => item.id === envelopeId) ?? null;
@@ -138,6 +121,7 @@ export function useSpendingCalculator() {
     },
     envelopeId,
     setEnvelopeId,
+    reload,
     amount,
     setAmount,
     daysText,

@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { router } from 'expo-router';
 import {
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -29,6 +30,16 @@ function UnlockedSpendingCalculatorScreen() {
   const calc = useSpendingCalculator();
   const { palette, isDark, preferences } = usePreferences();
   const [tab, setTab] = useState<CalcTab>('afford');
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await calc.reload();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [calc]);
   const size = (v: number) => scaleFontSize(v, preferences.largeText);
   const btnBg = isDark ? '#1D162B' : '#FFFFFF';
   const trackBg = isDark ? '#1A1328' : '#EDE6F7';
@@ -70,6 +81,14 @@ function UnlockedSpendingCalculatorScreen() {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void handleRefresh()}
+            tintColor={palette.primary}
+            colors={[palette.primary]}
+          />
+        }
       >
         <View style={[styles.segmentBar, { backgroundColor: trackBg }]}>
           {[

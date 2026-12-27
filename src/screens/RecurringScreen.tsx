@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { router } from 'expo-router';
 import {
   ActivityIndicator,
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   TextInput,
@@ -37,6 +38,16 @@ function UnlockedRecurringScreen() {
   const { palette, isDark, preferences } = usePreferences();
   const styles = getFinanceToolsStyles(palette, isDark, preferences.largeText);
   const [newRuleOpen, setNewRuleOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await recurring.reload();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [recurring]);
 
   const selectedWallet = recurring.wallets.find(
     (item) => item.id === recurring.walletId
@@ -91,6 +102,14 @@ function UnlockedRecurringScreen() {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void handleRefresh()}
+            tintColor={palette.primary}
+            colors={[palette.primary]}
+          />
+        }
       >
         {/* Hero Status Card */}
         <View style={styles.heroCard}>

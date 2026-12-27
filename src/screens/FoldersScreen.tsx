@@ -1,4 +1,5 @@
-import { Pressable, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon } from '../components/AppIcon';
@@ -15,6 +16,25 @@ export function FoldersScreen() {
   const insets = useSafeAreaInsets();
   const styles = getFoldersStyles(palette, isDark, preferences.largeText);
   const vm = useFolders();
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function handleRefresh() {
+    try {
+      setRefreshing(true);
+      await vm.refreshFolders();
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
+  const refreshControl = (
+    <RefreshControl
+      refreshing={refreshing}
+      onRefresh={handleRefresh}
+      tintColor={palette.primary}
+      colors={[palette.primary]}
+    />
+  );
 
   const scopeNoun = vm.activeScope === 'passwords' ? 'password' : 'note';
   const countLabel =
@@ -151,33 +171,40 @@ export function FoldersScreen() {
         {vm.isLoading ? (
           vm.viewMode === 'grid' ? <SkeletonGrid count={6} /> : <SkeletonListCard rows={5} />
         ) : vm.folders.length === 0 ? (
-          <View style={styles.emptyCard}>
-            <Text style={styles.emptyTitle}>
-              No {vm.activeScope === 'passwords' ? 'password' : 'note'} folders
-              yet
-            </Text>
-            <Text style={styles.emptyMessage}>
-              {vm.activeScope === 'passwords'
-                ? 'Create color-coded folders to organize your vault credentials.'
-                : 'Create color-coded folders to organize your notes.'}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={vm.openNewFolderModal}
-              style={({ pressed }) => [
-                styles.emptyCtaButton,
-                pressed && styles.primaryActionPressed,
-              ]}
-            >
-              <Text style={styles.primaryActionLabel}>New folder</Text>
-            </Pressable>
-          </View>
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.listContent}
+            refreshControl={refreshControl}
+          >
+            <View style={styles.emptyCard}>
+              <Text style={styles.emptyTitle}>
+                No {vm.activeScope === 'passwords' ? 'password' : 'note'} folders
+                yet
+              </Text>
+              <Text style={styles.emptyMessage}>
+                {vm.activeScope === 'passwords'
+                  ? 'Create color-coded folders to organize your vault credentials.'
+                  : 'Create color-coded folders to organize your notes.'}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={vm.openNewFolderModal}
+                style={({ pressed }) => [
+                  styles.emptyCtaButton,
+                  pressed && styles.primaryActionPressed,
+                ]}
+              >
+                <Text style={styles.primaryActionLabel}>New folder</Text>
+              </Pressable>
+            </View>
+          </ScrollView>
         ) : (
           <ScreenTransition style={{ flex: 1 }}>
             <FolderCollection
               vm={vm}
               styles={styles}
               mutedColor={palette.muted}
+              refreshControl={refreshControl}
             />
           </ScreenTransition>
         )}

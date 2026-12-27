@@ -1,7 +1,7 @@
 import { useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CalendarClock, CheckCircle2, ChevronRight, KeyRound, ShieldCheck } from 'lucide-react-native';
 
@@ -21,7 +21,7 @@ import { scaleFontSize } from '../styles/theme';
 
 export function DashboardScreen() {
   const {
-    isLoading, showMuniTour, finishMuniTour, counts, overview, muniMessage, worldClocks, availableCities,
+    isLoading, refresh, showMuniTour, finishMuniTour, counts, overview, muniMessage, worldClocks, availableCities,
     showCityPicker, setShowCityPicker, addClockCity, removeClockCity,
     protectionChecks, readyCheckCount,
     openTasks, openNotes, openVault, openFinance, openBackup, openSettings, openTaskById, lockNow,
@@ -30,6 +30,16 @@ export function DashboardScreen() {
   const focused = useIsFocused();
   const insets = useSafeAreaInsets();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function handleRefresh() {
+    try {
+      setRefreshing(true);
+      await refresh();
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   const softBg = isDark ? '#1A1328' : '#F4F0FA';
   const size = (v: number) => scaleFontSize(v, preferences.largeText);
@@ -50,6 +60,14 @@ export function DashboardScreen() {
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={palette.primary}
+            colors={[palette.primary]}
+          />
+        }
       >
         <DashboardHero
           message={muniMessage}

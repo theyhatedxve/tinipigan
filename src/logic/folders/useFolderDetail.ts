@@ -220,6 +220,7 @@ export function useFolderDetail(routeFolderId?: string) {
     isSaving,
     notFound,
     errorMessage,
+    reloadFolderState,
     handleSaveFolder,
     handleDeleteFolder,
     handleAddMember,

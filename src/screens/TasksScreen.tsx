@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   TextInput,
@@ -34,6 +35,7 @@ export function TasksScreen() {
     isLoading,
     isSaving,
     errorMessage,
+    refreshTasks,
     activeCount,
     modalOpen,
     editingTaskId,
@@ -62,6 +64,16 @@ export function TasksScreen() {
   const [expandTodo, setExpandTodo] = useState(true);
   const [expandProgress, setExpandProgress] = useState(true);
   const [expandDone, setExpandDone] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function handleRefresh() {
+    try {
+      setRefreshing(true);
+      await refreshTasks();
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   const todoTasks = tasks.filter((item) => item.status === 'open');
   const inProgressTasks = tasks.filter((item) => item.status === 'in_progress');
@@ -198,6 +210,14 @@ export function TasksScreen() {
           <ScreenTransition style={{ flex: 1 }}>
             <ScrollView
               contentContainerStyle={styles.listContent}
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={handleRefresh}
+                  tintColor={palette.primary}
+                  colors={[palette.primary]}
+                />
+              }
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >

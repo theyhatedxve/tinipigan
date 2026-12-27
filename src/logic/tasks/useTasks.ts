@@ -242,6 +242,7 @@ export function useTasks() {
     isLoading,
     isSaving,
     errorMessage,
+    refreshTasks,
     activeCount,
     doneCount,
     // Modal

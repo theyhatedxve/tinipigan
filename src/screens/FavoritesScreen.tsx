@@ -1,6 +1,9 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import {
   Pressable,
+  RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -34,6 +37,25 @@ export function FavoritesScreen() {
 function UnlockedFavoritesScreen() {
   const vm = useFavorites();
   const { palette, isDark, preferences } = usePreferences();
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function handleRefresh() {
+    try {
+      setRefreshing(true);
+      await vm.refresh();
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
+  const refreshControl = (
+    <RefreshControl
+      refreshing={refreshing}
+      onRefresh={handleRefresh}
+      tintColor={palette.primary}
+      colors={[palette.primary]}
+    />
+  );
   const size = (v: number) => scaleFontSize(v, preferences.largeText);
   const btnBg = isDark ? '#1D162B' : '#FFFFFF';
   const trackBg = isDark ? '#1A1328' : '#EDE6F7';
@@ -158,39 +180,45 @@ function UnlockedFavoritesScreen() {
         {vm.busy ? (
           vm.viewMode === 'grid' ? <SkeletonGrid count={4} /> : <SkeletonListCard rows={4} />
         ) : activeCount === 0 ? (
-          <View style={[styles.emptyCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-            <View style={[styles.emptyIcon, { backgroundColor: isDark ? '#2A1D42' : '#F2EAFF' }]}>
-              <Star size={24} color={palette.primary} strokeWidth={2} />
-            </View>
-            <Text style={[styles.emptyTitle, { color: palette.text, fontSize: size(16) }]}>
-              No favorite {vm.category} yet
-            </Text>
-            <Text style={[styles.emptyBody, { color: palette.muted, fontSize: size(13) }]}>
-              {vm.category === 'folders'
-                ? 'Star your most-used folders to pin them here.'
-                : vm.category === 'passwords'
-                  ? 'Star important logins in your Vault for quick access.'
-                  : 'Star key notes to keep them within one tap.'}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={openSource}
-              style={({ pressed }) => [
-                styles.emptyCta,
-                { backgroundColor: palette.primary },
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={[styles.emptyCtaText, { fontSize: size(14) }]}>
-                Open {activeLabel}
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            refreshControl={refreshControl}
+          >
+            <View style={[styles.emptyCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+              <View style={[styles.emptyIcon, { backgroundColor: isDark ? '#2A1D42' : '#F2EAFF' }]}>
+                <Star size={24} color={palette.primary} strokeWidth={2} />
+              </View>
+              <Text style={[styles.emptyTitle, { color: palette.text, fontSize: size(16) }]}>
+                No favorite {vm.category} yet
               </Text>
-            </Pressable>
-          </View>
+              <Text style={[styles.emptyBody, { color: palette.muted, fontSize: size(13) }]}>
+                {vm.category === 'folders'
+                  ? 'Star your most-used folders to pin them here.'
+                  : vm.category === 'passwords'
+                    ? 'Star important logins in your Vault for quick access.'
+                    : 'Star key notes to keep them within one tap.'}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={openSource}
+                style={({ pressed }) => [
+                  styles.emptyCta,
+                  { backgroundColor: palette.primary },
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={[styles.emptyCtaText, { fontSize: size(14) }]}>
+                  Open {activeLabel}
+                </Text>
+              </Pressable>
+            </View>
+          </ScrollView>
         ) : (
           <FavoritesCollection
             category={vm.category}
             viewMode={vm.viewMode}
             vm={vm}
+            refreshControl={refreshControl}
           />
         )}
       </View>

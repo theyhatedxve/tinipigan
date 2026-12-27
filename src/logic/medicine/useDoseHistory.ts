@@ -81,6 +81,7 @@ export function useDoseHistory() {
     busy,
     error,
     message,
+    reload,
     markTakenLate,
   };
 }

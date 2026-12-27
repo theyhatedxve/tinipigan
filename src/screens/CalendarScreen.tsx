@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   TextInput,
@@ -26,6 +27,16 @@ export function CalendarScreen() {
   const styles = getCalendarStyles(palette, isDark, preferences.largeText);
   const cal = useScheduleCalendar();
   const [dayPreviewOpen, setDayPreviewOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function handleRefresh() {
+    try {
+      setRefreshing(true);
+      await cal.refresh();
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   const snapshotTitle =
     cal.viewMode === 'week'
@@ -83,9 +94,17 @@ export function CalendarScreen() {
           <ScreenTransition style={{ flex: 1 }}>
             <ScrollView
               contentContainerStyle={styles.scrollContent}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={handleRefresh}
+                  tintColor={palette.primary}
+                  colors={[palette.primary]}
+                />
+              }
+            >
             <View style={styles.calendarCard}>
               <View style={styles.periodBar}>
                 <Pressable

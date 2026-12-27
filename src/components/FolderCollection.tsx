@@ -1,4 +1,11 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import type { ReactElement } from 'react';
+import {
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+  type RefreshControlProps,
+} from 'react-native';
 
 import type { useFolders } from '../logic/folders/useFolders';
 import type { getFoldersStyles } from '../styles/folders.styles';
@@ -11,18 +18,21 @@ export type FolderCollectionProps = {
   vm: FoldersVM;
   styles: FoldersStyles;
   mutedColor: string;
+  refreshControl?: ReactElement<RefreshControlProps>;
 };
 
 export function FolderCollection({
   vm,
   styles,
   mutedColor,
+  refreshControl,
 }: FolderCollectionProps) {
   if (vm.viewMode === 'grid') {
     return (
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.gridWrap}
+        refreshControl={refreshControl}
       >
         {vm.folders.map((folder) => {
           const itemText =
@@ -82,6 +92,7 @@ export function FolderCollection({
     <ScrollView
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.listContent}
+      refreshControl={refreshControl}
     >
       <View style={styles.listSurface}>
         {vm.folders.map((folder, idx) => {

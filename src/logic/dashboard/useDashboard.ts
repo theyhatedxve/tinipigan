@@ -1,5 +1,5 @@
 import { router, useIsFocused } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { useAuth } from '../../context/AuthContext';
 import { usePreferences } from '../../context/PreferencesContext';
@@ -43,36 +43,27 @@ export function useDashboard() {
   const [showMuniTour, setShowMuniTour] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
+  const refresh = useCallback(async () => {
+    try {
+      const [latestCounts, latestOverview, savedClocks, tourSeen] = await Promise.all([
+        loadDashboardCounts(),
+        loadDashboardOverview(),
+        loadWorldClocks(),
+        hasSeenMuniTour(),
+      ]);
+      setCounts(latestCounts);
+      setOverview(latestOverview);
+      setClockCities(savedClocks);
+      if (!tourSeen) setShowMuniTour(true);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (!isFocused) return;
-
-    let isMounted = true;
-
-    async function refreshDashboard() {
-      try {
-        const [latestCounts, latestOverview, savedClocks, tourSeen] = await Promise.all([
-          loadDashboardCounts(),
-          loadDashboardOverview(),
-          loadWorldClocks(),
-          hasSeenMuniTour(),
-        ]);
-        if (isMounted) {
-          setCounts(latestCounts);
-          setOverview(latestOverview);
-          setClockCities(savedClocks);
-          if (!tourSeen) setShowMuniTour(true);
-        }
-      } finally {
-        if (isMounted) setIsLoading(false);
-      }
-    }
-
-    void refreshDashboard();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [isFocused, localDay]);
+    void refresh();
+  }, [isFocused, localDay, refresh]);
 
   // Live 1-second tick for World Clocks while Dashboard is focused.
   useEffect(() => {
@@ -165,6 +156,7 @@ export function useDashboard() {
 
   return {
     isLoading,
+    refresh,
     showMuniTour,
     finishMuniTour,
     counts,

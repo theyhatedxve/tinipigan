@@ -437,6 +437,7 @@ export function useCashflow(kind: CashflowKind, onSaved?: () => void) {
     openEditModal,
     saveForm,
     confirmDelete,
+    reload,
     goBack: () => {
       if (router.canGoBack()) router.back();
       else router.replace('/finance');

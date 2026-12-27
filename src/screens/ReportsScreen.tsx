@@ -1,6 +1,8 @@
+import { useCallback, useState } from 'react';
 import { router } from 'expo-router';
 import {
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   TextInput,
@@ -34,6 +36,16 @@ function UnlockedReportsScreen() {
   const reports = useFinanceReports();
   const { palette, isDark, preferences } = usePreferences();
   const styles = getFinanceToolsStyles(palette, isDark, preferences.largeText);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await reports.runReport();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [reports]);
 
   function goBack() {
     if (router.canGoBack()) router.back();
@@ -69,6 +81,14 @@ function UnlockedReportsScreen() {
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void handleRefresh()}
+            tintColor={palette.primary}
+            colors={[palette.primary]}
+          />
+        }
       >
         {/* Filter Card */}
         <View style={styles.card}>

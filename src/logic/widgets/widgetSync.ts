@@ -51,6 +51,17 @@ export async function syncHomeWidgets(): Promise<void> {
 
     const finance = overview.finance;
     const currency = finance?.currency ?? 'PHP';
+    const incomeMinor = Math.max(0, finance?.income.week ?? 0);
+    const expenseMinor = Math.max(0, finance?.expense.day ?? 0);
+    const totalFlow = incomeMinor + expenseMinor;
+    const incomeRatioPct =
+      totalFlow > 0 ? Math.round((incomeMinor / totalFlow) * 100) : 50;
+    const financeSummary =
+      totalFlow === 0
+        ? 'Tap to log'
+        : incomeMinor >= expenseMinor
+          ? `${incomeRatioPct}% inflow`
+          : 'Watch spend';
     const incomeText = finance ? formatMinorToMoney(finance.income.week, currency) : '₱0.00';
     const expenseText = finance ? formatMinorToMoney(finance.expense.day, currency) : '₱0.00';
 
@@ -66,6 +77,7 @@ export async function syncHomeWidgets(): Promise<void> {
 
     const snapshot = {
       medicine: {
+        dueCount: doses.length,
         nextName: nextDose ? [nextDose.name, nextDose.strength].filter(Boolean).join(' ') : 'No doses due',
         nextDose: nextDose?.dose || (nextDose ? 'Scheduled dose' : 'All caught up'),
         nextTime: nextDose ? formatClock(nextDose.scheduledAt) : 'Open app',
@@ -77,13 +89,17 @@ export async function syncHomeWidgets(): Promise<void> {
         currency,
         income: incomeText,
         expense: expenseText,
+        incomeRatioPct,
+        summary: financeSummary,
       },
       tasks: {
+        openCount: tasks.length,
         badge: `${tasks.length} open`,
         row1: taskRow(0) || 'All caught up',
         row2: taskRow(1) || 'Tap to add a task',
       },
       calendar: {
+        count: agenda.length,
         dayNum: String(now.getDate()),
         weekday: now.toLocaleDateString('en-US', { weekday: 'long' }),
         monthYear: now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),

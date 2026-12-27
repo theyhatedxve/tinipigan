@@ -4003,7 +4003,7 @@ dependencies = [
 
 [[package]]
 name = "tinipigan"
-version = "2.5.0"
+version = "2.5.2"
 dependencies = [
  "aes-gcm",
  "argon2",

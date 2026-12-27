@@ -222,6 +222,7 @@ export function useGoals() {
     addGoal,
     saveMovement,
     archiveGoal,
+    reload,
   };
 }
 

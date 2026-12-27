@@ -1,29 +1,176 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-  android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
-  android:background="@drawable/widget_bg_card" android:orientation="vertical" android:padding="16dp">
-  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
-    <TextView android:id="@+id/cal_day_num" android:layout_width="44dp" android:layout_height="44dp"
-      android:background="@drawable/widget_pill" android:gravity="center" android:text="25"
-      android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold" />
-    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-      android:layout_marginLeft="12dp" android:orientation="vertical">
-      <TextView android:id="@+id/cal_weekday" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="Today" android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold" />
-      <TextView android:id="@+id/cal_month" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="Tinipigan Calendar" android:textColor="#C4B5FD" android:textSize="12sp" />
+  android:id="@+id/widget_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/widget_bg_card"
+  android:orientation="vertical"
+  android:padding="15dp">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <TextView
+      android:id="@+id/cal_day_num"
+      android:layout_width="46dp"
+      android:layout_height="46dp"
+      android:background="@drawable/widget_date_badge"
+      android:gravity="center"
+      android:text="25"
+      android:textColor="#FFFFFF"
+      android:textSize="20sp"
+      android:textStyle="bold" />
+
+    <LinearLayout
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="12dp"
+      android:layout_weight="1"
+      android:orientation="vertical">
+
+      <TextView
+        android:id="@+id/cal_weekday"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="Today"
+        android:textColor="#FFFFFF"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+      <TextView
+        android:id="@+id/cal_month"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="Tinipigan Calendar"
+        android:textColor="#C4B5FD"
+        android:textSize="12sp" />
     </LinearLayout>
+
+    <TextView
+      android:id="@+id/cal_badge"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:background="@drawable/widget_pill"
+      android:paddingStart="10dp"
+      android:paddingTop="4dp"
+      android:paddingEnd="10dp"
+      android:paddingBottom="4dp"
+      android:text="Today"
+      android:textColor="#E9D5FF"
+      android:textSize="10sp"
+      android:textStyle="bold" />
   </LinearLayout>
-  <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-    android:layout_marginTop="12dp" android:orientation="vertical" android:gravity="center_vertical">
-    <TextView android:id="@+id/cal_item_1" android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:background="@drawable/widget_bg_tile" android:padding="9dp" android:text="No items scheduled today"
-      android:textColor="#FFFFFF" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
-    <TextView android:id="@+id/cal_item_2" android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:layout_marginTop="6dp" android:background="@drawable/widget_bg_tile" android:padding="9dp"
-      android:text="Open Tinipigan to view full calendar" android:textColor="#C4B5FD" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
-    <TextView android:id="@+id/cal_item_3" android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:layout_marginTop="6dp" android:background="@drawable/widget_bg_tile" android:padding="9dp"
-      android:text="Tasks · Finance · Medicine" android:textColor="#9D84C7" android:textSize="11sp" android:maxLines="1" android:ellipsize="end" />
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_marginTop="12dp"
+    android:layout_weight="1"
+    android:gravity="center_vertical"
+    android:orientation="vertical">
+
+    <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:background="@drawable/widget_bg_tile_highlight"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      android:paddingStart="10dp"
+      android:paddingTop="9dp"
+      android:paddingEnd="10dp"
+      android:paddingBottom="9dp">
+
+      <ImageView
+        android:id="@+id/cal_bar_1"
+        android:layout_width="3dp"
+        android:layout_height="16dp"
+        android:contentDescription="Category"
+        android:src="@drawable/widget_bar_violet" />
+
+      <TextView
+        android:id="@+id/cal_item_1"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="9dp"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="No items scheduled today"
+        android:textColor="#FFFFFF"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="6dp"
+      android:background="@drawable/widget_bg_tile"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      android:paddingStart="10dp"
+      android:paddingTop="9dp"
+      android:paddingEnd="10dp"
+      android:paddingBottom="9dp">
+
+      <ImageView
+        android:id="@+id/cal_bar_2"
+        android:layout_width="3dp"
+        android:layout_height="16dp"
+        android:contentDescription="Category"
+        android:src="@drawable/widget_bar_amber" />
+
+      <TextView
+        android:id="@+id/cal_item_2"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="9dp"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="Open Tinipigan to view full calendar"
+        android:textColor="#D4C2F2"
+        android:textSize="12sp" />
+    </LinearLayout>
+
+    <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="6dp"
+      android:background="@drawable/widget_bg_tile"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      android:paddingStart="10dp"
+      android:paddingTop="9dp"
+      android:paddingEnd="10dp"
+      android:paddingBottom="9dp">
+
+      <ImageView
+        android:id="@+id/cal_bar_3"
+        android:layout_width="3dp"
+        android:layout_height="16dp"
+        android:contentDescription="Category"
+        android:src="@drawable/widget_bar_emerald" />
+
+      <TextView
+        android:id="@+id/cal_item_3"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="9dp"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="Tasks · Finance · Medicine"
+        android:textColor="#A792CC"
+        android:textSize="11sp" />
+    </LinearLayout>
   </LinearLayout>
 </LinearLayout>

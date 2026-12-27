@@ -462,6 +462,7 @@ export function useScheduleCalendar() {
     searchQuery,
     setSearchQuery,
     isLoading,
+    refresh,
     monthCells: useMemo(() => buildMonthGrid(anchorDate), [anchorDate]),
     weekCells: useMemo(() => buildWeekDays(anchorDate), [anchorDate]),
     yearMonths,

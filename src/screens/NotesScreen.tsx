@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   TextInput,
@@ -33,6 +34,7 @@ export function NotesScreen() {
     clearSearch,
     isLoading,
     errorMessage,
+    refreshNotes,
     openNewNote,
     openNote,
     handleToggleFavorite,
@@ -43,6 +45,25 @@ export function NotesScreen() {
 
   const [menuNote, setMenuNote] = useState<NoteRecord | null>(null);
   const [moveNote, setMoveNote] = useState<NoteRecord | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function handleRefresh() {
+    try {
+      setRefreshing(true);
+      await refreshNotes();
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
+  const refreshControl = (
+    <RefreshControl
+      refreshing={refreshing}
+      onRefresh={handleRefresh}
+      tintColor={palette.primary}
+      colors={[palette.primary]}
+    />
+  );
 
   const isSearching = searchQuery.trim().length > 0;
   const favCount = notes.filter((n) => n.isFavorite).length;
@@ -186,38 +207,46 @@ export function NotesScreen() {
             <SkeletonListCard rows={5} />
           </View>
         ) : notes.length === 0 ? (
-          <View style={styles.emptyCard}>
-            <View style={styles.emptyIconCircle}>
-              <AppIcon name="notes" color={palette.primary} size={20} />
-            </View>
-            <Text style={styles.emptyTitle}>
-              {isSearching ? 'No matching notes' : 'No notes yet'}
-            </Text>
-            <Text style={styles.emptyMessage}>
-              {isSearching
-                ? 'Try another keyword or clear your search.'
-                : 'Tap + to capture your first encrypted markdown note.'}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={isSearching ? clearSearch : openNewNote}
-              style={({ pressed }) => [
-                styles.emptyCtaButton,
-                pressed && styles.primaryActionPressed,
-              ]}
-            >
-              <Text style={styles.primaryActionLabel}>
-                {isSearching ? 'Clear search' : 'Create note'}
+          <ScrollView
+            contentContainerStyle={styles.listContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            refreshControl={refreshControl}
+          >
+            <View style={styles.emptyCard}>
+              <View style={styles.emptyIconCircle}>
+                <AppIcon name="notes" color={palette.primary} size={20} />
+              </View>
+              <Text style={styles.emptyTitle}>
+                {isSearching ? 'No matching notes' : 'No notes yet'}
               </Text>
-            </Pressable>
-          </View>
+              <Text style={styles.emptyMessage}>
+                {isSearching
+                  ? 'Try another keyword or clear your search.'
+                  : 'Tap + to capture your first encrypted markdown note.'}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={isSearching ? clearSearch : openNewNote}
+                style={({ pressed }) => [
+                  styles.emptyCtaButton,
+                  pressed && styles.primaryActionPressed,
+                ]}
+              >
+                <Text style={styles.primaryActionLabel}>
+                  {isSearching ? 'Clear search' : 'Create note'}
+                </Text>
+              </Pressable>
+            </View>
+          </ScrollView>
         ) : (
           <ScreenTransition style={{ flex: 1 }}>
             <ScrollView
               contentContainerStyle={styles.listContent}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              refreshControl={refreshControl}
+            >
             <View style={styles.listSurface}>
               {notes.map((item, idx) => (
                 <NoteCard

@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   TextInput,
@@ -54,6 +56,7 @@ export function FolderDetailScreen({ folderId }: FolderDetailScreenProps) {
     isSaving,
     notFound,
     errorMessage,
+    reloadFolderState,
     handleSaveFolder,
     handleDeleteFolder,
     handleAddMember,
@@ -62,6 +65,17 @@ export function FolderDetailScreen({ folderId }: FolderDetailScreenProps) {
     openChildFolder,
     goBackToList,
   } = useFolderDetail(folderId);
+
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function handleRefresh() {
+    try {
+      setRefreshing(true);
+      await reloadFolderState();
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   if (isLoading) {
     return (
@@ -126,6 +140,14 @@ export function FolderDetailScreen({ folderId }: FolderDetailScreenProps) {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              tintColor={palette.primary}
+              colors={[palette.primary]}
+            />
+          }
         >
           {errorMessage ? (
             <View style={styles.errorBanner} accessibilityRole="alert">

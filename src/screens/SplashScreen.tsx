@@ -231,7 +231,14 @@ export function SplashScreen({
         </Animated.View>
 
         <View style={styles.wordmarkWrap}>
-          <Animated.Text style={[styles.brand, softFadeStyle(brandReveal, 12)]}>TINIPIGAN</Animated.Text>
+          <Animated.Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            maxFontSizeMultiplier={1.2}
+            style={[styles.brand, softFadeStyle(brandReveal, 12)]}
+          >
+            TINIPIGAN
+          </Animated.Text>
           <Animated.Text style={[styles.tagline, softFadeStyle(taglineReveal, 10)]}>
             Your personal life, encrypted locally
           </Animated.Text>
@@ -279,9 +286,9 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: SPLASH_BACKGROUND, justifyContent: 'space-between', overflow: 'hidden' },
   overlay: { ...StyleSheet.absoluteFill, zIndex: 999 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20, paddingHorizontal: 24 },
-  wordmarkWrap: { alignItems: 'center', gap: 8 },
-  brand: { color: '#FFFFFF', fontFamily: 'Lexend_800ExtraBold', fontSize: 32 },
-  tagline: { color: 'rgba(233, 213, 255, 0.76)', fontSize: 13, fontWeight: '500', letterSpacing: 0.3 },
+  wordmarkWrap: { width: '100%', alignItems: 'center', gap: 8 },
+  brand: { width: '100%', textAlign: 'center', color: '#FFFFFF', fontFamily: 'Lexend_800ExtraBold', fontSize: 32 },
+  tagline: { width: '100%', textAlign: 'center', color: 'rgba(233, 213, 255, 0.76)', fontSize: 13, fontWeight: '500', letterSpacing: 0.3 },
   promptWrap: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   promptText: { color: '#E9D5FF', fontSize: 14, fontWeight: '600', letterSpacing: 0.2 },
 });

@@ -254,6 +254,7 @@ export function useBackupRestore() {
     restoreHistory,
     statusMessage,
     errorMessage,
+    refreshHistory,
     handleExportBackup,
     handleSaveExportFile,
     handleShareExport,
